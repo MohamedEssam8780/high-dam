@@ -79,6 +79,34 @@ venv/bin/python metrics/navigator_layer.py
 ./demo.py --full     # also re-run the 90 real metric trials (sudo, ~17 min)
 ```
 
+### Live web dashboard
+
+One command brings up the whole testbed (both dams, the HIGH DAM defenses, a
+real looping attack scenario) plus a Flask + Server-Sent-Events operations
+dashboard in an **ISA-101 high-performance-HMI** style (muted base; saturated
+color reserved for alarms):
+
+```bash
+./dashboard/run_dashboard.py          # then open http://127.0.0.1:8080
+./dashboard/run_dashboard.py --no-ids # skip the sudo Scapy IDS
+./dashboard/run_dashboard.py --port 9000
+```
+
+Every panel reads **real data** — live Modbus holding registers from both dams
+and HIGH's isolated SIS channel, plus the actual IDS / Physics-Detector / SIS
+alert logs. It shows the process mimic, an analog level gauge, **TRUE (sensor)
+vs HMI-reported** level (so Attack 2/3's manipulation of view is visible), a live
+SOC alert feed with ATT&CK-for-ICS IDs, the GRAND-vs-HIGH split, the Dam →
+Generation → Region cascade, and an ATT&CK coverage mini-map. `Ctrl+C` tears
+everything down. Nothing is fabricated: if a dam or log is absent, that panel
+simply shows no data.
+
+> **ATT&CK coverage, honestly attributed.** The write-IDS tags the Attack-4
+> inhibit write (reg 6) with its generic write set (T0831/T0836/T0855), not
+> T0878. The coverage map therefore credits **T0878 as detected only when a real
+> detector alert actually fires during the inhibit-safety window** — the same
+> genuine detection reported in the metrics, never a fabricated one.
+
 ---
 
 ## Results
@@ -128,6 +156,7 @@ regional impact (red); defended → contained (green).
 | `defense/` | Modbus IDS, physics detector, independent SIS, detection-boundary sweep |
 | `impact/` | consequence cascade (Dam → Generation → Region) from real traces |
 | `metrics/` | N=10 real-trial harness, aggregation, ATT&CK for ICS layer, two-VM procedure |
+| `dashboard/` | live Flask + SSE operations dashboard (ISA-101 HMI) reading real registers + logs |
 | `data/` | committed real dataset (trial measurements, results, captured traces) |
 | `figures/` | committed figures used in the report & README |
 | `REPORT.md` | full thesis-style write-up | 

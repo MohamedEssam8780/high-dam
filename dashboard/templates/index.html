@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HIGH DAM — ICS Operations Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+</head>
+<body data-status="connecting">
+
+  <!-- top bar -->
+  <header id="topbar">
+    <div class="brand">
+      <span class="logo">▣</span>
+      <span class="title">HIGH&nbsp;DAM</span>
+      <span class="subtitle">ICS / OT Operations Dashboard</span>
+    </div>
+    <div class="topmeta">
+      <span id="activeAttack" class="chip chip-idle">no active attack</span>
+      <span class="tag">ISOLATED · EDUCATIONAL TESTBED · not real infrastructure</span>
+      <span id="conn" class="chip chip-idle">● connecting</span>
+      <span id="uptime" class="mono dim">00:00</span>
+    </div>
+  </header>
+
+  <!-- incident banner (hidden unless a dam spills) -->
+  <div id="spillBanner" class="hidden">
+    <span class="blink">⚠</span>
+    <span id="spillText">SPILL / OVERFLOW INCIDENT</span>
+    <span class="blink">⚠</span>
+  </div>
+
+  <!-- two dams, side by side -->
+  <main id="dams">
+    <!-- template is cloned twice by JS, one per dam -->
+    <template id="damTemplate">
+      <section class="dam">
+        <div class="dam-head">
+          <span class="dam-name"></span>
+          <span class="dam-role"></span>
+          <span class="dam-online chip chip-idle">●</span>
+        </div>
+
+        <div class="dam-body">
+          <!-- process mimic -->
+          <div class="panel mimic-panel">
+            <div class="panel-label">PROCESS MIMIC</div>
+            <svg class="mimic" viewBox="0 0 260 200" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+
+          <!-- analog gauge -->
+          <div class="panel gauge-panel">
+            <div class="panel-label">RESERVOIR LEVEL</div>
+            <svg class="gauge" viewBox="0 0 200 130" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+
+          <!-- true vs reported -->
+          <div class="panel view-panel">
+            <div class="panel-label">SENSOR vs OPERATOR VIEW</div>
+            <div class="view-grid">
+              <div class="view-cell">
+                <div class="view-k">TRUE (sensor)</div>
+                <div class="view-v mono true-v">--</div>
+              </div>
+              <div class="view-cell">
+                <div class="view-k">HMI REPORTED</div>
+                <div class="view-v mono rep-v">--</div>
+              </div>
+            </div>
+            <div class="view-flag hidden">VIEW MANIPULATED — operator is being lied to (T0832)</div>
+            <div class="actuators mono">
+              <span class="act-pump">PUMP --</span>
+              <span class="act-gate">GATE --</span>
+              <span class="act-safety">SAFETY --</span>
+            </div>
+          </div>
+
+          <!-- trend -->
+          <div class="panel trend-panel">
+            <div class="panel-label">LEVEL TREND&nbsp;<span class="legend"><i class="sw-true"></i>true <i class="sw-rep"></i>reported</span></div>
+            <svg class="trend" viewBox="0 0 400 120" preserveAspectRatio="none"></svg>
+          </div>
+
+          <!-- cascade -->
+          <div class="panel cascade-panel">
+            <div class="panel-label">CONSEQUENCE CASCADE</div>
+            <div class="cascade">
+              <div class="casc-stage" data-stage="dam"><span>DAM</span><em>--</em></div>
+              <span class="casc-arrow">→</span>
+              <div class="casc-stage" data-stage="gen"><span>GENERATION</span><em>--</em></div>
+              <span class="casc-arrow">→</span>
+              <div class="casc-stage" data-stage="region"><span>REGION</span><em>--</em></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </template>
+  </main>
+
+  <!-- bottom: ATT&CK coverage + SOC feed -->
+  <footer id="bottom">
+    <section class="panel attack-panel">
+      <div class="panel-label">ATT&CK for ICS — live coverage
+        <span class="legend">
+          <i class="dot st-idle"></i>idle
+          <i class="dot st-firing"></i>firing
+          <i class="dot st-detected"></i>detected
+          <i class="dot st-missed"></i>missed
+        </span>
+      </div>
+      <div id="coverage" class="coverage"></div>
+    </section>
+
+    <section class="panel feed-panel">
+      <div class="panel-label">SOC ALERT FEED
+        <span class="legend"><i class="dot st-detected"></i>IDS / Physics Detector / SIS</span>
+      </div>
+      <div id="feed" class="feed"><div class="feed-empty dim">waiting for detections…</div></div>
+    </section>
+  </footer>
+
+  <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</body>
+</html>
