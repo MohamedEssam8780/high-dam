@@ -45,7 +45,8 @@ layer the attacker cannot reach. That separation is the project's headline lesso
 
 ## Quickstart
 
-Requires Python 3.12 + a venv with `pymodbus`, `scapy`, `numpy`, `matplotlib`
+Requires Python 3.12 + a venv with `pymodbus`, `scapy`, `numpy`, `matplotlib`,
+`flask` — `python3 -m venv venv && venv/bin/pip install -r requirements.txt`
 (the attacker scripts are stdlib-only / Python 3.6-compatible).
 
 ```bash
