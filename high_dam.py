@@ -67,6 +67,17 @@ R_SAFETY_INHIBIT = 6  # PLC/BPCS software safety enable: 0 = safety active,
                    # 1 = inhibited. Writable over the control network, so Attack 4
                    # (Inhibit Response Function, T0878) sets it to 1 to disable the
                    # PLC's own high-level trip. The INDEPENDENT SIS ignores it.
+# ---- D1 realism: additive field/engineering signals (regs 0..6 UNCHANGED) ----
+# These are READ-ONLY measured field signals + engineering units a real gated
+# hydro dam exposes to SCADA. Attacks never write them; adding them does not
+# change the water balance or the meaning of regs 0..6.
+R_RIVER_INFLOW = 7   # measured river/catchment inflow, m^3/s x10 (FIELD, L0 sensor)
+R_GATE_POS_FB = 8    # spillway gate ACTUAL position feedback, % 0..100 (FIELD, L0)
+R_LIMIT_SW = 9       # gate limit switches: bit0 = fully-CLOSED, bit1 = fully-OPEN
+R_TURBINE_FLOW = 10  # turbine discharge, m^3/s x10 (share of controlled release)
+R_GENERATION = 11    # generator output, MW x10 (0 when tripped)
+R_RES_ELEV = 12      # reservoir elevation, m x10 (engineering unit, stage curve)
+R_TOTAL_OUTFLOW = 13 # total outflow (spillway + turbine), m^3/s x10
 N_REGS = 16
 DEVICE_ID = 0      # SimDevice id 0 == "all devices": answers any Modbus unit id
 
@@ -77,11 +88,34 @@ S_NREGS = 8
 
 
 # ---- Physics constants (percent of tank per simulation tick) ----------------
-BASE_INFLOW = 0.30     # natural stream into the reservoir, always present
-PUMP_RATE = 0.80       # extra inflow while the pump runs
-GATE_RATE = 1.40       # max outflow when the gate is 100 % open
+# D1 reframing: BASE_INFLOW is the NOMINAL RIVER / CATCHMENT inflow (the always-
+# present natural stream that fills a real reservoir). In live runs it is made
+# gently VARIABLE (see DamPhysics.river_amp); the nominal and the constant name
+# are kept so attack3's gate_for_drift and the Physics Detector's plant model
+# (which both read BASE_INFLOW/PUMP_RATE/GATE_RATE) stay exactly valid. Control
+# acts on OUTFLOW (the spillway gate); level rises when inflow > outflow.
+BASE_INFLOW = 0.30     # NOMINAL river/catchment inflow (always present)
+RIVER_NOMINAL = BASE_INFLOW  # readable alias for the realism code
+PUMP_RATE = 0.80       # secondary actuator: auxiliary/recirculation pump inflow
+                       # (retained so the 4 attacks + Physics Detector are unchanged)
+GATE_RATE = 1.40       # max spillway outflow when the gate is 100 % open
 EMERGENCY_DRAIN = 5.00 # independent emergency spillway (SIS/PLC-safety final
                        # element); dominates any inflow regardless of pump/gate
+
+# ---- D1 engineering-unit + turbine/generation constants (derived telemetry) --
+# These produce human-sane m / m^3/s / MW read-outs and a turbine->generation
+# loop. They are DERIVED from the same level/flow the sim already computes and
+# do NOT feed back into the water balance, so the control dynamics, the 4
+# attacks, and the 3 defenses are untouched.
+ELEV_MIN_M = 100.0     # reservoir elevation at 0 % (dead storage), metres
+ELEV_MAX_M = 150.0     # reservoir elevation at 100 % (crest), metres
+TAILWATER_M = 92.0     # downstream tailwater elevation (for generating head)
+FLOW_SCALE = 40.0      # (%/s) -> m^3/s display scale (nominal river ~= 120 m^3/s)
+TURBINE_CAP_PCT = 0.60 # max flow the turbine can pass, % of tank per tick
+RHO, G, GEN_EFF = 1000.0, 9.81, 0.90  # water density, gravity, turbine efficiency
+RIVER_VAR_AMP = 0.06   # live-run river inflow variation amplitude (%/tick); 0 in
+                       # the detector-boundary sim so sweep_drift stays reproducible
+RIVER_VAR_PERIOD = 600 # river variation period in ticks (slow seasonal-style drift)
 
 DANGER_LEVEL = 90.0    # absolute danger / high-high alarm threshold
 SPILL_LEVEL = 99.0     # at/above this the reservoir physically overflows (spills)
@@ -96,14 +130,44 @@ class DamPhysics:
     outflow regardless of the pump/gate the control network commands.
     """
 
-    def __init__(self, level: float = 55.0):
+    def __init__(self, level: float = 55.0, river_amp: float = 0.0,
+                 river_period: int = RIVER_VAR_PERIOD):
         self.level = level  # percent full, 0..100
+        # D1: river inflow may vary in live runs. river_amp defaults to 0 so that
+        # DamPhysics() built directly (e.g. defense/sweep_drift.py) keeps the
+        # exact constant-inflow model its published detection boundary relies on.
+        self.river_amp = river_amp
+        self.river_period = max(1, river_period)
+        self._k = 0  # internal tick counter driving the river variation
+        # last-step flow breakdown (%/tick), exposed for engineering-unit telemetry
+        self.river_inflow = RIVER_NOMINAL
+        self.pump_inflow = 0.0
+        self.gate_outflow = 0.0
+        self.relief_outflow = 0.0
+
+    def river_inflow_now(self) -> float:
+        """Current river/catchment inflow (%/tick): nominal, gently varying."""
+        if self.river_amp <= 0.0:
+            return RIVER_NOMINAL
+        import math
+        return RIVER_NOMINAL + self.river_amp * math.sin(
+            2.0 * math.pi * self._k / self.river_period)
 
     def step(self, pump: int, gate: int, relief: bool = False) -> float:
-        inflow = BASE_INFLOW + (PUMP_RATE if pump else 0.0)
-        outflow = (gate / 100.0) * GATE_RATE + (EMERGENCY_DRAIN if relief else 0.0)
-        self.level += inflow - outflow
+        # INFLOW = river/catchment (variable) + auxiliary pump; OUTFLOW = spillway
+        # gate (the controlled variable) + emergency relief. Balance identical to
+        # the original model when river_amp == 0 (river == BASE_INFLOW).
+        river = self.river_inflow_now()
+        pump_in = PUMP_RATE if pump else 0.0
+        gate_out = (gate / 100.0) * GATE_RATE
+        relief_out = EMERGENCY_DRAIN if relief else 0.0
+        self.level += (river + pump_in) - (gate_out + relief_out)
         self.level = max(0.0, min(100.0, self.level))
+        self.river_inflow = river
+        self.pump_inflow = pump_in
+        self.gate_outflow = gate_out
+        self.relief_outflow = relief_out
+        self._k += 1
         return self.level
 
 
@@ -145,13 +209,16 @@ class Dam:
 
     def __init__(self, name: str, port: int,
                  sp_low: float = 30.0, sp_high: float = 80.0,
-                 start_level: float = 55.0, safety_port=None):
+                 start_level: float = 55.0, safety_port=None,
+                 dt: float = 0.1, river_amp: float = RIVER_VAR_AMP):
         self.name = name
         self.port = port
         self.sp_low = sp_low
         self.sp_high = sp_high
-        self.physics = DamPhysics(start_level)
+        self.dt = dt            # needed to express %/tick rates as m^3/s
+        self.physics = DamPhysics(start_level, river_amp=river_amp)
         self.plc = PLC()
+        self.generating = True  # turbine/generation state (derived)
         self.overflowed = False     # true level ever reached DANGER
         self.spilled = False        # true level ever reached SPILL (real overflow)
         self.peak = start_level
@@ -182,6 +249,11 @@ class Dam:
         self.reported_hist: list[float] = []   # what the operator HMI saw
         self.pump_hist: list[int] = []
         self.gate_hist: list[int] = []
+        # D1 engineering-unit / generation telemetry history (derived)
+        self.elev_hist: list[float] = []       # reservoir elevation (m)
+        self.river_hist: list[float] = []      # river inflow (m^3/s)
+        self.turbine_hist: list[float] = []    # turbine discharge (m^3/s)
+        self.gen_hist: list[float] = []        # generation (MW)
 
     async def _write_regs(self, start: int, values: list[int]) -> None:
         await self.server.async_setValues(DEVICE_ID, 3, start, values)
@@ -276,6 +348,38 @@ class Dam:
         pump_cmd, gate_cmd = self.plc.decide(new_level, sp_low, sp_high)
         await self._write_regs(R_PUMP, [pump_cmd, gate_cmd])
 
+        # 4b) D1 derived telemetry: engineering units + a turbine->generation loop.
+        #     ALL derived from the level/flow the sim already computed; none of it
+        #     feeds back into the water balance, so control, the 4 attacks and the
+        #     3 defenses are untouched. Published read-only into regs 7..13.
+        elev_m = ELEV_MIN_M + (new_level / 100.0) * (ELEV_MAX_M - ELEV_MIN_M)
+        head_m = max(0.0, elev_m - TAILWATER_M)
+        # Generation runs only while the process is under control within the band;
+        # loss of control (>= DANGER) or a spill trips it. Feeds the later map.
+        self.generating = (new_level < DANGER_LEVEL) and (not self.spilled)
+        controlled_release_pct = self.physics.gate_outflow  # %/tick via spillway gate
+        turbine_pct = (min(controlled_release_pct, TURBINE_CAP_PCT)
+                       if self.generating else 0.0)
+
+        def _m3s(pct_per_tick):
+            return (pct_per_tick / self.dt) * FLOW_SCALE
+
+        river_m3s = _m3s(self.physics.river_inflow)
+        turbine_m3s = _m3s(turbine_pct)
+        total_outflow_m3s = _m3s(self.physics.gate_outflow + self.physics.relief_outflow)
+        gen_mw = (RHO * G * turbine_m3s * head_m * GEN_EFF / 1e6) if self.generating else 0.0
+        # Limit switches reflect the ACTUAL gate position (real field signals).
+        limit_bits = (1 if cur_gate <= 0 else 0) | ((1 if cur_gate >= 100 else 0) << 1)
+        await self._write_regs(R_RIVER_INFLOW, [
+            int(round(river_m3s * 10)),         # 7  river inflow m^3/s x10
+            int(cur_gate),                      # 8  gate position feedback %
+            int(limit_bits),                    # 9  limit switches bitfield
+            int(round(turbine_m3s * 10)),       # 10 turbine discharge m^3/s x10
+            int(round(gen_mw * 10)),            # 11 generation MW x10
+            int(round(elev_m * 10)),            # 12 reservoir elevation m x10
+            int(round(total_outflow_m3s * 10)), # 13 total outflow m^3/s x10
+        ])
+
         # 5) Record history and render the operator HMI (shows the REPORTED
         #    value; the actual level is annotated for our ground-truth view).
         self.t_hist.append(t)
@@ -284,6 +388,10 @@ class Dam:
         self.pump_hist.append(cur_pump)
         self.gate_hist.append(cur_gate)
         self.relief_hist.append(1 if relief else 0)
+        self.elev_hist.append(elev_m)
+        self.river_hist.append(river_m3s)
+        self.turbine_hist.append(turbine_m3s)
+        self.gen_hist.append(gen_mw)
         if show_hmi:
             spoofed = abs(new_level - reported) >= 5.0
             if new_level >= SPILL_LEVEL:
@@ -295,9 +403,11 @@ class Dam:
             else:
                 flag = ""
             note = f"   (actual {new_level:4.1f}%)" if spoofed else ""
+            gen_txt = f"{gen_mw:5.1f}MW" if self.generating else " TRIP "
             print(f"[{self.name}] t={t:6.1f}s  HMI shows [{_bar(reported)}] "
                   f"{reported:5.1f}%{note}  PUMP:{'ON ' if cur_pump else 'OFF'}  "
-                  f"GATE:{cur_gate:3d}%  {'INHIB' if inhibited else 'safe '}{flag}")
+                  f"GATE:{cur_gate:3d}%  ELEV:{elev_m:5.1f}m  GEN:{gen_txt}  "
+                  f"{'INHIB' if inhibited else 'safe '}{flag}")
 
     async def stop(self) -> None:
         await self.server.shutdown()
@@ -342,12 +452,18 @@ class Dam:
         print(f"[{self.name}] saved level plot -> {path}")
 
     def save_csv(self, path: str) -> None:
+        # Columns are ADDITIVE: the original t,level,reported,pump,gate come
+        # first (consumers that read by name — impact/consequence.py — are
+        # unaffected); the D1 engineering-unit columns are appended.
         with open(path, "w") as f:
-            f.write("t,level,reported,pump,gate\n")
-            for t, l, r, p, g in zip(self.t_hist, self.level_hist,
-                                     self.reported_hist, self.pump_hist,
-                                     self.gate_hist):
-                f.write(f"{t:.2f},{l:.1f},{r:.1f},{p},{g}\n")
+            f.write("t,level,reported,pump,gate,"
+                    "elev_m,river_m3s,turbine_m3s,gen_mw\n")
+            for t, l, r, p, g, e, ri, tb, gn in zip(
+                    self.t_hist, self.level_hist, self.reported_hist,
+                    self.pump_hist, self.gate_hist, self.elev_hist,
+                    self.river_hist, self.turbine_hist, self.gen_hist):
+                f.write(f"{t:.2f},{l:.1f},{r:.1f},{p},{g},"
+                        f"{e:.1f},{ri:.1f},{tb:.1f},{gn:.1f}\n")
         print(f"[{self.name}] saved telemetry log -> {path}")
 
     def summary(self) -> None:
@@ -376,7 +492,7 @@ class Dam:
 async def run(args: argparse.Namespace) -> None:
     dam = Dam(name=args.name, port=args.port,
               sp_low=args.low, sp_high=args.high, start_level=args.start,
-              safety_port=args.safety_port)
+              safety_port=args.safety_port, dt=args.dt, river_amp=args.river_var)
     await dam.start()
 
     stop_event = asyncio.Event()
@@ -425,6 +541,9 @@ def parse_args(default_name: str = "HIGH DAM",
     p.add_argument("--start", type=float, default=55.0, help="starting level %%")
     p.add_argument("--dt", type=float, default=0.1,
                    help="seconds per simulation tick")
+    p.add_argument("--river-var", type=float, default=RIVER_VAR_AMP,
+                   help="river/catchment inflow variation amplitude (%%/tick); "
+                        "0 = constant nominal inflow")
     p.add_argument("--steps", type=int, default=0,
                    help="run this many ticks then stop & save plot "
                         "(0 = run forever for the attacker/HMI)")

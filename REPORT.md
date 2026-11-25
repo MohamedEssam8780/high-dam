@@ -193,22 +193,23 @@ Source: `data/mvp8_trials.csv` → `data/mvp8_results.csv`.
 
 | Attack | Dam | IDS det. | IDS latency (s) | Physics det. | Phys. latency (s) | Peak level (%) | Overflow (spill) |
 |--------|-----|:--------:|:---------------:|:------------:|:-----------------:|:--------------:|:----------------:|
-| A1 unauthorized write | GRAND | — | — | — | — | 91.0 ± 0.2 | **no** |
-| A1 unauthorized write | HIGH | **100 %** | 0.5 ± 0.0 | **100 %** | 2.8 ± 0.0 | 90.7 ± 0.2 | **no** |
-| A2 manipulation of view | GRAND | — | — | — | — | 90.2 ± 0.0 | **no** |
-| A2 manipulation of view | HIGH | **100 %** | 0.3 ± 0.1 | **100 %** | 1.3 ± 0.1 | 90.2 ± 0.0 | **no** |
-| A3 stealth drift | GRAND | — | — | — | — | 90.2 ± 0.1 | **no** |
-| A3 stealth drift | HIGH | **100 %** | 0.3 ± 0.0 | **100 %** | 4.0 ± 2.5 | 90.1 ± 0.1 | **no** |
+| A1 unauthorized write | GRAND | — | — | — | — | 91.1 ± 0.0 | **no** |
+| A1 unauthorized write | HIGH | **100 %** | 1.0 ± 0.1 | **100 %** | 2.8 ± 0.0 | 90.8 ± 0.2 | **no** |
+| A2 manipulation of view | GRAND | — | — | — | — | 90.5 ± 0.0 | **no** |
+| A2 manipulation of view | HIGH | **100 %** | 0.7 ± 0.1 | **100 %** | 1.6 ± 0.4 | 90.5 ± 0.0 | **no** |
+| A3 stealth drift | GRAND | — | — | — | — | 90.2 ± 0.0 | **no** |
+| A3 stealth drift | HIGH | **100 %** | 0.7 ± 0.0 | **100 %** | 3.8 ± 2.0 | 90.0 ± 0.1 | **no** |
 | A4 inhibit safety | GRAND | — | — | — | — | **100.0 ± 0.0** | **YES (100 %)** |
-| A4 inhibit safety | HIGH | **100 %** | 0.3 ± 0.0 | **100 %** | 3.1 ± 0.7 | 91.0 ± 0.0 | **no (0 %)** |
-| normal (no attack) | HIGH | **0 %** | — | **0 %** | — | 80.3 ± 0.0 | no |
+| A4 inhibit safety | HIGH | **100 %** | 0.7 ± 0.1 | **100 %** | 2.8 ± 0.5 | 90.9 ± 0.0 | **no (0 %)** |
+| normal (no attack) | HIGH | **0 %** | — | **0 %** | — | 80.7 ± 0.0 | no |
 
 Detection on HIGH DAM is **100 %** for every attack with **0 % false positives**
-over 10 normal-operation trials. The IDS fires sub-second (it sees the first
+over 10 normal-operation trials. The IDS fires within ~1 s (it sees the first
 rogue write); the physics detector is slower (it needs a window of evidence) and
-its latency on the stealth drift is both longer and higher-variance (4.0 ± 2.5 s)
+its latency on the stealth drift is both longer and higher-variance (3.8 ± 2.0 s)
 — exactly the signature of a *low-and-slow* attack working against a rate-based
-detector.
+detector. (These are the D1 re-measured numbers; the model now uses variable
+river inflow, so the dataset was regenerated — see MODEL.md §6.)
 
 ![Detection & containment metrics](figures/mvp8_summary.png)
 

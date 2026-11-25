@@ -117,11 +117,11 @@ positives on normal operation** (N = 10 trials/cell, mean ± sd; real runs):
 
 | Attack | IDS det. / latency | Physics det. / latency | Peak (GRAND → HIGH) | Overflow prevented |
 |--------|:------------------:|:----------------------:|:-------------------:|:------------------:|
-| A1 unauthorized write | 100 % / 0.5 s | 100 % / 2.8 s | 91.0 → 90.7 % | both (PLC trip) |
-| A2 manipulation of view | 100 % / 0.3 s | 100 % / 1.3 s | 90.2 → 90.2 % | both (PLC trip) |
-| A3 stealth drift | 100 % / 0.3 s | 100 % / 4.0 s | 90.2 → 90.1 % | both (PLC trip) |
-| **A4 inhibit safety** | 100 % / 0.3 s | 100 % / 3.1 s | **100.0 → 91.0 %** | **HIGH only (SIS)** |
-| normal (baseline) | 0 % | 0 % | 80.3 % | — |
+| A1 unauthorized write | 100 % / 1.0 s | 100 % / 2.8 s | 91.1 → 90.8 % | both (PLC trip) |
+| A2 manipulation of view | 100 % / 0.7 s | 100 % / 1.6 s | 90.5 → 90.5 % | both (PLC trip) |
+| A3 stealth drift | 100 % / 0.7 s | 100 % / 3.8 s | 90.2 → 90.0 % | both (PLC trip) |
+| **A4 inhibit safety** | 100 % / 0.7 s | 100 % / 2.8 s | **100.0 → 90.9 %** | **HIGH only (SIS)** |
+| normal (baseline) | 0 % | 0 % | 80.7 % | — |
 
 Two complementary findings:
 

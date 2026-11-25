@@ -34,6 +34,17 @@ stage is caught or contained. Every attack maps to MITRE ATT&CK for ICS.
 | 4 | setpoint_high ×10 | default 80.0% |
 | 5 | reported/HMI level ×10 | what the operator sees; Attack 2/3 falsify this |
 | 6 | safety_inhibit 0/1 | Attack 4 (T0878) sets 1 to disable the **PLC** trip |
+| 7 | river inflow m³/s ×10 | **D1** measured catchment inflow (variable); read-only field |
+| 8 | gate position feedback % | **D1** actual spillway position (vs reg 2 command); field |
+| 9 | gate limit switches | **D1** bit0 = fully-closed, bit1 = fully-open |
+| 10 | turbine discharge m³/s ×10 | **D1** flow through the turbine (generating) |
+| 11 | generation MW ×10 | **D1** generator output; 0 when tripped (≥DANGER or spill) |
+| 12 | reservoir elevation m ×10 | **D1** engineering unit (stage curve 100–150 m) |
+| 13 | total outflow m³/s ×10 | **D1** spillway + turbine (+ relief) |
+
+Regs 0–6 are unchanged (meanings, scaling, attack surface); regs 7–13 are
+**additive, read-only** field/engineering telemetry (attacks never write them).
+See [MODEL.md](MODEL.md) for the physical model + Purdue component map.
 
 Safety channel (HIGH DAM only, loopback **127.0.0.1:5021**, isolated from the
 control net): S0 = TRUE level ×10 (published to the SIS), S1 = SIS trip command.
@@ -145,6 +156,23 @@ python3 attacker/attack4_inhibit_safety.py <dam-ip> --drift 1.0 --spoof  # steal
   <- 1 [T0831/T0836/T0855]`) credits T0878; GRAND spilled to 100%, HIGH held
   peak 91.0% with the independent SIS tripping at ≥90%; recon techniques stay
   missed by design. Runtime logs under `dashboard/_run/` are gitignored scratch.
+
+### Realism track (post-MVP-10 deliverables)
+- **D1** — Physical realism: made the dam a recognizable **gated hydro dam**,
+  additively (no rebuild). Baseline inflow reframed as variable **river/catchment
+  inflow** (`--river-var`); control stays on the **spillway gate** (outflow).
+  Added, as read-only telemetry in **regs 7–13** (0–6 unchanged): river inflow,
+  gate **position feedback** + **limit switches**, a derived **turbine→generation
+  loop** (MW from flow×head within band; trips on ≥DANGER/spill), and
+  **engineering units** (elevation m, flows m³/s). The generation/EU layer is
+  *derived* and never touches the water balance, so the 4 attacks, 3 defenses and
+  A/B design are unchanged; `pump` (reg 1) retained as a secondary actuator so
+  `attack3.gate_for_drift` + the Physics Detector stay valid; `sweep_drift` uses
+  constant inflow (`DamPhysics()` default) so its boundary is unchanged.
+  Regression (re-run N=10, real): HIGH detection 100 % all attacks, 0 % FP; A1–3
+  capped ~90–91 % both dams; A4 GRAND spills 100 %, HIGH holds ~91 %. Dataset
+  `data/mvp8_*` regenerated. Docs: [MODEL.md](MODEL.md). Dashboard untouched
+  (that's D3–D6). Files: `high_dam.py` (DamPhysics + tick telemetry), `MODEL.md`.
 
 **Project complete (MVP 1–10).** Repo is ready to publish; see REPORT.md + README.md.
 Optional future work (REPORT.md §7): deception/honeytoken layer for recon

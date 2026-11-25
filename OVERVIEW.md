@@ -166,11 +166,11 @@ whole point of the results.
 ### 4.1 Headline results (N = 10 per cell; source `data/mvp8_results.csv`)
 | Attack | Dam | IDS det. | Physics det. | Peak level | Overflow (spill) |
 |--------|-----|:--------:|:------------:|:----------:|:----------------:|
-| A1 unauthorized write | GRAND / HIGH | — / **100 %** (0.5 s) | — / **100 %** (2.8 s) | 91.0 / 90.7 % | no / no |
-| A2 manipulation of view | GRAND / HIGH | — / **100 %** (0.3 s) | — / **100 %** (1.3 s) | 90.2 / 90.2 % | no / no |
-| A3 stealth drift | GRAND / HIGH | — / **100 %** (0.3 s) | — / **100 %** (4.0 ± 2.5 s) | 90.2 / 90.1 % | no / no |
-| **A4 inhibit safety** | GRAND / HIGH | — / **100 %** (0.3 s) | — / **100 %** (3.1 s) | **100.0 / 91.0 %** | **YES (100 %) / no (0 %)** |
-| normal (no attack) | HIGH | **0 %** | **0 %** | 80.3 % | no |
+| A1 unauthorized write | GRAND / HIGH | — / **100 %** (1.0 s) | — / **100 %** (2.8 s) | 91.1 / 90.8 % | no / no |
+| A2 manipulation of view | GRAND / HIGH | — / **100 %** (0.7 s) | — / **100 %** (1.6 s) | 90.5 / 90.5 % | no / no |
+| A3 stealth drift | GRAND / HIGH | — / **100 %** (0.7 s) | — / **100 %** (3.8 ± 2.0 s) | 90.2 / 90.0 % | no / no |
+| **A4 inhibit safety** | GRAND / HIGH | — / **100 %** (0.7 s) | — / **100 %** (2.8 s) | **100.0 / 90.9 %** | **YES (100 %) / no (0 %)** |
+| normal (no attack) | HIGH | **0 %** | **0 %** | 80.7 % | no |
 
 - Detection on HIGH DAM is **100 %** for every attack, with **0 % false
   positives** over 10 normal-operation trials.
