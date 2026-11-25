@@ -1,0 +1,8 @@
+# Python venv (installed locally, not source)
+venv/
+__pycache__/
+*.pyc
+
+# Generated run artifacts (telemetry/plots are produced by real runs, never committed)
+*.png
+*.csv
