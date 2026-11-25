@@ -54,11 +54,15 @@ from pymodbus.simulator.simdata import DataType
 
 
 # ---- Register layout (0-based holding-register addresses) -------------------
-R_LEVEL = 0        # level x10
+R_LEVEL = 0        # TRUE level x10 (real sensor; control/SIS authority)
 R_PUMP = 1         # pump 0/1
 R_GATE = 2         # gate 0..100 %
 R_SP_LOW = 3       # setpoint low x10
 R_SP_HIGH = 4      # setpoint high x10
+R_LEVEL_HMI = 5    # REPORTED level x10 — the value the operator HMI polls.
+                   # Normally the PLC mirrors the true level here each tick;
+                   # Attack 2 (Manipulation of View, T0832) overwrites it so the
+                   # operator sees "normal" while the true level (reg 0) rises.
 N_REGS = 16
 DEVICE_ID = 0      # SimDevice id 0 == "all devices": answers any Modbus unit id
 
@@ -144,7 +148,8 @@ class Dam:
 
         # history for plotting / later metrics
         self.t_hist: list[float] = []
-        self.level_hist: list[float] = []
+        self.level_hist: list[float] = []      # TRUE level (physics)
+        self.reported_hist: list[float] = []   # what the operator HMI saw
         self.pump_hist: list[int] = []
         self.gate_hist: list[int] = []
 
@@ -163,49 +168,58 @@ class Dam:
         regs[R_GATE] = 0
         regs[R_SP_LOW] = int(round(self.sp_low * 10))
         regs[R_SP_HIGH] = int(round(self.sp_high * 10))
+        regs[R_LEVEL_HMI] = int(round(self.physics.level * 10))
         await self._write_regs(0, regs)
         print(f"[{self.name}] PLC Modbus/TCP server listening on 0.0.0.0:{self.port}  "
               f"(holding registers 0..{N_REGS - 1})")
 
     async def tick(self, t: float, show_hmi: bool) -> None:
-        # 1) Read the live control image from the registers. Setpoints and
-        #    actuator states live here; an attacker who writes these registers
-        #    (FC 06/16) is manipulating exactly what the PLC/physics will use.
+        # 0) The operator HMI polls the REPORTED register (reg 5). Read it first,
+        #    before the PLC refreshes it, so it reflects whatever an attacker may
+        #    have written into it during the last interval (Manipulation of View).
+        reported = (await self._read_regs(R_LEVEL_HMI, 1))[0] / 10.0
+
+        # 1) Read the live control image. The actuator registers hold whatever
+        #    value was last written during the PAST scan interval — the PLC's
+        #    own output, or an attacker's injected command (FC 06/16). The
+        #    physical pump/gate held that state while the water responded.
         regs = await self._read_regs(0, 5)
         cur_pump, cur_gate = regs[R_PUMP], regs[R_GATE]
         sp_low = regs[R_SP_LOW] / 10.0
         sp_high = regs[R_SP_HIGH] / 10.0
 
-        # 2) PLC decides from the TRUE level and the (possibly tampered)
-        #    setpoints. A bang-bang controller only actuates on a state change,
-        #    so between transitions the register values stand — which is what
-        #    lets an injected pump/gate command persist and drive the process.
-        level = self.physics.level
-        prev_mode = self.plc.mode
-        pump_cmd, gate_cmd = self.plc.decide(level, sp_low, sp_high)
-        if self.plc.mode != prev_mode:
-            await self._write_regs(R_PUMP, [pump_cmd, gate_cmd])
-            cur_pump, cur_gate = pump_cmd, gate_cmd
-
-        # 3) Physics advances using whatever actuator values are in the
-        #    registers now (the PLC's on a transition, or an attacker's).
+        # 2) Physics advances under the actuator state that was in effect.
         new_level = self.physics.step(cur_pump, cur_gate)
-        await self._write_regs(R_LEVEL, [int(round(new_level * 10))])
+        true_r = int(round(new_level * 10))
+        await self._write_regs(R_LEVEL, [true_r])
+        # The legitimate sensor keeps reporting the truth to the HMI mirror.
+        # Under Attack 2 the attacker overwrites reg 5 again before the next poll.
+        await self._write_regs(R_LEVEL_HMI, [true_r])
         if new_level >= DANGER_LEVEL:
             self.overflowed = True
 
-        # 4) HMI reads the LIVE registers over Modbus and renders them.
-        lvl_r, pump_r, gate_r = await self._read_regs(0, 3)
-        lvl = lvl_r / 10.0
+        # 3) The PLC reads the new level and the (possibly tampered) setpoints,
+        #    then re-asserts its control output EVERY scan, like a real PLC.
+        #    Because it writes every scan, control auto-recovers once an attack
+        #    stops; while the attack runs, the attacker simply overwrites the
+        #    actuator registers again during the next interval and wins.
+        pump_cmd, gate_cmd = self.plc.decide(new_level, sp_low, sp_high)
+        await self._write_regs(R_PUMP, [pump_cmd, gate_cmd])
+
+        # 4) Record history and render the operator HMI (shows the REPORTED
+        #    value; the actual level is annotated for our ground-truth view).
         self.t_hist.append(t)
-        self.level_hist.append(lvl)
-        self.pump_hist.append(pump_r)
-        self.gate_hist.append(gate_r)
+        self.level_hist.append(new_level)
+        self.reported_hist.append(reported)
+        self.pump_hist.append(cur_pump)
+        self.gate_hist.append(cur_gate)
         if show_hmi:
-            flag = "  !! DANGER/OVERFLOW !!" if lvl >= DANGER_LEVEL else ""
-            print(f"[{self.name}] t={t:6.1f}s  LEVEL [{_bar(lvl)}] {lvl:5.1f}%  "
-                  f"PUMP:{'ON ' if pump_r else 'OFF'}  GATE:{gate_r:3d}%  "
-                  f"mode:{self.plc.mode:<5}  setpt[{sp_low:.0f}-{sp_high:.0f}]{flag}")
+            spoofed = abs(new_level - reported) >= 5.0
+            flag = "  !! DANGER/OVERFLOW !!" if new_level >= DANGER_LEVEL else ""
+            note = f"   (actual {new_level:4.1f}%)" if spoofed else ""
+            print(f"[{self.name}] t={t:6.1f}s  HMI shows [{_bar(reported)}] "
+                  f"{reported:5.1f}%{note}  PUMP:{'ON ' if cur_pump else 'OFF'}  "
+                  f"GATE:{cur_gate:3d}%  mode:{self.plc.mode:<5}{flag}")
 
     async def stop(self) -> None:
         await self.server.shutdown()
@@ -220,7 +234,13 @@ class Dam:
         ax.axhline(DANGER_LEVEL, color="#C62828", lw=1.2, ls=":",
                    label=f"danger / overflow {DANGER_LEVEL:.0f}%")
         ax.plot(self.t_hist, self.level_hist, color="#1565C0", lw=1.8,
-                label="water level (from Modbus)")
+                label="actual level (true)")
+        # Show the reported/HMI trace too; under view manipulation it diverges.
+        max_div = max((abs(a - r) for a, r in
+                       zip(self.level_hist, self.reported_hist)), default=0.0)
+        if max_div >= 5.0:
+            ax.plot(self.t_hist, self.reported_hist, color="#EF6C00", lw=1.6,
+                    ls="--", label="reported to HMI (spoofed)")
         ax.set_ylim(0, 100)
         ax.set_xlabel("time (s)")
         ax.set_ylabel("reservoir level (%)")
@@ -236,10 +256,11 @@ class Dam:
 
     def save_csv(self, path: str) -> None:
         with open(path, "w") as f:
-            f.write("t,level,pump,gate\n")
-            for t, l, p, g in zip(self.t_hist, self.level_hist,
-                                  self.pump_hist, self.gate_hist):
-                f.write(f"{t:.2f},{l:.1f},{p},{g}\n")
+            f.write("t,level,reported,pump,gate\n")
+            for t, l, r, p, g in zip(self.t_hist, self.level_hist,
+                                     self.reported_hist, self.pump_hist,
+                                     self.gate_hist):
+                f.write(f"{t:.2f},{l:.1f},{r:.1f},{p},{g}\n")
         print(f"[{self.name}] saved telemetry log -> {path}")
 
     def summary(self) -> None:
