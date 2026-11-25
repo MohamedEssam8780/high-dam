@@ -9,8 +9,11 @@ Starts, on localhost, the complete live testbed and the web dashboard:
   * the attack-scenario driver (real attacks on a timed loop)
   * the Flask + SSE dashboard                http://127.0.0.1:8080
 
-All panels read real data (live Modbus registers + the real detector logs).
-Ctrl+C tears everything down. Generic, fictional, isolated educational testbed.
+All panels read real data (live Modbus registers + the real detector logs). A
+watchdog restarts any component that exits, so the dashboard stays live for as
+long as you leave it running. Ctrl+C tears everything down.
+
+Generic, fictional, isolated educational testbed — not a real facility.
 
     ./dashboard/run_dashboard.py
     ./dashboard/run_dashboard.py --no-ids     # skip the sudo Scapy IDS
@@ -19,12 +22,21 @@ Ctrl+C tears everything down. Generic, fictional, isolated educational testbed.
 
 from __future__ import annotations
 
-import argparse
 import os
+import sys
+
+# Ensure we run under the project venv (which has flask/pymodbus/scapy/numpy),
+# even when launched via the ./ shebang (which resolves to the system python).
+_VENV_PY = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        "venv", "bin", "python")
+if os.path.exists(_VENV_PY) and os.path.realpath(sys.executable) != os.path.realpath(_VENV_PY):
+    os.execv(_VENV_PY, [_VENV_PY] + sys.argv)
+
+import argparse
 import signal
 import socket
 import subprocess
-import sys
+import threading
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -32,16 +44,23 @@ PY = sys.executable
 HIGH_PORT, SAFETY_PORT, GRAND_PORT = 5020, 5021, 5030
 LOGDIR = os.path.join(ROOT, "dashboard", "_run")
 
-PROCS = []
+SPECS = []          # component specs (restartable)
+SHUTTING_DOWN = threading.Event()
 
 
-def launch(cmd, logname, sudo=False):
+def spec(name, cmd, log, sudo=False, port=None, restart=True):
+    SPECS.append({"name": name, "cmd": cmd, "log": log, "sudo": sudo,
+                  "port": port, "restart": restart, "proc": None, "f": None})
+
+
+def _start(s):
     os.makedirs(LOGDIR, exist_ok=True)
-    f = open(os.path.join(LOGDIR, logname), "w")
-    full = (["sudo", "-n"] if sudo else []) + cmd
-    p = subprocess.Popen(full, cwd=ROOT, stdout=f, stderr=subprocess.STDOUT)
-    PROCS.append((p, f, sudo))
-    return p
+    s["f"] = open(os.path.join(LOGDIR, s["log"]), "a")
+    full = (["sudo", "-n"] if s["sudo"] else []) + s["cmd"]
+    s["proc"] = subprocess.Popen(full, cwd=ROOT, stdout=s["f"],
+                                 stderr=subprocess.STDOUT)
+    if s["port"]:
+        wait_port(s["port"])
 
 
 def wait_port(port, timeout=12.0):
@@ -65,28 +84,46 @@ def cleanup_ports():
     time.sleep(1.0)
 
 
+def watchdog():
+    """Restart any component that exits, so the dashboard stays live."""
+    while not SHUTTING_DOWN.is_set():
+        time.sleep(3.0)
+        if SHUTTING_DOWN.is_set():
+            break
+        for s in SPECS:
+            if not s["restart"] or s["proc"] is None:
+                continue
+            if s["proc"].poll() is not None:
+                print("[watchdog] restarting %s (exited)" % s["name"], flush=True)
+                try:
+                    _start(s)
+                except Exception as e:  # noqa: BLE001
+                    print("[watchdog] %s restart failed: %s" % (s["name"], e),
+                          flush=True)
+
+
 def teardown(*_):
+    if SHUTTING_DOWN.is_set():
+        return
+    SHUTTING_DOWN.set()
     print("\n[dashboard] shutting down...", flush=True)
-    for p, f, sudo in PROCS:
-        if p.poll() is None:
+    for s in SPECS:
+        p = s["proc"]
+        if p and p.poll() is None:
             try:
                 p.send_signal(signal.SIGINT)
             except OSError:
                 pass
     time.sleep(1.0)
-    for p, f, sudo in PROCS:
-        if p.poll() is None:
-            if sudo:
+    for s in SPECS:
+        p = s["proc"]
+        if p and p.poll() is None:
+            if s["sudo"]:
                 subprocess.call(["sudo", "-n", "kill", str(p.pid)],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             else:
                 p.terminate()
     cleanup_ports()
-    for p, f, sudo in PROCS:
-        try:
-            f.close()
-        except OSError:
-            pass
     sys.exit(0)
 
 
@@ -105,36 +142,35 @@ def main():
     print("=" * 66)
     cleanup_ports()
 
-    print(" starting HIGH DAM (:%d) + SIS channel (:%d)..." % (HIGH_PORT, SAFETY_PORT))
-    launch([PY, "high_dam.py", "--port", str(HIGH_PORT),
-            "--safety-port", str(SAFETY_PORT), "--dt", "0.1"], "dam_high.log")
-    print(" starting GRAND DAM (:%d)..." % GRAND_PORT)
-    launch([PY, "grand_dam.py", "--port", str(GRAND_PORT), "--dt", "0.1"], "dam_grand.log")
-    if not (wait_port(HIGH_PORT) and wait_port(GRAND_PORT) and wait_port(SAFETY_PORT)):
+    pd_log = os.path.join(LOGDIR, "pd.log")
+    ids_log = os.path.join(LOGDIR, "ids.log")
+    spec("HIGH DAM", [PY, "high_dam.py", "--port", str(HIGH_PORT),
+                      "--safety-port", str(SAFETY_PORT), "--dt", "0.1"],
+         "dam_high.log", port=HIGH_PORT)
+    spec("GRAND DAM", [PY, "grand_dam.py", "--port", str(GRAND_PORT), "--dt", "0.1"],
+         "dam_grand.log", port=GRAND_PORT)
+    spec("SIS", [PY, "defense/sis.py", "--port", str(SAFETY_PORT)], "sis.log")
+    spec("Physics Detector", [PY, "defense/physics_detector.py", "--host",
+         "127.0.0.1", "--port", str(HIGH_PORT), "--log", pd_log], "pd_stdout.log")
+    if not args.no_ids:
+        spec("Modbus IDS", [PY, "defense/modbus_ids.py", "--iface", "lo", "--port",
+             str(HIGH_PORT), "--log", ids_log], "ids_stdout.log", sudo=True)
+    if not args.no_attacks:
+        spec("attack scenario", [PY, "dashboard/attack_scenario.py", "--high-port",
+             str(HIGH_PORT), "--grand-port", str(GRAND_PORT), "--logdir", LOGDIR],
+             "attack_scenario.log")
+
+    print(" starting %d components..." % len(SPECS))
+    for s in SPECS:
+        _start(s)
+    if not (wait_port(HIGH_PORT) and wait_port(GRAND_PORT)):
         print(" [!] dams did not come up", file=sys.stderr)
         teardown()
 
-    print(" starting independent SIS, Physics Detector" +
-          ("" if args.no_ids else ", Modbus IDS (sudo)") + "...")
-    launch([PY, "defense/sis.py", "--port", str(SAFETY_PORT)], "sis.log")
-    launch([PY, "defense/physics_detector.py", "--host", "127.0.0.1",
-            "--port", str(HIGH_PORT), "--log", os.path.join(LOGDIR, "pd.log")],
-           "pd_stdout.log")
-    if not args.no_ids:
-        ids_ok = launch([PY, "defense/modbus_ids.py", "--iface", "lo",
-                         "--port", str(HIGH_PORT),
-                         "--log", os.path.join(LOGDIR, "ids.log")],
-                        "ids_stdout.log", sudo=True)
-    if not args.no_attacks:
-        print(" starting attack-scenario loop...")
-        launch([PY, "dashboard/attack_scenario.py", "--high-port", str(HIGH_PORT),
-                "--grand-port", str(GRAND_PORT), "--logdir", LOGDIR],
-               "attack_scenario.log")
-
     signal.signal(signal.SIGINT, teardown)
     signal.signal(signal.SIGTERM, teardown)
+    threading.Thread(target=watchdog, daemon=True).start()
 
-    # Launch the Flask app in-process (so it reads the same env/logdir).
     os.environ["HD_HIGH_PORT"] = str(HIGH_PORT)
     os.environ["HD_SAFETY_PORT"] = str(SAFETY_PORT)
     os.environ["HD_GRAND_PORT"] = str(GRAND_PORT)
@@ -147,8 +183,8 @@ def main():
     print(" (Ctrl+C to stop everything)")
     print("=" * 66, flush=True)
     try:
-        dash_app.app.run(host=args.host, port=args.port, threaded=True, debug=False,
-                         use_reloader=False)
+        dash_app.app.run(host=args.host, port=args.port, threaded=True,
+                         debug=False, use_reloader=False)
     finally:
         teardown()
 

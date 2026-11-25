@@ -70,12 +70,21 @@ LOCK = threading.Lock()
 STATE = {
     "high": {}, "grand": {},
     "alerts": collections.deque(maxlen=60),
-    "detected": set(),      # technique ids a detector has flagged
     "ever_fired": set(),    # technique ids seen launched
     "firing": set(),        # technique ids of the currently-active attack
+    "ids_fired": False,     # the Modbus IDS has raised >=1 alert this session
+    "pd_fired": False,      # the Physics Detector has raised >=1 alert this session
     "active_attack": None,
     "started": time.time(),
 }
+
+# Which detector (if any) catches each technique — the fixed, measured mapping
+# from the MVP 8 evaluation. Recon (reads) is caught by nothing: honestly missed.
+DETECTOR_FOR = {
+    "T0855": "ids", "T0836": "ids", "T0831": "ids", "T0878": "ids",  # writes/inhibit
+    "T0832": "pd",                                                    # forged view
+}
+RECON = {"T0846", "T0888", "T0801"}
 
 
 def _derive(dam, prev):
@@ -160,8 +169,8 @@ def _tail(path, on_line):
             on_line(line.rstrip("\n"))
 
 
-def _alert_tailer(path, source, severity):
-    seen = collections.deque(maxlen=40)
+def _alert_tailer(path, source, severity, flag=None):
+    seen = collections.deque(maxlen=12)
 
     def on_line(line):
         if "ALERT" not in line and "SIS TRIP" not in line:
@@ -169,18 +178,15 @@ def _alert_tailer(path, source, severity):
         techs = TECH_RE.findall(line)
         m = TS_RE.search(line)
         ts = m.group(1) if m else time.strftime("%H:%M:%S")
-        # de-duplicate the loopback double-count: same source+techniques+second
-        key = (source, ts, tuple(techs), line.split("ALERT")[-1][:24])
+        # Collapse the loopback double-count AND the per-write flood into one feed
+        # entry per source+technique-set per second (the alert number is dropped).
+        key = (source, ts, tuple(techs))
         if key in seen:
             return
         seen.append(key)
         with LOCK:
-            STATE["detected"].update(techs)
-            # Credit the technique(s) currently being launched: e.g. the IDS tags
-            # the reg-6 inhibit write with its generic write set, not T0878, but
-            # the inhibit IS the write it just flagged — so a detection during an
-            # active attack marks that attack's technique detected too.
-            STATE["detected"].update(STATE["firing"])
+            if flag:
+                STATE[flag] = True   # this detector has fired at least once
             STATE["alerts"].appendleft({
                 "source": source, "severity": severity, "ts": ts,
                 "techniques": techs, "text": _clean(line),
@@ -214,19 +220,20 @@ def _attack_tailer(path):
 
 
 def _coverage():
-    det = STATE["detected"]
     firing = STATE["firing"]
     fired = STATE["ever_fired"]
     out = []
     for tid, name, stage in TECHNIQUES:
-        if tid in det:
-            status = "detected"
-        elif tid in firing:
-            status = "firing"
-        elif tid in fired:
-            status = "missed"
+        if tid in firing:
+            status = "firing"                 # the attack using it is live now
+        elif tid not in fired:
+            status = "idle"                   # not launched yet this session
+        elif tid in RECON:
+            status = "missed"                 # read-only; no deployed detector
         else:
-            status = "idle"
+            det = DETECTOR_FOR.get(tid)
+            has = STATE["ids_fired"] if det == "ids" else STATE["pd_fired"]
+            status = "detected" if has else "missed"
         out.append({"id": tid, "name": name, "stage": stage, "status": status})
     return out
 
@@ -268,10 +275,10 @@ def start_threads():
     os.makedirs(LOGDIR, exist_ok=True)
     threading.Thread(target=poller, daemon=True).start()
     threading.Thread(target=_alert_tailer,
-                     args=(os.path.join(LOGDIR, "ids.log"), "IDS", "warning"),
+                     args=(os.path.join(LOGDIR, "ids.log"), "IDS", "warning", "ids_fired"),
                      daemon=True).start()
     threading.Thread(target=_alert_tailer,
-                     args=(os.path.join(LOGDIR, "pd.log"), "Physics Detector", "warning"),
+                     args=(os.path.join(LOGDIR, "pd.log"), "Physics Detector", "warning", "pd_fired"),
                      daemon=True).start()
     threading.Thread(target=_alert_tailer,
                      args=(os.path.join(LOGDIR, "sis.log"), "SIS", "info"),
