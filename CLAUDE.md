@@ -46,9 +46,12 @@ Thresholds: operating band 30–80%, DANGER 90%, SPILL/overflow 99%.
 - `defense/` — `modbus_ids.py`, `physics_detector.py`, `sis.py`, `sweep_drift.py`.
 - `impact/` — consequence/awareness layer (MVP 7): `capture.py` (Modbus observer
   + scenario orchestrator), `consequence.py` (derivation model), `impact_panel.py`.
-- `data/` — **committed** dataset of real captured under-attack traces (CSV). This
-  is the one deliberate exception to "run artifacts aren't committed"; `.png`
-  plots and `data/_logs/` stay ignored.
+- `metrics/` — metrics & evaluation (MVP 8): `run_trials.py` (real-run harness),
+  `ids_probe.py` (de-duplicated Scapy sniff), `aggregate.py` (mean±sd table/plot),
+  `navigator_layer.py` (ATT&CK for ICS layer), `README.md` (reproduce + two-VM).
+- `data/` — **committed** dataset of real runs (CSV/JSON). This is the one
+  deliberate exception to "run artifacts aren't committed"; `.png` plots,
+  `data/_logs/` and `data/trials/` (bulky per-trial traces) stay ignored.
 
 ## How to run
 ```bash
@@ -71,7 +74,7 @@ python3 attacker/attack4_inhibit_safety.py <dam-ip>            # T0878 + overflo
 python3 attacker/attack4_inhibit_safety.py <dam-ip> --drift 1.0 --spoof  # stealthy
 ```
 
-## Progress (MVP 1–6 done; MVP 7 done)
+## Progress (MVP 1–8 done)
 - **MVP 1** — HIGH DAM sim: physics + hysteresis PLC + Modbus/TCP server (:5020)
   + HMI + level plot.
 - **MVP 2** — GRAND DAM undefended twin + read-only attacker recon (`recon_read.py`).
@@ -93,7 +96,22 @@ python3 attacker/attack4_inhibit_safety.py <dam-ip> --drift 1.0 --spoof  # steal
   (generation disrupted but recovered) → **CONTAINED (green)**. Panel:
   `impact_panel.py`; dataset accumulates under `data/`.
 
-### Next: MVP 8 (planned)
-Metrics/report layer: aggregate the `data/` captures into quantitative
-detection/containment metrics and the final write-up. The committed traces are
-the evidence base — cite them, don't regenerate numbers by hand.
+- **MVP 8** — Metrics & evaluation (`metrics/`): each attack 1–4 × {GRAND, HIGH}
+  × N=10 real runs + a normal-op false-positive cell. Measured (mean ± sd):
+  detection rate, detection latency, FP rate, peak level, overflow prevented.
+  **Results (90 real trials):** on HIGH, IDS 100% (0.3–0.5 s) and Physics
+  Detector 100% (1.3–4.0 s); 0% false positives on 10 normal trials. Two
+  framed contrasts: **attacks 1–3 = detection** (HIGH sees it, GRAND blind;
+  impact capped ~90–91% on *both* by the PLC's control-layer software limit);
+  **attack 4 = prevention** (attacker inhibits that limit via T0878 → GRAND
+  spills 100%, only HIGH's independent SIS holds, spill 0%). Lesson: BPCS-vs-SIS
+  separation (IEC 61511/ISA 84; cf. Triton/TRISIS 2017). Navigator layer: 5
+  techniques detected, 3 recon techniques missed by design (write-IDS silent on
+  reads). Dataset: `data/mvp8_trials.csv`, `data/mvp8_results.{csv,json}`,
+  `data/mvp8_attack_ics_navigator.json`. **Two-VM (ens33) validation not run
+  from here** (can't drive the ControlThings VM) — procedure in `metrics/README.md`.
+
+### Next: MVP 9 (planned)
+Final report + README + demo. Cite the `data/` dataset (MVP 7 traces + MVP 8
+trials/results) as the evidence base; carry the two-contrast / BPCS-vs-SIS
+framing through. Don't regenerate numbers by hand.

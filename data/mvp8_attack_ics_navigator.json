@@ -1,0 +1,139 @@
+{
+  "name": "HIGH DAM / GRAND DAM \u2014 detected vs missed (MVP 8)",
+  "versions": {
+    "attack": "14",
+    "navigator": "4.9.1",
+    "layer": "4.5"
+  },
+  "domain": "ics-attack",
+  "description": "Techniques in the HIGH DAM attack chain, coloured by whether the defended plant's deployed detectors caught them in N real trials. Source: data/mvp8_results.json. Green=detected, red=missed (recon reads are a real gap). Two contrasts: T0831/T0836/T0855/T0832 = the DETECTION story (HIGH sees the attack; impact capped on both dams by the PLC's control-layer software limit). T0878 = the PREVENTION story: the attacker inhibits that control-layer safety, so only HIGH's INDEPENDENT SIS stops the spill. Lesson: BPCS-vs-SIS separation (IEC 61511/ISA 84); cf. Triton/TRISIS 2017, which targeted the SIS directly.",
+  "techniques": [
+    {
+      "techniqueID": "T0846",
+      "color": "#C62828",
+      "score": 0,
+      "comment": "recon_read.py port/Modbus scan. MISSED: the write-IDS is silent on reads/scans by design \u2014 passive recon is not caught.",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "status",
+          "value": "MISSED"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T0888",
+      "color": "#C62828",
+      "score": 0,
+      "comment": "recon enumerates device/registers (reads only). MISSED: no deployed detector flags read traffic.",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "status",
+          "value": "MISSED"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T0801",
+      "color": "#C62828",
+      "score": 0,
+      "comment": "recon reads live level (reg 0). MISSED: benign-looking reads.",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "status",
+          "value": "MISSED"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T0855",
+      "color": "#2E7D32",
+      "score": 100,
+      "comment": "Attack 1 FC06/FC16 writes from a non-allow-listed source. DETECTED by Modbus IDS 100% (lat 0.5\u00b10.0s).",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "status",
+          "value": "DETECTED"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T0836",
+      "color": "#2E7D32",
+      "score": 100,
+      "comment": "Attack 1 rewrites setpoints (reg 3/4). DETECTED by Modbus IDS 100% (lat 0.5\u00b10.0s).",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "status",
+          "value": "DETECTED"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T0831",
+      "color": "#2E7D32",
+      "score": 100,
+      "comment": "Attack 1/4 force pump/gate. DETECTED by Modbus IDS 100% (lat 0.5\u00b10.0s).",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "status",
+          "value": "DETECTED"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T0832",
+      "color": "#2E7D32",
+      "score": 100,
+      "comment": "Attack 2 freezes HMI reg 5; Attack 3 does it slowly. DETECTED by Physics Detector 100% (lat 1.3\u00b10.1s); stealth drift Physics Detector 100% (lat 4.0\u00b12.5s).",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "status",
+          "value": "DETECTED"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T0878",
+      "color": "#2E7D32",
+      "score": 100,
+      "comment": "Attack 4 writes reg 6 to disable the PLC safety trip. DETECTED by Modbus IDS 100% (lat 0.3\u00b10.0s); and the independent SIS PREVENTED the overflow in 100% of trials (spill 0% on HIGH vs 100% on GRAND).",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "status",
+          "value": "DETECTED"
+        }
+      ]
+    }
+  ],
+  "gradient": {
+    "colors": [
+      "#C62828",
+      "#2E7D32"
+    ],
+    "minValue": 0,
+    "maxValue": 100
+  },
+  "legendItems": [
+    {
+      "label": "DETECTED by a deployed defense",
+      "color": "#2E7D32"
+    },
+    {
+      "label": "MISSED (no detector catches it)",
+      "color": "#C62828"
+    }
+  ],
+  "sorting": 0,
+  "hideDisabled": false,
+  "showTacticRowBackground": true,
+  "tacticRowBackground": "#dddddd",
+  "selectTechniquesAcrossTactics": true
+}

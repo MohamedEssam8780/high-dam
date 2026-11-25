@@ -12,3 +12,6 @@ __pycache__/
 !data/*.csv
 # ...but per-run process logs under data/_logs/ are scratch, not dataset.
 data/_logs/
+# ...and the bulky per-trial raw traces under data/trials/ are regenerable; the
+# committed dataset is the aggregated data/mvp8_trials.csv + data/mvp8_results.csv.
+data/trials/
