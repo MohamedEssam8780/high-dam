@@ -263,10 +263,12 @@ async def run(args: argparse.Namespace) -> None:
             dam.save_csv(args.csv)
 
 
-def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="HIGH DAM / GRAND DAM simulation (MVP 1).")
-    p.add_argument("--name", default="HIGH DAM", help="dam label for HMI/plots")
-    p.add_argument("--port", type=int, default=5020, help="Modbus/TCP port")
+def parse_args(default_name: str = "HIGH DAM",
+               default_port: int = 5020) -> argparse.Namespace:
+    p = argparse.ArgumentParser(
+        description=f"{default_name} water-control simulation.")
+    p.add_argument("--name", default=default_name, help="dam label for HMI/plots")
+    p.add_argument("--port", type=int, default=default_port, help="Modbus/TCP port")
     p.add_argument("--low", type=float, default=30.0, help="low setpoint %%")
     p.add_argument("--high", type=float, default=80.0, help="high setpoint %%")
     p.add_argument("--start", type=float, default=55.0, help="starting level %%")
@@ -275,9 +277,10 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--steps", type=int, default=0,
                    help="run this many ticks then stop & save plot "
                         "(0 = run forever for the attacker/HMI)")
-    p.add_argument("--plot", default="high_dam_level.png",
+    slug = default_name.lower().replace(" ", "_")
+    p.add_argument("--plot", default=f"{slug}_level.png",
                    help="PNG path for the bounded-run level plot")
-    p.add_argument("--csv", default="high_dam_level.csv",
+    p.add_argument("--csv", default=f"{slug}_level.csv",
                    help="CSV path for the bounded-run telemetry log")
     return p.parse_args()
 
