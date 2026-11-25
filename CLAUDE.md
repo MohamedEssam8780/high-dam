@@ -173,6 +173,17 @@ python3 attacker/attack4_inhibit_safety.py <dam-ip> --drift 1.0 --spoof  # steal
   capped ~90–91 % both dams; A4 GRAND spills 100 %, HIGH holds ~91 %. Dataset
   `data/mvp8_*` regenerated. Docs: [MODEL.md](MODEL.md). Dashboard untouched
   (that's D3–D6). Files: `high_dam.py` (DamPhysics + tick telemetry), `MODEL.md`.
+- **D2** — Standards mapping (docs only, no code change): [STANDARDS.md](STANDARDS.md)
+  maps the lab **as built** onto **IEC 62443** (the 7 Foundational Requirements
+  FR1–FR7 + zones/conduits from -3-2) and **NIST SP 800-82 Rev.3** (as an OT
+  overlay of 800-53 Rev.5 control families). Tables: (1) recon+4 attacks → FR
+  undermined + ATT&CK id; (2) the 3 defenses + the *planned* deception layer → FR
+  / zone-conduit control + 800-53 family; (3) every component → Purdue level
+  (reusing MODEL.md §3) + its zone (control zone vs the isolated **safety
+  conduit** :5021 for the SIS). Plus a gaps-&-recommendations section (FR1 auth,
+  FR2 use control, FR5 segmentation, recon detection, SL assessment) framed as
+  recommendations, not built features. Clause-level SR numbers/SL claims
+  deliberately not invented (accuracy note in the doc).
 
 **Project complete (MVP 1–10).** Repo is ready to publish; see REPORT.md + README.md.
 Optional future work (REPORT.md §7): deception/honeytoken layer for recon
