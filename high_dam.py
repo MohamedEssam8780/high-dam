@@ -68,6 +68,8 @@ BASE_INFLOW = 0.30   # natural stream into the reservoir, always present
 PUMP_RATE = 0.80     # extra inflow while the pump runs
 GATE_RATE = 1.40     # max outflow when the gate is 100 % open
 
+DANGER_LEVEL = 90.0  # at/above this the reservoir is overflowing (incident)
+
 
 class DamPhysics:
     """Water-tank physics. One step advances the tank by one tick.
@@ -93,17 +95,22 @@ class PLC:
     Fills (pump on, gate shut) until the high setpoint, then drains (pump off,
     gate wide open) until the low setpoint. This is what makes the level
     oscillate inside the [low, high] band.
+
+    The setpoints are NOT held in the controller: they are read live from the
+    PLC's holding registers each tick (registers 3 and 4), exactly as a real
+    PLC exposes its setpoints to an HMI/engineering station. That is also why
+    they are an attack surface — whoever can write those registers moves the
+    band the controller tries to hold.
     """
 
-    def __init__(self, sp_low: float, sp_high: float):
-        self.sp_low = sp_low
-        self.sp_high = sp_high
+    def __init__(self):
         self.mode = "FILL"  # or "DRAIN"
 
-    def decide(self, level: float) -> tuple[int, int]:
-        if level >= self.sp_high:
+    def decide(self, level, sp_low, sp_high):
+        """Return (pump, gate) and update mode. Only transitions actuate."""
+        if level >= sp_high:
             self.mode = "DRAIN"
-        elif level <= self.sp_low:
+        elif level <= sp_low:
             self.mode = "FILL"
         if self.mode == "FILL":
             return 1, 0      # pump on, gate shut
@@ -126,7 +133,8 @@ class Dam:
         self.sp_low = sp_low
         self.sp_high = sp_high
         self.physics = DamPhysics(start_level)
-        self.plc = PLC(sp_low, sp_high)
+        self.plc = PLC()
+        self.overflowed = False
 
         hr = SimData(address=0, count=N_REGS, values=0,
                      datatype=DataType.REGISTERS)
@@ -160,16 +168,33 @@ class Dam:
               f"(holding registers 0..{N_REGS - 1})")
 
     async def tick(self, t: float, show_hmi: bool) -> None:
-        # 1) PLC reads the level sensor, decides pump/gate, writes the actuators.
+        # 1) Read the live control image from the registers. Setpoints and
+        #    actuator states live here; an attacker who writes these registers
+        #    (FC 06/16) is manipulating exactly what the PLC/physics will use.
+        regs = await self._read_regs(0, 5)
+        cur_pump, cur_gate = regs[R_PUMP], regs[R_GATE]
+        sp_low = regs[R_SP_LOW] / 10.0
+        sp_high = regs[R_SP_HIGH] / 10.0
+
+        # 2) PLC decides from the TRUE level and the (possibly tampered)
+        #    setpoints. A bang-bang controller only actuates on a state change,
+        #    so between transitions the register values stand — which is what
+        #    lets an injected pump/gate command persist and drive the process.
         level = self.physics.level
-        pump, gate = self.plc.decide(level)
-        await self._write_regs(R_PUMP, [pump, gate])
+        prev_mode = self.plc.mode
+        pump_cmd, gate_cmd = self.plc.decide(level, sp_low, sp_high)
+        if self.plc.mode != prev_mode:
+            await self._write_regs(R_PUMP, [pump_cmd, gate_cmd])
+            cur_pump, cur_gate = pump_cmd, gate_cmd
 
-        # 2) Physics advances using the actuator commands now in the registers.
-        new_level = self.physics.step(pump, gate)
+        # 3) Physics advances using whatever actuator values are in the
+        #    registers now (the PLC's on a transition, or an attacker's).
+        new_level = self.physics.step(cur_pump, cur_gate)
         await self._write_regs(R_LEVEL, [int(round(new_level * 10))])
+        if new_level >= DANGER_LEVEL:
+            self.overflowed = True
 
-        # 3) HMI reads the LIVE registers over Modbus and renders them.
+        # 4) HMI reads the LIVE registers over Modbus and renders them.
         lvl_r, pump_r, gate_r = await self._read_regs(0, 3)
         lvl = lvl_r / 10.0
         self.t_hist.append(t)
@@ -177,9 +202,10 @@ class Dam:
         self.pump_hist.append(pump_r)
         self.gate_hist.append(gate_r)
         if show_hmi:
+            flag = "  !! DANGER/OVERFLOW !!" if lvl >= DANGER_LEVEL else ""
             print(f"[{self.name}] t={t:6.1f}s  LEVEL [{_bar(lvl)}] {lvl:5.1f}%  "
                   f"PUMP:{'ON ' if pump_r else 'OFF'}  GATE:{gate_r:3d}%  "
-                  f"mode:{self.plc.mode:<5}  band[{self.sp_low:.0f}-{self.sp_high:.0f}]")
+                  f"mode:{self.plc.mode:<5}  setpt[{sp_low:.0f}-{sp_high:.0f}]{flag}")
 
     async def stop(self) -> None:
         await self.server.shutdown()
@@ -191,12 +217,16 @@ class Dam:
                    label=f"control band {self.sp_low:.0f}-{self.sp_high:.0f}%")
         ax.axhline(self.sp_high, color="#2E7D32", lw=1, ls="--")
         ax.axhline(self.sp_low, color="#2E7D32", lw=1, ls="--")
+        ax.axhline(DANGER_LEVEL, color="#C62828", lw=1.2, ls=":",
+                   label=f"danger / overflow {DANGER_LEVEL:.0f}%")
         ax.plot(self.t_hist, self.level_hist, color="#1565C0", lw=1.8,
                 label="water level (from Modbus)")
         ax.set_ylim(0, 100)
         ax.set_xlabel("time (s)")
         ax.set_ylabel("reservoir level (%)")
-        ax.set_title(f"{self.name} — reservoir level under normal PLC control")
+        subtitle = "ATTACK: level forced out of band" if self.overflowed \
+            else "normal PLC control"
+        ax.set_title(f"{self.name} — reservoir level ({subtitle})")
         ax.legend(loc="upper right")
         ax.grid(True, alpha=0.3)
         fig.tight_layout()
@@ -223,8 +253,10 @@ class Dam:
             b = self.level_hist[i] - self.level_hist[i - 1]
             if a > 0 >= b or a < 0 <= b:
                 turns += 1
+        status = "OVERFLOW/INCIDENT" if self.overflowed else "in safe band"
         print(f"[{self.name}] SUMMARY: level min={lo:.1f}%  max={hi:.1f}%  "
-              f"turning-points={turns}  samples={len(self.level_hist)}")
+              f"turning-points={turns}  samples={len(self.level_hist)}  "
+              f"-> {status}")
 
 
 async def run(args: argparse.Namespace) -> None:
