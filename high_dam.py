@@ -159,8 +159,12 @@ class Dam:
     async def _read_regs(self, start: int, count: int) -> list[int]:
         return await self.server.async_getValues(DEVICE_ID, 3, start, count)
 
-    async def start(self) -> None:
-        await self.server.serve_forever(background=True)
+    async def start(self, listen: bool = True) -> None:
+        # The register store (server.context) works whether or not the TCP
+        # listener is running; listen=False lets an in-process harness drive
+        # many dams fast without binding ports.
+        if listen:
+            await self.server.serve_forever(background=True)
         # publish the initial register image (setpoints + starting level)
         regs = [0] * N_REGS
         regs[R_LEVEL] = int(round(self.physics.level * 10))
@@ -170,8 +174,9 @@ class Dam:
         regs[R_SP_HIGH] = int(round(self.sp_high * 10))
         regs[R_LEVEL_HMI] = int(round(self.physics.level * 10))
         await self._write_regs(0, regs)
-        print(f"[{self.name}] PLC Modbus/TCP server listening on 0.0.0.0:{self.port}  "
-              f"(holding registers 0..{N_REGS - 1})")
+        if listen:
+            print(f"[{self.name}] PLC Modbus/TCP server listening on "
+                  f"0.0.0.0:{self.port}  (holding registers 0..{N_REGS - 1})")
 
     async def tick(self, t: float, show_hmi: bool) -> None:
         # 0) The operator HMI polls the REPORTED register (reg 5). Read it first,
