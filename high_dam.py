@@ -63,16 +63,28 @@ R_LEVEL_HMI = 5    # REPORTED level x10 — the value the operator HMI polls.
                    # Normally the PLC mirrors the true level here each tick;
                    # Attack 2 (Manipulation of View, T0832) overwrites it so the
                    # operator sees "normal" while the true level (reg 0) rises.
+R_SAFETY_INHIBIT = 6  # PLC/BPCS software safety enable: 0 = safety active,
+                   # 1 = inhibited. Writable over the control network, so Attack 4
+                   # (Inhibit Response Function, T0878) sets it to 1 to disable the
+                   # PLC's own high-level trip. The INDEPENDENT SIS ignores it.
 N_REGS = 16
 DEVICE_ID = 0      # SimDevice id 0 == "all devices": answers any Modbus unit id
 
+# ---- Safety-channel registers (separate, loopback-only Modbus context) ------
+S_LEVEL = 0        # TRUE level x10, published by the dam for the SIS to read
+S_TRIP = 1         # SIS trip command: 1 = emergency relief engaged
+S_NREGS = 8
+
 
 # ---- Physics constants (percent of tank per simulation tick) ----------------
-BASE_INFLOW = 0.30   # natural stream into the reservoir, always present
-PUMP_RATE = 0.80     # extra inflow while the pump runs
-GATE_RATE = 1.40     # max outflow when the gate is 100 % open
+BASE_INFLOW = 0.30     # natural stream into the reservoir, always present
+PUMP_RATE = 0.80       # extra inflow while the pump runs
+GATE_RATE = 1.40       # max outflow when the gate is 100 % open
+EMERGENCY_DRAIN = 5.00 # independent emergency spillway (SIS/PLC-safety final
+                       # element); dominates any inflow regardless of pump/gate
 
-DANGER_LEVEL = 90.0  # at/above this the reservoir is overflowing (incident)
+DANGER_LEVEL = 90.0    # absolute danger / high-high alarm threshold
+SPILL_LEVEL = 99.0     # at/above this the reservoir physically overflows (spills)
 
 
 class DamPhysics:
@@ -80,14 +92,16 @@ class DamPhysics:
 
     The tank only knows pump/gate commands and the laws of water; it does not
     know about setpoints. The PLC (below) decides pump/gate from the level.
+    An independent emergency relief (the safety final element) can force a large
+    outflow regardless of the pump/gate the control network commands.
     """
 
     def __init__(self, level: float = 55.0):
         self.level = level  # percent full, 0..100
 
-    def step(self, pump: int, gate: int) -> float:
+    def step(self, pump: int, gate: int, relief: bool = False) -> float:
         inflow = BASE_INFLOW + (PUMP_RATE if pump else 0.0)
-        outflow = (gate / 100.0) * GATE_RATE
+        outflow = (gate / 100.0) * GATE_RATE + (EMERGENCY_DRAIN if relief else 0.0)
         self.level += inflow - outflow
         self.level = max(0.0, min(100.0, self.level))
         return self.level
@@ -131,20 +145,36 @@ class Dam:
 
     def __init__(self, name: str, port: int,
                  sp_low: float = 30.0, sp_high: float = 80.0,
-                 start_level: float = 55.0):
+                 start_level: float = 55.0, safety_port=None):
         self.name = name
         self.port = port
         self.sp_low = sp_low
         self.sp_high = sp_high
         self.physics = DamPhysics(start_level)
         self.plc = PLC()
-        self.overflowed = False
+        self.overflowed = False     # true level ever reached DANGER
+        self.spilled = False        # true level ever reached SPILL (real overflow)
+        self.peak = start_level
+        self.relief_hist: list[int] = []
 
         hr = SimData(address=0, count=N_REGS, values=0,
                      datatype=DataType.REGISTERS)
         self.device = SimDevice(id=DEVICE_ID, simdata=[hr])
         self.server = ModbusTcpServer(
             context=self.device, address=("0.0.0.0", port))
+
+        # Independent safety channel (HIGH DAM only). Bound to LOOPBACK, so it
+        # is on the safety network, unreachable from the control network the
+        # remote attacker lives on. Carries the true level out to the SIS and
+        # the SIS trip command back in. The attacker on `port` cannot touch it.
+        self.safety_port = safety_port
+        self.safety_server = None
+        if safety_port is not None:
+            s_hr = SimData(address=0, count=S_NREGS, values=0,
+                           datatype=DataType.REGISTERS)
+            self.safety_device = SimDevice(id=DEVICE_ID, simdata=[s_hr])
+            self.safety_server = ModbusTcpServer(
+                context=self.safety_device, address=("127.0.0.1", safety_port))
 
         # history for plotting / later metrics
         self.t_hist: list[float] = []
@@ -159,12 +189,20 @@ class Dam:
     async def _read_regs(self, start: int, count: int) -> list[int]:
         return await self.server.async_getValues(DEVICE_ID, 3, start, count)
 
+    async def _safety_write(self, start: int, values: list[int]) -> None:
+        await self.safety_server.async_setValues(DEVICE_ID, 3, start, values)
+
+    async def _safety_read(self, start: int, count: int) -> list[int]:
+        return await self.safety_server.async_getValues(DEVICE_ID, 3, start, count)
+
     async def start(self, listen: bool = True) -> None:
         # The register store (server.context) works whether or not the TCP
         # listener is running; listen=False lets an in-process harness drive
         # many dams fast without binding ports.
         if listen:
             await self.server.serve_forever(background=True)
+            if self.safety_server is not None:
+                await self.safety_server.serve_forever(background=True)
         # publish the initial register image (setpoints + starting level)
         regs = [0] * N_REGS
         regs[R_LEVEL] = int(round(self.physics.level * 10))
@@ -174,9 +212,15 @@ class Dam:
         regs[R_SP_HIGH] = int(round(self.sp_high * 10))
         regs[R_LEVEL_HMI] = int(round(self.physics.level * 10))
         await self._write_regs(0, regs)
+        if self.safety_server is not None:
+            await self._safety_write(0, [int(round(self.physics.level * 10)), 0]
+                                     + [0] * (S_NREGS - 2))
         if listen:
             print(f"[{self.name}] PLC Modbus/TCP server listening on "
                   f"0.0.0.0:{self.port}  (holding registers 0..{N_REGS - 1})")
+            if self.safety_server is not None:
+                print(f"[{self.name}] independent SIS safety channel on "
+                      f"127.0.0.1:{self.safety_port} (loopback/isolated)")
 
     async def tick(self, t: float, show_hmi: bool) -> None:
         # 0) The operator HMI polls the REPORTED register (reg 5). Read it first,
@@ -188,22 +232,43 @@ class Dam:
         #    value was last written during the PAST scan interval — the PLC's
         #    own output, or an attacker's injected command (FC 06/16). The
         #    physical pump/gate held that state while the water responded.
-        regs = await self._read_regs(0, 5)
+        regs = await self._read_regs(0, 7)
         cur_pump, cur_gate = regs[R_PUMP], regs[R_GATE]
         sp_low = regs[R_SP_LOW] / 10.0
         sp_high = regs[R_SP_HIGH] / 10.0
+        inhibited = regs[R_SAFETY_INHIBIT] != 0
 
-        # 2) Physics advances under the actuator state that was in effect.
-        new_level = self.physics.step(cur_pump, cur_gate)
+        # 2) Safety arbitration. Two layers, from the TRUE level (not reg 5):
+        #    - PLC/BPCS software safety: trips at DANGER unless Attack 4 has
+        #      inhibited it (reg 6). Lives on the control network, so it can be
+        #      switched off by the attacker.
+        #    - independent SIS: if present, it reads the true level on the
+        #      loopback safety channel and raises S_TRIP. The attacker on the
+        #      control port cannot reach or inhibit it.
+        plc_safety = (self.physics.level >= DANGER_LEVEL) and not inhibited
+        sis_trip = False
+        if self.safety_server is not None:
+            sis_trip = (await self._safety_read(S_TRIP, 1))[0] != 0
+        relief = plc_safety or sis_trip
+
+        # 3) Physics advances under the actuator state that was in effect, plus
+        #    the emergency relief if any safety layer is calling for it.
+        new_level = self.physics.step(cur_pump, cur_gate, relief=relief)
         true_r = int(round(new_level * 10))
         await self._write_regs(R_LEVEL, [true_r])
         # The legitimate sensor keeps reporting the truth to the HMI mirror.
         # Under Attack 2 the attacker overwrites reg 5 again before the next poll.
         await self._write_regs(R_LEVEL_HMI, [true_r])
+        # Publish the true level to the isolated SIS channel (independent sensor).
+        if self.safety_server is not None:
+            await self._safety_write(S_LEVEL, [true_r])
+        self.peak = max(self.peak, new_level)
         if new_level >= DANGER_LEVEL:
             self.overflowed = True
+        if new_level >= SPILL_LEVEL:
+            self.spilled = True
 
-        # 3) The PLC reads the new level and the (possibly tampered) setpoints,
+        # 4) The PLC reads the new level and the (possibly tampered) setpoints,
         #    then re-asserts its control output EVERY scan, like a real PLC.
         #    Because it writes every scan, control auto-recovers once an attack
         #    stops; while the attack runs, the attacker simply overwrites the
@@ -211,23 +276,33 @@ class Dam:
         pump_cmd, gate_cmd = self.plc.decide(new_level, sp_low, sp_high)
         await self._write_regs(R_PUMP, [pump_cmd, gate_cmd])
 
-        # 4) Record history and render the operator HMI (shows the REPORTED
+        # 5) Record history and render the operator HMI (shows the REPORTED
         #    value; the actual level is annotated for our ground-truth view).
         self.t_hist.append(t)
         self.level_hist.append(new_level)
         self.reported_hist.append(reported)
         self.pump_hist.append(cur_pump)
         self.gate_hist.append(cur_gate)
+        self.relief_hist.append(1 if relief else 0)
         if show_hmi:
             spoofed = abs(new_level - reported) >= 5.0
-            flag = "  !! DANGER/OVERFLOW !!" if new_level >= DANGER_LEVEL else ""
+            if new_level >= SPILL_LEVEL:
+                flag = "  !! OVERFLOW / SPILL !!"
+            elif relief:
+                flag = "  >> SIS/SAFETY RELIEF ENGAGED <<"
+            elif new_level >= DANGER_LEVEL:
+                flag = "  !! DANGER !!"
+            else:
+                flag = ""
             note = f"   (actual {new_level:4.1f}%)" if spoofed else ""
             print(f"[{self.name}] t={t:6.1f}s  HMI shows [{_bar(reported)}] "
                   f"{reported:5.1f}%{note}  PUMP:{'ON ' if cur_pump else 'OFF'}  "
-                  f"GATE:{cur_gate:3d}%  mode:{self.plc.mode:<5}{flag}")
+                  f"GATE:{cur_gate:3d}%  {'INHIB' if inhibited else 'safe '}{flag}")
 
     async def stop(self) -> None:
         await self.server.shutdown()
+        if self.safety_server is not None:
+            await self.safety_server.shutdown()
 
     # -- outputs --------------------------------------------------------------
     def save_plot(self, path: str) -> None:
@@ -237,7 +312,14 @@ class Dam:
         ax.axhline(self.sp_high, color="#2E7D32", lw=1, ls="--")
         ax.axhline(self.sp_low, color="#2E7D32", lw=1, ls="--")
         ax.axhline(DANGER_LEVEL, color="#C62828", lw=1.2, ls=":",
-                   label=f"danger / overflow {DANGER_LEVEL:.0f}%")
+                   label=f"danger {DANGER_LEVEL:.0f}%")
+        ax.axhline(SPILL_LEVEL, color="#8B0000", lw=1.2, ls="-", alpha=0.6,
+                   label=f"spill / overflow {SPILL_LEVEL:.0f}%")
+        # Shade the intervals where the emergency relief (SIS/safety) was engaged.
+        if any(self.relief_hist):
+            ax.fill_between(self.t_hist, 0, 100,
+                            where=[bool(r) for r in self.relief_hist],
+                            color="#9C27B0", alpha=0.10, label="SIS/safety relief")
         ax.plot(self.t_hist, self.level_hist, color="#1565C0", lw=1.8,
                 label="actual level (true)")
         # Show the reported/HMI trace too; under view manipulation it diverges.
@@ -279,15 +361,22 @@ class Dam:
             b = self.level_hist[i] - self.level_hist[i - 1]
             if a > 0 >= b or a < 0 <= b:
                 turns += 1
-        status = "OVERFLOW/INCIDENT" if self.overflowed else "in safe band"
+        if self.spilled:
+            status = "OVERFLOW / SPILL (incident)"
+        elif any(self.relief_hist):
+            status = "DANGER reached but SIS/safety RELIEF prevented spill"
+        elif self.overflowed:
+            status = "reached DANGER"
+        else:
+            status = "in safe band"
         print(f"[{self.name}] SUMMARY: level min={lo:.1f}%  max={hi:.1f}%  "
-              f"turning-points={turns}  samples={len(self.level_hist)}  "
-              f"-> {status}")
+              f"peak={self.peak:.1f}%  samples={len(self.level_hist)}  -> {status}")
 
 
 async def run(args: argparse.Namespace) -> None:
     dam = Dam(name=args.name, port=args.port,
-              sp_low=args.low, sp_high=args.high, start_level=args.start)
+              sp_low=args.low, sp_high=args.high, start_level=args.start,
+              safety_port=args.safety_port)
     await dam.start()
 
     stop_event = asyncio.Event()
@@ -322,11 +411,15 @@ async def run(args: argparse.Namespace) -> None:
 
 
 def parse_args(default_name: str = "HIGH DAM",
-               default_port: int = 5020) -> argparse.Namespace:
+               default_port: int = 5020,
+               default_safety_port=None) -> argparse.Namespace:
     p = argparse.ArgumentParser(
         description=f"{default_name} water-control simulation.")
     p.add_argument("--name", default=default_name, help="dam label for HMI/plots")
     p.add_argument("--port", type=int, default=default_port, help="Modbus/TCP port")
+    p.add_argument("--safety-port", type=int, default=default_safety_port,
+                   help="loopback port for the independent SIS safety channel "
+                        "(enables the isolated channel; run defense/sis.py on it)")
     p.add_argument("--low", type=float, default=30.0, help="low setpoint %%")
     p.add_argument("--high", type=float, default=80.0, help="high setpoint %%")
     p.add_argument("--start", type=float, default=55.0, help="starting level %%")
@@ -345,6 +438,7 @@ def parse_args(default_name: str = "HIGH DAM",
 
 if __name__ == "__main__":
     try:
-        asyncio.run(run(parse_args()))
+        # HIGH DAM provides the independent SIS safety channel by default.
+        asyncio.run(run(parse_args(default_safety_port=5021)))
     except KeyboardInterrupt:
         pass
