@@ -1,0 +1,150 @@
+# HIGH DAM — an ICS/OT water-control security testbed
+
+A small, **fully isolated, educational** testbed for industrial-control (ICS/OT)
+security. It simulates a **water-control system** — reservoir physics, a PLC, a
+Modbus/TCP server, an operator HMI, and an independent safety system — and runs a
+realistic four-stage attack chain against it with **real Modbus traffic**, so you
+can study how detection and safety defenses actually hold up. Two identical dams
+run side by side: **HIGH DAM** (defended) and **GRAND DAM** (undefended), so every
+result is a direct contrast. Everything is generic and fictional.
+
+> ⚠️ **Isolated lab · educational · not real infrastructure.** This is a
+> self-contained simulation for learning to *defend* ICS. It is not connected to,
+> does not model, and must not be used against any real facility, device, or
+> network. The included attacker scripts only target the simulated dam on your
+> own machine/lab network. Techniques are abstracted from public threat
+> intelligence (MITRE ATT&CK for ICS, CISA, Dragos) purely to test defenses.
+
+---
+
+## Architecture
+
+```
+            ATTACKER (Modbus/TCP)                 DEFENSES  (HIGH DAM only)
+                    │                             ┌───────────────────────────────┐
+                    ▼  :5020 (control network)    │ ① Modbus IDS   unauthorized   │
+   ┌───────────────────────────────────┐          │                writes         │
+   │  PLC  ──reg0 true level──► physics │          │ ② Physics Det. forged view    │
+   │  bang-bang + reg6 software safety  │          │ ③ Independent  prevents the   │
+   │  reg5 reported ──► HMI (operator)  │          │    SIS         overflow        │
+   └───────────────┬───────────────────┘          └───────────────────────────────┘
+                   │  true level
+       ╔═══════════▼═══════════════════╗     HIGH DAM = all three defenses ON
+       ║ SIS  :5021 isolated loopback  ║     GRAND DAM = same engine, defenses OFF
+       ║ absolute trip ≥90% → relief   ║
+       ║ (un-inhibitable from control) ║     Registers: 0 true level · 1 pump · 2 gate
+       ╚═══════════════════════════════╝     3/4 setpoints · 5 reported/HMI · 6 safety_inhibit
+```
+
+The PLC's reg-6 trip is a **control-layer (BPCS)** safety — writable from the
+control network, hence defeatable. The **SIS** is a separate, isolated safety
+layer the attacker cannot reach. That separation is the project's headline lesson
+(see [REPORT.md](REPORT.md)).
+
+---
+
+## Quickstart
+
+Requires Python 3.12 + a venv with `pymodbus`, `scapy`, `numpy`, `matplotlib`
+(the attacker scripts are stdlib-only / Python 3.6-compatible).
+
+```bash
+# 1) Run the defended dam (control :5020 + isolated SIS :5021) and its SIS
+venv/bin/python high_dam.py
+venv/bin/python defense/sis.py --port 5021
+#    ...or the undefended twin
+venv/bin/python grand_dam.py
+
+# 2) Defenses (HIGH DAM host)
+sudo venv/bin/python defense/modbus_ids.py --iface lo          # write IDS
+venv/bin/python defense/physics_detector.py --port 5020        # forged-view detector
+
+# 3) Attacks (run against the dam; from the attacker VM use its IP)
+python3 attacker/recon_read.py            127.0.0.1    # recon (T0846/T0888/T0801)
+python3 attacker/attack1_unauthorized_write.py 127.0.0.1   # T0831/T0836/T0855
+python3 attacker/attack2_manipulation_of_view.py 127.0.0.1 # T0832
+python3 attacker/attack3_stealth_drift.py 127.0.0.1 --drift 3.0
+python3 attacker/attack4_inhibit_safety.py 127.0.0.1       # T0878 + overflow
+
+# 4) Metrics (N=10 real trials/cell) and the ATT&CK for ICS layer
+sudo venv/bin/python metrics/run_trials.py --trials 10 --fresh
+venv/bin/python metrics/aggregate.py
+venv/bin/python metrics/navigator_layer.py
+```
+
+### One-command demo
+
+```bash
+./demo.py            # live end-to-end scenario + rebuild metrics & figures (~1 min)
+./demo.py --full     # also re-run the 90 real metric trials (sudo, ~17 min)
+```
+
+---
+
+## Results
+
+**Detection on HIGH DAM is 100 % across all four attacks, with 0 % false
+positives on normal operation** (N = 10 trials/cell, mean ± sd; real runs):
+
+| Attack | IDS det. / latency | Physics det. / latency | Peak (GRAND → HIGH) | Overflow prevented |
+|--------|:------------------:|:----------------------:|:-------------------:|:------------------:|
+| A1 unauthorized write | 100 % / 0.5 s | 100 % / 2.8 s | 91.0 → 90.7 % | both (PLC trip) |
+| A2 manipulation of view | 100 % / 0.3 s | 100 % / 1.3 s | 90.2 → 90.2 % | both (PLC trip) |
+| A3 stealth drift | 100 % / 0.3 s | 100 % / 4.0 s | 90.2 → 90.1 % | both (PLC trip) |
+| **A4 inhibit safety** | 100 % / 0.3 s | 100 % / 3.1 s | **100.0 → 91.0 %** | **HIGH only (SIS)** |
+| normal (baseline) | 0 % | 0 % | 80.3 % | — |
+
+Two complementary findings:
+
+- **Attacks 1–3 = detection.** HIGH DAM sees everything; GRAND DAM is blind. The
+  *physical* impact is capped on **both** by the PLC's control-layer software
+  limit — realistic, and it means 1–3 are about *seeing* the attack.
+- **Attack 4 = prevention.** The attacker disables that control-layer safety
+  (ATT&CK **T0878**), so only HIGH DAM's **independent SIS** prevents the spill
+  (**0 % vs 100 %** overflow). Detection ≠ prevention — the lesson of
+  **BPCS-vs-SIS separation** (IEC 61511 / ISA 84; cf. Triton/TRISIS, 2017).
+
+![Detection & containment metrics](figures/mvp8_summary.png)
+
+The impact layer derives the downstream consequence — **Dam → Generation →
+Region** — from the real captured traces: undefended overflow → generation lost →
+regional impact (red); defended → contained (green).
+
+![Consequence cascade](figures/impact_cascade.png)
+
+**MITRE ATT&CK for ICS coverage:** 5 of 8 techniques detected
+(T0831/T0832/T0836/T0855/T0878); the 3 missed are passive reconnaissance
+(T0846/T0888/T0801) — a deliberate, honestly-reported gap. Layer JSON:
+[`data/mvp8_attack_ics_navigator.json`](data/mvp8_attack_ics_navigator.json).
+
+---
+
+## Repository layout
+
+| Path | What |
+|------|------|
+| `high_dam.py` / `grand_dam.py` | the simulation engine (defended / undefended twin) |
+| `attacker/` | recon + the four attacks (stdlib, Python 3.6-compatible) |
+| `defense/` | Modbus IDS, physics detector, independent SIS, detection-boundary sweep |
+| `impact/` | consequence cascade (Dam → Generation → Region) from real traces |
+| `metrics/` | N=10 real-trial harness, aggregation, ATT&CK for ICS layer, two-VM procedure |
+| `data/` | committed real dataset (trial measurements, results, captured traces) |
+| `figures/` | committed figures used in the report & README |
+| `REPORT.md` | full thesis-style write-up | 
+| `demo.py` | one-command end-to-end demo |
+
+---
+
+## Documentation
+
+- **[REPORT.md](REPORT.md)** — thesis-style: architecture, threat model, defenses,
+  methodology, results, the BPCS-vs-SIS discussion, limitations, and
+  threat-informed context (Triton, FrostyGoop, Industroyer, Aliquippa).
+- **[metrics/README.md](metrics/README.md)** — the evaluation harness, how to
+  reproduce, and the real two-VM (`ens33`) validation procedure.
+- **[CLAUDE.md](CLAUDE.md)** — build log and conventions (MVP 1–9).
+
+---
+
+*Educational ICS/OT security research on a generic, isolated testbed. Not
+affiliated with, and not targeting, any real organization or facility.*

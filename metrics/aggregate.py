@@ -31,7 +31,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TRIALS_CSV = os.path.join(ROOT, "data", "mvp8_trials.csv")
 RESULTS_CSV = os.path.join(ROOT, "data", "mvp8_results.csv")
 RESULTS_JSON = os.path.join(ROOT, "data", "mvp8_results.json")
-PLOT = os.path.join(ROOT, "metrics", "mvp8_summary.png")
+PLOT = os.path.join(ROOT, "figures", "mvp8_summary.png")
 
 ATTACK_LABEL = {
     "a1": "A1 unauth. write",
@@ -279,6 +279,7 @@ def plot(recs):
              "only HIGH's independent SIS stops the spill).",
              ha="center", fontsize=8, color="0.3")
     fig.tight_layout(rect=(0, 0, 1, 0.93))
+    os.makedirs(os.path.dirname(PLOT), exist_ok=True)
     fig.savefig(PLOT, dpi=120)
     print("saved plot -> %s" % os.path.relpath(PLOT, ROOT))
 
