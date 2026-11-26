@@ -79,6 +79,16 @@ R_GENERATION = 11    # generator output, MW x10 (0 when tripped)
 R_RES_ELEV = 12      # reservoir elevation, m x10 (engineering unit, stage curve)
 R_TOTAL_OUTFLOW = 13 # total outflow (spillway + turbine), m^3/s x10
 N_REGS = 16
+# ---- D7 deception layer: honeytokens (HIGH DAM only, with --decoy) ----------
+# No legitimate process ever touches these (max legit read is reg 13, unit 1):
+#   HT-1  any Modbus unit id other than 1 on the HIGH control port   -> T0846
+#   HT-2  decoy "engineering / maintenance" block, regs 100..107     -> T0888
+#   HT-3  regs 14-15 at the tail of the process image                -> T0801
+# The honeypot sensor (defense/honeypot.py) alerts on any access to them.
+R_HT_MAINT, R_HT_FW = 14, 15
+HT_TAIL_VALUES = (0, 3127)          # "maintenance mode = 0", "firmware build 3127"
+DECOY_BASE = 100
+DECOY_VALUES = (0, 0, 4660, 1, 0, 2021, 7, 0)   # mode, override, unlock-hash, ...
 DEVICE_ID = 0      # SimDevice id 0 == "all devices": answers any Modbus unit id
 
 # ---- Safety-channel registers (separate, loopback-only Modbus context) ------
@@ -210,8 +220,10 @@ class Dam:
     def __init__(self, name: str, port: int,
                  sp_low: float = 30.0, sp_high: float = 80.0,
                  start_level: float = 55.0, safety_port=None,
-                 dt: float = 0.1, river_amp: float = RIVER_VAR_AMP):
+                 dt: float = 0.1, river_amp: float = RIVER_VAR_AMP,
+                 decoy: bool = False):
         self.name = name
+        self.decoy = decoy      # D7: serve honeytoken registers (HIGH DAM only)
         self.port = port
         self.sp_low = sp_low
         self.sp_high = sp_high
@@ -226,7 +238,16 @@ class Dam:
 
         hr = SimData(address=0, count=N_REGS, values=0,
                      datatype=DataType.REGISTERS)
-        self.device = SimDevice(id=DEVICE_ID, simdata=[hr])
+        blocks = [hr]
+        if decoy:
+            # D7 honeytoken HT-2: a decoy "engineering / maintenance" block that
+            # no control logic, HMI, detector or dashboard ever reads or writes.
+            # NB pymodbus 3.16: count = how many times the values LIST repeats,
+            # so count=1 + an 8-value list = exactly regs 100..107.
+            blocks.append(SimData(address=DECOY_BASE, count=1,
+                                  values=list(DECOY_VALUES),
+                                  datatype=DataType.REGISTERS))
+        self.device = SimDevice(id=DEVICE_ID, simdata=blocks)
         self.server = ModbusTcpServer(
             context=self.device, address=("0.0.0.0", port))
 
@@ -283,6 +304,10 @@ class Dam:
         regs[R_SP_LOW] = int(round(self.sp_low * 10))
         regs[R_SP_HIGH] = int(round(self.sp_high * 10))
         regs[R_LEVEL_HMI] = int(round(self.physics.level * 10))
+        if self.decoy:
+            # D7 honeytoken HT-3: regs 14-15 look like maintenance status words
+            # at the tail of the process image; nothing legitimate reads them.
+            regs[R_HT_MAINT], regs[R_HT_FW] = HT_TAIL_VALUES
         await self._write_regs(0, regs)
         if self.safety_server is not None:
             await self._safety_write(0, [int(round(self.physics.level * 10)), 0]
@@ -492,7 +517,8 @@ class Dam:
 async def run(args: argparse.Namespace) -> None:
     dam = Dam(name=args.name, port=args.port,
               sp_low=args.low, sp_high=args.high, start_level=args.start,
-              safety_port=args.safety_port, dt=args.dt, river_amp=args.river_var)
+              safety_port=args.safety_port, dt=args.dt, river_amp=args.river_var,
+              decoy=args.decoy)
     await dam.start()
 
     stop_event = asyncio.Event()
@@ -544,6 +570,9 @@ def parse_args(default_name: str = "HIGH DAM",
     p.add_argument("--river-var", type=float, default=RIVER_VAR_AMP,
                    help="river/catchment inflow variation amplitude (%%/tick); "
                         "0 = constant nominal inflow")
+    p.add_argument("--decoy", action="store_true",
+                   help="D7: serve honeytoken registers (14-15 + decoy maintenance "
+                        "block %d..%d) for the honeypot sensor" % (DECOY_BASE, DECOY_BASE + 7))
     p.add_argument("--steps", type=int, default=0,
                    help="run this many ticks then stop & save plot "
                         "(0 = run forever for the attacker/HMI)")

@@ -54,7 +54,8 @@ Thresholds: operating band 30–80%, DANGER 90%, SPILL/overflow 99%.
 - `high_dam.py` — the simulation engine (physics + PLC + Modbus server + HMI +
   plotting). `grand_dam.py` reuses it with no defenses (label/port only).
 - `attacker/` — `recon_read.py`, `attack1`..`attack4` (Py3.6, raw-socket Modbus).
-- `defense/` — `modbus_ids.py`, `physics_detector.py`, `sis.py`, `sweep_drift.py`.
+- `defense/` — `modbus_ids.py`, `physics_detector.py`, `sis.py`, `sweep_drift.py`,
+  `honeypot.py` (D7 honeytoken sensor).
 - `impact/` — consequence/awareness layer (MVP 7): `capture.py` (Modbus observer
   + scenario orchestrator), `consequence.py` (derivation model), `impact_panel.py`.
 - `metrics/` — metrics & evaluation (MVP 8): `run_trials.py` (real-run harness),
@@ -297,7 +298,37 @@ python3 attacker/attack4_inhibit_safety.py <dam-ip> --drift 1.0 --spoof  # steal
   A2 +0.2 / +0.8 / +4.9 → 89.3 %; A3 +0.3 / +13.7 / no trip needed → 77.5 %;
   A4 +0.2 / +4.6 / SIS +4.1 → held 90.8 %; GRAND all layers empty, A4 SPILL peak
   99.2 % (90-trial 10/10). No detector or trial was re-run or modified.
-  Next: **D7** deception layer (honeypot + honeytokens).
+- **D7** — **Deception layer: honeypot + honeytokens** (early warning for recon).
+  HIGH DAM runs with `--decoy` and serves bait nothing legitimate ever touches
+  (verified: the highest register any legit reader polls is 13, every legit client
+  uses unit 1): **HT-1** any unit id ≠ 1 on :5020 → T0846; **HT-2** a decoy
+  "engineering/maintenance" block, regs **100–107**, served only by HIGH → T0888;
+  **HT-3** regs **14–15** (maintenance status words) at the tail of the process
+  image → T0801. `defense/honeypot.py` is a passive Scapy sensor (sudo, like the
+  IDS) on HIGH :5020 that alerts on ANY request touching a honeytoken — reads
+  included — with the real source IP, de-duplicating the loopback double capture;
+  writes `hp.log`. No allow-list needed: zero false positives by construction
+  (verified: 0 alerts over 50 s of legit-only traffic). GRAND: no decoy block, no
+  sensor. **Recon change (documented, Py3.6-safe, stdlib):** `recon_read.py` gained
+  a Phase 1 device/register-map discovery — unit-id sweep `1,2,3,10,247` and a
+  register-block sweep `0,16,32,64,100,128,256,1000` ×8 — as real Modbus recon
+  tools do (`--no-map` skips it); its existing 0..15 live poll trips HT-3 unchanged.
+  **Gotcha fixed:** pymodbus 3.16 `SimData(count=N, values=[list])` REPEATS the
+  list N times — the decoy must use `count=1` (else regs 100..163 answered).
+  Dashboard: `hp.log` tailed as source "Honeypot"; recon techniques count as
+  DETECTED only if a real honeypot alert carried that id (`hp_techs`), coverage
+  is tracked per dam (`fired_on`) and each card shows "GRAND: missed (no
+  defenses)"; the runner now also runs **recon-GRAND** every cycle; RED vs BLUE
+  gains a Recon row + a HONEYPOT column (attacks A1–A4 honestly "not touched"),
+  a "⓪ DECEPTION · EARLY WARNING" layer card, and an **early-warning timeline**
+  built from the latest cycle's real record timestamps stating the lead time.
+  Launcher: `--no-honeypot` (or `--no-ids`) skips the sensor. STANDARDS.md row
+  updated planned → built (D7). Verified live: HIGH recon → honeypot +0.3 s (all
+  three honeytokens, src 127.0.0.1); IDS MISSED recon (reads); GRAND recon at
+  T+11.0 s → silent; recon cells flipped to DETECTED on HIGH, "missed" on GRAND;
+  lead time **21.7 s** before the first process write (A1) and **24.3–25.2 s**
+  before the Physics Detector first saw divergence (two cycles).
+  Next: **D8** two-VM real validation (ControlThings + PCAP).
 
 **Project complete (MVP 1–10).** Repo is ready to publish; see REPORT.md + README.md.
 Optional future work (REPORT.md §7): deception/honeytoken layer for recon

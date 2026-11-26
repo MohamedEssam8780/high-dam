@@ -65,16 +65,16 @@ availability of the safety function itself (FR7).
 
 ## 2. Defenses → IEC 62443 FR + NIST SP 800-82 Rev.3 (800-53 Rev.5) families
 
-Defenses 1–3 are **built**; the deception layer is **planned** (ROADMAP MVP 12)
-and is labelled as such — it is included because the task asked for it, not
-because it exists.
+Defenses 1–3 are **built**; the deception layer was **planned** when D2 was written
+(ROADMAP MVP 12) and has since been **built in D7** (`defense/honeypot.py` + the
+`--decoy` honeytokens in `high_dam.py`).
 
 | Defense | Status | What it does | IEC 62443 (FR / zone-conduit control it supports) | NIST 800-53 Rev.5 family (indicative control) |
 |---------|--------|--------------|---------------------------------------------------|-----------------------------------------------|
 | **Modbus write IDS** (`defense/modbus_ids.py`) | built | passively sniffs Modbus/TCP, alerts on write FCs from a non-allow-listed source | **FR6 TRE** (detect & alert on events); supports **FR2 UC** (flags unauthorized use) and **FR3 SI** (flags integrity-affecting writes) — a *monitoring* control on the control conduit | **SI** (SI-4 system monitoring / IDS) · **AU** (AU-2/AU-6 audit logging & review) · **IR** (IR-4/IR-5 incident handling & monitoring) |
 | **Physics Detector** (`defense/physics_detector.py`) | built | predicts level from pump/gate + plant model; alerts when the reported level diverges | **FR3 SI** (detects falsified process view / data integrity loss) · **FR6 TRE** (timely anomaly alert) | **SI** (SI-4 monitoring; SI-7 information/output integrity — detecting falsified sensor data) |
 | **Independent SIS** (`defense/sis.py`) | built | isolated safety controller; trips emergency relief on absolute level regardless of PLC/attacker | **FR7 RA** (preserves the essential/safety function — *prevention*) · **FR5 RDF** (runs on an isolated safety conduit, no route from control) · **FR3 SI** | **CP** (CP-10/CP-12 fail-safe / safe-mode recovery) · **SC** (SC-7 boundary protection / isolation; the independence) · **SI** (SI-13 fail-safe, where applicable) |
-| **Deception layer** (honeypot + honeytokens) | **planned (MVP 12)** | decoy registers / identity that make passive recon loud | would support **FR6 TRE** (detect recon/response) and **FR2 UC** (expose unauthorized use); addresses the recon gap | **SC** (SC-26 decoys / honeypots; SC-30 concealment & misdirection) · **SI** (SI-4 monitoring) |
+| **Deception layer** (honeypot + honeytokens, `defense/honeypot.py`) | **built (D7)** | HIGH DAM serves honeytokens no legitimate process touches — decoy unit ids (T0846), a decoy maintenance block regs 100–107 (T0888), regs 14–15 (T0801); a passive sensor alerts on ANY access (reads too) with the real source IP — zero false positives by construction | **FR6 TRE** (detects recon early — measured ~22 s before the first process write) and **FR2 UC** (exposes unauthorized use); closes the recon gap on HIGH | **SC** (SC-26 decoys / honeypots; SC-30 concealment & misdirection) · **SI** (SI-4 monitoring) |
 
 Note on IEC 62443 and deception: the series has **no FR dedicated to deception**;
 a honeypot is best described as a *detection/response* aid (FR6) rather than its
@@ -135,7 +135,7 @@ a recommendation, not a feature of the lab.
 | Segmentation | **FR5 RDF** — the control network is **flat** apart from the SIS isolation; no Purdue L3.5 DMZ, no zone firewalls between levels | Implement Purdue segmentation with zone-to-zone firewalls and an IT/OT DMZ; place the SOC in its own zone. *(ROADMAP MVP 16: Suricata + SIEM; segmentation.)* |
 | Message integrity | **FR3 SI** — Modbus messages have no integrity protection; the Physics Detector infers tampering but cannot prove message authenticity | Add message integrity/signing or an authenticated protocol; keep the physics/behavioral detector as defense-in-depth. |
 | Confidentiality | **FR4 DC** — cleartext Modbus; recon reads succeed unseen | Encrypt/segment the conduit. (In OT, integrity/availability usually outrank confidentiality; noted for completeness.) |
-| Detection coverage | **FR6 TRE** — passive **recon is undetected** (write-IDS is silent on reads); no alert correlation | Add a **deception layer** (honeypot/honeytokens, SC-26/SC-30) to catch recon, and SIEM correlation of multi-source alerts. *(ROADMAP MVP 12 + MVP 16.)* |
+| Detection coverage | **FR6 TRE** — *was:* passive **recon undetected** (write-IDS is silent on reads). **D7 partially closes this on HIGH:** the honeypot catches recon that touches the honeytokens. Still open: recon that reads only the commissioned registers with unit 1 (no decoy touched), GRAND (by design), and no alert correlation | Keep the deception layer and add **SIEM correlation** of multi-source alerts (honeypot → IDS → Physics Detector as one incident). *(ROADMAP MVP 16.)* |
 | Safety-trip robustness | The **reg-6 BPCS trip is defeatable** from the control zone (that is the point of A4) | This is by design for the experiment; the real-world lesson/recommendation is already demonstrated — rely on the **independent SIS** for the safety function, never on a control-zone interlock (IEC 61511 / 62443 zone independence). |
 | Security Level assessment | No formal **SL-T** has been assigned/verified per zone | Run an IEC 62443-3-2 risk assessment to assign a target SL per zone and a 62443-3-3 SR gap analysis. Informally, the **control zone** today enforces little IAC/UC (low capability), while the **safety zone** achieves its protection through isolation rather than through graded SRs. |
 

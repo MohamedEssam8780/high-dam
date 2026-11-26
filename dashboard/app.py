@@ -74,6 +74,8 @@ STATE = {
     "firing": set(),        # technique ids of the currently-active attack
     "ids_fired": False,     # the Modbus IDS has raised >=1 alert this session
     "pd_fired": False,      # the Physics Detector has raised >=1 alert this session
+    "hp_techs": set(),      # D7: recon techniques a REAL honeypot alert has carried
+    "fired_on": {"high": set(), "grand": set()},   # techniques launched per dam
     "active_attack": None,
     "started": time.time(),
     # D4 attack-state layer — built ONLY from the runner's real FIRING/DONE/RESTORE
@@ -261,6 +263,8 @@ def _alert_tailer(path, source, severity, flag=None):
                 for ip in SRC_RE.findall(line):
                     if ip not in rec["observed_src"]:
                         rec["observed_src"].append(ip)
+            if source == "Honeypot":
+                STATE["hp_techs"].update(techs)
             if source == "Physics Detector":
                 STATE["pd_last"] = {"ts": ts, "text": _clean(line), "rx": time.time()}
             STATE["alerts"].appendleft({
@@ -304,6 +308,8 @@ def _attack_tailer(path):
             if "FIRING" in line:
                 STATE["firing"] = set(techs)
                 STATE["ever_fired"].update(techs)
+                if kv.get("target") in STATE["fired_on"]:
+                    STATE["fired_on"][kv["target"]].update(techs)
                 m = re.search(r"FIRING\s+(\S+)", line)
                 STATE["active_attack"] = m.group(1) if m else None
                 if STATE["attack"] is not None:          # unterminated previous record
@@ -332,21 +338,30 @@ def _attack_tailer(path):
 
 
 def _coverage():
+    """Per-technique status for HIGH (defended) plus the GRAND contrast.
+    Recon techniques count as detected ONLY if a real honeypot alert carried
+    that technique id (D7); writes/view use the fixed IDS/PD mapping (MVP 10)."""
     firing = STATE["firing"]
-    fired = STATE["ever_fired"]
+    fired_h, fired_g = STATE["fired_on"]["high"], STATE["fired_on"]["grand"]
+    a = STATE["attack"]
+    live_dam = a.get("target") if a else None
     out = []
     for tid, name, stage in TECHNIQUES:
-        if tid in firing:
+        if tid in firing and live_dam == "high":
             status = "firing"                 # the attack using it is live now
-        elif tid not in fired:
-            status = "idle"                   # not launched yet this session
+        elif tid not in fired_h:
+            status = "idle"                   # not launched at HIGH yet this session
         elif tid in RECON:
-            status = "missed"                 # read-only; no deployed detector
+            status = "detected" if tid in STATE["hp_techs"] else "missed"
         else:
             det = DETECTOR_FOR.get(tid)
             has = STATE["ids_fired"] if det == "ids" else STATE["pd_fired"]
             status = "detected" if has else "missed"
-        out.append({"id": tid, "name": name, "stage": stage, "status": status})
+        # GRAND has no detectors and no honeypot: anything launched there is missed
+        grand = ("firing" if (tid in firing and live_dam == "grand")
+                 else "missed" if tid in fired_g else "idle")
+        out.append({"id": tid, "name": name, "stage": stage, "status": status,
+                    "grand": grand})
     return out
 
 
@@ -420,6 +435,9 @@ def start_threads():
                      daemon=True).start()
     threading.Thread(target=_alert_tailer,
                      args=(os.path.join(LOGDIR, "sis.log"), "SIS", "info"),
+                     daemon=True).start()
+    threading.Thread(target=_alert_tailer,
+                     args=(os.path.join(LOGDIR, "hp.log"), "Honeypot", "warning"),
                      daemon=True).start()
     threading.Thread(target=_attack_tailer,
                      args=(os.path.join(LOGDIR, "attack.log"),), daemon=True).start()

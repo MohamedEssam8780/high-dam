@@ -9,7 +9,7 @@ mini-map. The attacks themselves are the real thing over Modbus/TCP; only the
 *event log* is written here (a real record of real launches — nothing fabricated).
 
 Sequence per cycle (against the defended HIGH DAM unless noted):
-  recon -> A1 unauthorized write -> A2 manipulation of view -> A3 stealth drift
+  recon (HIGH, then GRAND) -> A1 unauthorized write -> A2 manipulation of view -> A3 stealth drift
   -> A4 inhibit safety on GRAND (undefended, spills) -> A4 on HIGH (SIS holds)
   -> calm, repeat.
 
@@ -45,6 +45,9 @@ PY = sys.executable
 STEPS = [
     # (name, script, target, techniques, extra args, run seconds cap)
     ("recon", "attacker/recon_read.py", "high",
+     ["T0846", "T0888", "T0801"], [], 8),
+    # D7: the SAME recon against the undefended twin (no honeypot there) — A/B
+    ("recon-GRAND", "attacker/recon_read.py", "grand",
      ["T0846", "T0888", "T0801"], [], 8),
     ("attack1-unauthorized-write", "attacker/attack1_unauthorized_write.py", "high",
      ["T0831", "T0836", "T0855"], ["--hold", "9"], 11),
@@ -145,7 +148,7 @@ def main():
                 log(logpath, "ERROR %s: %s" % (name, e))
             log(logpath, "DONE %s t=%.3f rc=%s" % (name, time.time(), rc))
             time.sleep(1.5)
-            if name != "recon":            # recon is read-only: nothing to restore
+            if not name.startswith("recon"):   # recon is read-only: nothing to restore
                 b, a = restore(args.host, port, args.ews)
                 log(logpath, "RESTORE target=%s by=%s level=%s->%s t=%.3f"
                     % (target, args.ews, b, a, time.time()))

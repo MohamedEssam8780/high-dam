@@ -16,7 +16,7 @@ long as you leave it running. Ctrl+C tears everything down.
 Generic, fictional, isolated educational testbed — not a real facility.
 
     ./dashboard/run_dashboard.py
-    ./dashboard/run_dashboard.py --no-ids     # skip the sudo Scapy IDS
+    ./dashboard/run_dashboard.py --no-ids     # skip the sudo Scapy IDS + honeypot sensor
     ./dashboard/run_dashboard.py --port 9000  # dashboard on another port
 """
 
@@ -81,8 +81,9 @@ def cleanup_ports():
                 "defense/physics_detector.py", "dashboard/attack_scenario.py"):
         subprocess.call(["pkill", "-f", pat],
                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    subprocess.call(["sudo", "-n", "pkill", "-f", "defense/modbus_ids.py"],
-                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for pat in ("defense/modbus_ids.py", "defense/honeypot.py"):
+        subprocess.call(["sudo", "-n", "pkill", "-f", pat],
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(1.0)
 
 
@@ -134,7 +135,9 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8080, help="dashboard HTTP port")
     ap.add_argument("--no-ids", action="store_true",
-                    help="skip the Scapy Modbus IDS (avoids sudo)")
+                    help="skip the sudo Scapy sensors (Modbus IDS + honeypot)")
+    ap.add_argument("--no-honeypot", action="store_true",
+                    help="D7: run without the honeypot sensor (decoys still served)")
     ap.add_argument("--no-attacks", action="store_true",
                     help="run the testbed without the attack-scenario loop")
     args = ap.parse_args()
@@ -147,7 +150,7 @@ def main():
     pd_log = os.path.join(LOGDIR, "pd.log")
     ids_log = os.path.join(LOGDIR, "ids.log")
     spec("HIGH DAM", [PY, "high_dam.py", "--port", str(HIGH_PORT),
-                      "--safety-port", str(SAFETY_PORT), "--dt", "0.1"],
+                      "--safety-port", str(SAFETY_PORT), "--dt", "0.1", "--decoy"],
          "dam_high.log", port=HIGH_PORT)
     spec("GRAND DAM", [PY, "grand_dam.py", "--port", str(GRAND_PORT), "--dt", "0.1"],
          "dam_grand.log", port=GRAND_PORT)
@@ -157,6 +160,10 @@ def main():
     if not args.no_ids:
         spec("Modbus IDS", [PY, "defense/modbus_ids.py", "--iface", "lo", "--port",
              str(HIGH_PORT), "--log", ids_log, "--allow", "127.0.0.2"], "ids_stdout.log", sudo=True)
+    if not args.no_ids and not args.no_honeypot:
+        spec("Honeypot", [PY, "defense/honeypot.py", "--iface", "lo", "--port",
+             str(HIGH_PORT), "--log", os.path.join(LOGDIR, "hp.log")],
+             "hp_stdout.log", sudo=True)
     if not args.no_attacks:
         spec("attack scenario", [PY, "dashboard/attack_scenario.py", "--high-port",
              str(HIGH_PORT), "--grand-port", str(GRAND_PORT), "--logdir", LOGDIR],

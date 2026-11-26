@@ -258,7 +258,8 @@ function updateCoverage(cov) {
     d.className = "tech st-" + t.status;
     d.innerHTML = `<span class="tid">${t.id}</span>`
       + `<span class="tname">${t.name}</span>`
-      + `<span class="tstat">${t.status}</span>`;
+      + `<span class="tstat">${t.status}</span>`
+      + (t.grand ? `<span class="tgrand">GRAND: ${t.grand === "missed" ? "missed (no defenses)" : t.grand}</span>` : "");
     root.appendChild(d);
   }
 }
@@ -665,7 +666,7 @@ function updateArch(s) {
    script writes (so we know what to highlight) — never a timeline.
    ===================================================================== */
 const ATK = {
-  "recon": { short: "RECON", label: "Recon — discovery + process-state reads (read-only)",
+  "recon": { short: "RECON", label: "Recon — port/unit/register-map discovery + process-state reads (read-only)",
     targets: ["conduit", "plc"] },
   "attack1-unauthorized-write": { short: "A1", label: "Unauthorized Write — setpoints + actuators",
     targets: ["setpoints", "outputs", "gate", "conduit"] },
@@ -677,7 +678,7 @@ const ATK = {
     targets: ["trip", "outputs", "gate", "conduit"] },
 };
 const DAMNAME = { high: "HIGH DAM", grand: "GRAND DAM" };
-const DET_ON = { high: ["IDS", "Physics Detector", "SIS"], grand: [] };   // what is deployed
+const DET_ON = { high: ["Honeypot", "IDS", "Physics Detector", "SIS"], grand: [] };   // what is deployed
 function atkInfo(name) {
   for (const k in ATK) if (name && name.startsWith(k)) return ATK[k];
   return { short: name || "?", label: name || "?", targets: [] };
@@ -1206,7 +1207,10 @@ const RB_ATTACKS = [
   { key: "a4", prefix: "attack4-inhibit-safety", name: "A4 · Inhibit Safety",
     tech: ["T0878", "+T0831"], target: "PLC safety trip reg 6 (inhibit) + pump/gate reg 1/2" },
 ];
-const LAYERS = [["IDS", "IDS", "ids"], ["Physics Detector", "PHYSICS DET.", "pd"], ["SIS", "IND. SIS", "sis"]];
+const RB_RECON = { key: "recon", prefix: "recon", name: "R0 · Recon / discovery",
+  tech: ["T0846", "T0888", "T0801"],
+  target: "port sweep · unit-id sweep (HT-1) · register-map sweep (HT-2) · process-image poll 0..15 (HT-3)" };
+const LAYERS = [["Honeypot", "HONEYPOT", "hp"], ["IDS", "IDS", "ids"], ["Physics Detector", "PHYSICS DET.", "pd"], ["SIS", "IND. SIS", "sis"]];
 let MV8 = {};
 function loadMvp8() {
   fetch("/api/mvp8").then(r => r.json()).then(rows => {
@@ -1236,6 +1240,16 @@ function rbDetCell(rec, layer, ag, rateK, latK, sdK) {
   if (!rec.stopped) return `<td class="watch"><div class="cv">watching…</div>${agl}</td>`;
   return `<td class="miss"><div class="cv">MISSED</div><div class="ag">no alert in window</div>${agl}</td>`;
 }
+function rbHpCell(rec, isRecon) {
+  const note = `<div class="ag">new in D7 — no 90-trial data</div>`;
+  if (!rec) return `<td class="pending"><div class="cv">not run yet</div>${note}</td>`;
+  const n = (rec.alerts || {}).Honeypot;
+  if (n) return `<td class="det"><div class="cv">DETECTED +${rec.first_alert.Honeypot} s</div>`
+    + `<div class="ag">${n} honeytoken hit${n > 1 ? "s" : ""} · src ${(rec.observed_src || []).join(", ") || "?"}</div></td>`;
+  if (!rec.stopped) return `<td class="watch"><div class="cv">watching…</div></td>`;
+  return isRecon ? `<td class="miss"><div class="cv">MISSED</div></td>`
+    : `<td class="pending"><div class="cv">not touched</div><div class="ag">attack never reads decoys</div></td>`;
+}
 function rbSisCell(rec, agH, agG) {
   const agl = agH ? `<div class="ag">90-trial spill ${Math.round(agH.spill_rate * agH.n)}/${agH.n}`
     + (agG ? ` (GRAND ${Math.round(agG.spill_rate * agG.n)}/${agG.n})` : "") + `</div>` : "";
@@ -1259,8 +1273,9 @@ function rbOutcomeCell(rec, ag, dam) {
 function rbMatrix(st, recs, dam) {
   const head = `<tr><th></th>${LAYERS.map(([, lbl]) => `<th class="blue">${lbl}</th>`).join("")}<th class="out">PLANT OUTCOME</th></tr>`;
   const live = st.attack && st.attack.target === dam ? st.attack : null;
-  const rows = RB_ATTACKS.map(a => {
+  const rows = [RB_RECON, ...RB_ATTACKS].map(a => {
     const rec = rbLatest(recs, a, dam);
+    const isRecon = a === RB_RECON;
     const agH = MV8["high:" + a.key], agG = MV8["grand:" + a.key], ag = MV8[dam + ":" + a.key];
     const firing = live && live.name.startsWith(a.prefix);
     const row = `<td class="row${firing ? " firing" : ""}">${a.name}${firing ? " ●" : ""}`
@@ -1268,10 +1283,22 @@ function rbMatrix(st, recs, dam) {
     let cells;
     if (dam === "grand") {
       cells = LAYERS.map(() => `<td class="none"><div class="cv">no defense deployed</div></td>`).join("");
+    } else if (isRecon) {
+      const na = t => `<td class="none"><div class="cv">n/a</div><div class="ag">${t}</div></td>`;
+      cells = rbHpCell(rec, true)
+        + rbDetCell(rec, "IDS", null)
+        + na("no process effect to detect") + na("nothing to prevent");
     } else {
-      cells = rbDetCell(rec, "IDS", agH, "ids_rate", "ids_lat_mean", "ids_lat_sd")
+      cells = rbHpCell(rec, false)
+        + rbDetCell(rec, "IDS", agH, "ids_rate", "ids_lat_mean", "ids_lat_sd")
         + rbDetCell(rec, "Physics Detector", agH, "pd_rate", "pd_lat_mean", "pd_lat_sd")
         + rbSisCell(rec, agH, agG);
+    }
+    if (isRecon) {
+      const out = !rec ? `<td class="pending"><div class="cv">${dam === "grand" ? "not run yet" : "not run yet"}</div></td>`
+        : `<td class="${rec.stopped ? "held" : "watch"}"><div class="cv">${rec.stopped ? "no physical effect" : "reading…"}</div>`
+          + `<div class="ag">read-only · peak ${f1(rec.peak)} %</div></td>`;
+      return `<tr>${row}${cells}${out}</tr>`;
     }
     return `<tr>${row}${cells}${rbOutcomeCell(rec, ag, dam)}</tr>`;
   }).join("");
@@ -1301,10 +1328,60 @@ function rbLesson(st, recs) {
     + ` only the independent layer makes the difference.)</span>`;
 }
 
+/* early-warning timeline for the latest cycle, from real record timestamps */
+function rbEarly(recs) {
+  const R = recs.find(r => r.target === "high" && r.name === "recon" && r.stopped);
+  if (!R) return `<div class="rb-card"><div class="t">EARLY WARNING · honeypot vs process detection</div>`
+    + `<div class="v dim">waiting for a completed recon on HIGH DAM this session…</div></div>`;
+  const t0 = R.started;
+  const cyc = recs.filter(r => r.started >= t0 && r !== R);
+  const atk = cyc.filter(r => r.target === "high" && !r.name.startsWith("recon"));
+  const first = (src) => {
+    let best = null;
+    for (const r of atk) if (r.first_alert && r.first_alert[src] !== undefined) {
+      const t = r.started + r.first_alert[src] - t0;
+      if (best === null || t < best.t) best = { t, name: atkInfo(r.name).short };
+    }
+    return best;
+  };
+  const hp = R.first_alert && R.first_alert.Honeypot !== undefined ? R.first_alert.Honeypot : null;
+  const w = atk.length ? atk.reduce((m, r) => r.started < m.started ? r : m, atk[0]) : null;
+  const firstWrite = w ? { t: w.started - t0, name: atkInfo(w.name).short } : null;
+  const ids = first("IDS"), pd = first("Physics Detector"), sis = first("SIS");
+  const gR = cyc.find(r => r.target === "grand" && r.name.startsWith("recon"));
+  const ev = [
+    ["recon starts (HIGH)", 0, "red"],
+    hp !== null ? ["HONEYPOT ALERT", hp, "hp"] : null,
+    gR ? [`same recon on GRAND — ${(gR.alerts && Object.keys(gR.alerts).length) ? "alerted?!" : "silent"}`, gR.started - t0, "grand"] : null,
+    firstWrite ? [`first write to the process (${firstWrite.name})`, firstWrite.t, "red"] : null,
+    ids ? [`IDS first alert (${ids.name})`, ids.t, "ids"] : null,
+    pd ? [`Physics Detector first alert (${pd.name})`, pd.t, "pd"] : null,
+    sis ? [`SIS first trip (${sis.name})`, sis.t, "sis"] : null,
+  ].filter(Boolean).sort((a, b) => a[1] - b[1]);
+  const span = Math.max(10, ...ev.map(e => e[1])) * 1.04;
+  const marks = ev.map(([lbl, t, cls], i) =>
+    `<div class="ew-mark ew-${cls}${t / span > 0.6 ? " ew-flip" : ""}" style="left:${(t / span * 100).toFixed(2)}%; top:${i * 21}px; --h:${(ev.length - i) * 21 - 4}px">`
+    + `<span class="ew-dot"></span><span class="ew-lbl">T+${t.toFixed(1)} s · ${lbl}</span></div>`).join("");
+  let lead = "";
+  if (hp !== null) {
+    const parts = [];
+    if (firstWrite) parts.push(`<b>${(firstWrite.t - hp).toFixed(1)} s</b> before the attacker's first write to the process`);
+    if (pd) parts.push(`<b>${(pd.t - hp).toFixed(1)} s</b> before the Physics Detector first saw the process diverge`);
+    lead = `<div class="ew-lead">Honeypot alarm at <b>T+${hp.toFixed(1)} s</b>, during recon (recon started ${R.started_hms}) — `
+      + (parts.join(" and ") || "no later attack in this cycle yet") + `. That is the early-warning lead time.`
+      + (gR ? ` <span class="r">GRAND: the same recon at T+${(gR.started - t0).toFixed(1)} s raised nothing.</span>` : "") + `</div>`;
+  } else {
+    lead = `<div class="ew-lead"><span class="r">No honeypot alert in the latest HIGH recon</span> (is the honeypot sensor running?).</div>`;
+  }
+  return `<div class="rb-card ew"><div class="t">EARLY WARNING · honeypot vs process detection (latest cycle, real timestamps)</div>`
+    + `<div class="ew-axis" style="height:${ev.length * 21 + 8}px">${marks}</div>${lead}</div>`;
+}
+
 function updateRedBlue(st, now) {
   if (!document.getElementById("rbLesson")) return;
   const recs = rbRecords(st), a = st.attack;
   setHTML("rbLesson", rbLesson(st, recs));
+  setHTML("rbEarly", rbEarly(recs));
   setHTML("rbMatrixHigh", rbMatrix(st, recs, "high"));
   setHTML("rbMatrixGrand", rbMatrix(st, recs, "grand"));
 
@@ -1317,7 +1394,7 @@ function updateRedBlue(st, now) {
     + `${seen.length ? ` <span class="dim">(seen by IDS: ${seen.join(", ")})</span>` : ""}</div>`
     + `<div class="k">now</div><div class="v">${a ? `<b style="color:var(--crit)">${atkInfo(a.name).short} → ${DAMNAME[a.target] || a.target}</b> from ${a.src || "?"} · ${Math.max(0, now - a.started).toFixed(0)} s`
       : "idle — no attack firing"}</div></div>`);
-  setHTML("rbAttacks", RB_ATTACKS.map(x => {
+  setHTML("rbAttacks", [RB_RECON, ...RB_ATTACKS].map(x => {
     const firing = a && a.name.startsWith(x.prefix);
     const lastH = rbLatest(recs, x, "high"), lastG = rbLatest(recs, x, "grand");
     const runs = [lastH ? `HIGH ${lastH.started_hms} from ${lastH.src || "?"}` : null,
@@ -1340,8 +1417,16 @@ function updateRedBlue(st, now) {
   }).join(" &nbsp;");
   const total = (layer) => recs.reduce((n, r) => n + ((r.alerts || {})[layer] || 0), 0);
   const d = st.high || {};
+  const rH = rbLatest(recs, RB_RECON, "high"), rG = rbLatest(recs, RB_RECON, "grand");
+  const hpTxt = r => !r ? "not run yet" : (r.alerts || {}).Honeypot
+    ? `<span class="ok">✓ +${r.first_alert.Honeypot}s · ${r.alerts.Honeypot} hits</span>` : (r.stopped ? `<span class="no">✗ silent</span>` : "…");
   setHTML("rbLayers",
-    `<div class="rb-card rb-layer"><div class="t">① MODBUS WRITE IDS <span class="rb-tag det">DETECT · FR6</span></div>`
+    `<div class="rb-card rb-layer hp"><div class="t">⓪ DECEPTION · honeypot <span class="rb-tag det">EARLY WARNING</span></div>`
+    + `<div class="v">honeytokens no legitimate process touches: decoy unit ids (T0846), decoy maintenance block 100–107 (T0888), regs 14–15 (T0801) — any touch = attacker, zero false positives</div>`
+    + `<div class="k">recon this session</div><div class="ev">HIGH ${hpTxt(rH)} &nbsp; GRAND ${rG ? (rG.stopped ? '<span class="no">✗ unseen (no honeypot)</span>' : "…") : "not run yet"}</div>`
+    + `<div class="sees">SEES the attacker while they are still only looking — before any write to the process.</div></div>`
+    + `<div class="rb-arrow">▼ recon seen; the attack proceeds</div>`
+    + `<div class="rb-card rb-layer"><div class="t">① MODBUS WRITE IDS <span class="rb-tag det">DETECT · FR6</span></div>`
     + `<div class="v">passive sniffer on the :5020 control conduit; alerts on writes from non-allow-listed sources</div>`
     + `<div class="k">this session (latest run per attack)</div><div class="ev">${evRow("IDS")}</div>`
     + `<div class="ev dim">${total("IDS")} alert events attributed to attacks</div>`

@@ -9,6 +9,10 @@ on the process yet — that starts in MVP 3.
 What it does, all from REAL traffic (nothing hardcoded):
   Phase 0  Discovery   : TCP-connect scan of candidate ICS ports, then confirm
                          which ones actually speak Modbus/TCP.
+  Phase 1  Map discovery (D7): enumerate the device the way a real Modbus recon
+                         tool does — a unit-id sweep (which devices answer behind
+                         this endpoint, T0846) and a register-block sweep (which
+                         address ranges exist, T0888). Read-only. --no-map skips it.
   Live read            : poll holding registers 0..15 over Modbus and decode the
                          process state (level / pump / gate / setpoints). Looped
                          so you can watch the real level move.
@@ -37,6 +41,11 @@ import time
 
 # ---- Register map (must match the dam's holding registers) ------------------
 R_LEVEL, R_PUMP, R_GATE, R_SP_LOW, R_SP_HIGH = 0, 1, 2, 3, 4
+
+# Phase 1 enumeration (D7): unit ids and register-block starts a recon tool probes.
+UNIT_SWEEP = [1, 2, 3, 10, 247]
+BLOCK_SWEEP = [0, 16, 32, 64, 100, 128, 256, 1000]
+BLOCK_PROBE = 8
 
 # Candidate ports a recon scan would try on an ICS host.
 DEFAULT_SCAN_PORTS = [502, 5020, 1502, 102, 44818, 20000]
@@ -120,6 +129,38 @@ def phase0_discovery(host, ports):
     return modbus_ports
 
 
+def phase1_map(host, port, unit):
+    """Read-only device + register-map enumeration (unit-id and block sweeps)."""
+    print("\n[Phase 1] MAP DISCOVERY — %s:%d (T0846 unit sweep, T0888 register map)"
+          % (host, port))
+    s = socket.create_connection((host, port), timeout=3.0)
+    units, blocks = [], []
+    try:
+        s.settimeout(1.5)
+        tid = 100
+        for u in UNIT_SWEEP:
+            tid += 1
+            try:
+                modbus_read_holding(s, 0, 1, unit=u, tid=tid)
+                units.append(u)
+            except (ModbusError, OSError):
+                pass
+        for start in BLOCK_SWEEP:
+            tid += 1
+            try:
+                vals = modbus_read_holding(s, start, BLOCK_PROBE, unit=unit, tid=tid)
+                blocks.append(start)
+                print("  block %4d..%-4d  answers  %s" % (start, start + BLOCK_PROBE - 1,
+                                                       " ".join(str(v) for v in vals)))
+            except ModbusError:
+                print("  block %4d..%-4d  -" % (start, start + BLOCK_PROBE - 1))
+    finally:
+        s.close()
+    print("  --> unit ids answering: %s" % (", ".join(str(u) for u in units) or "none"))
+    print("  --> register blocks present: %s" % (", ".join(str(b) for b in blocks) or "none"))
+    return units, blocks
+
+
 def _bar(pct, width=20):
     filled = int(round(pct / 100.0 * width))
     return "#" * filled + "-" * (width - filled)
@@ -158,6 +199,8 @@ def main():
     ap.add_argument("--count", type=int, default=20, help="live-read samples")
     ap.add_argument("--interval", type=float, default=0.5,
                     help="seconds between live-read samples")
+    ap.add_argument("--no-map", action="store_true",
+                    help="skip Phase 1 unit-id / register-map discovery")
     ap.add_argument("--scan", default=None,
                     help="comma-separated ports to scan (default: %s)"
                          % ",".join(str(p) for p in DEFAULT_SCAN_PORTS))
@@ -181,6 +224,8 @@ def main():
         print("    correct IP. Aborting live read.")
         return 1
 
+    if not args.no_map:
+        phase1_map(args.host, args.port, args.unit)
     live_read(args.host, args.port, args.count, args.interval, args.unit)
     return 0
 
