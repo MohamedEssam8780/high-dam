@@ -64,7 +64,8 @@ Thresholds: operating band 30–80%, DANGER 90%, SPILL/overflow 99%.
   launcher for the whole testbed + the app), `app.py` (Flask + SSE backend;
   polls both dams' Modbus registers + HIGH's SIS channel, tails the real
   IDS/Physics/SIS + attack logs), `attack_scenario.py` (real attacks on a timed
-  loop + event log), `templates/` + `static/` (ISA-101 HMI frontend). Runtime
+  loop + event log), `templates/` + `static/` (ISA-101 HMI frontend: OPERATIONS
+  tab + D3 ARCHITECTURE tab, `/#arch`). Runtime
   logs under `dashboard/_run/` are scratch (gitignored).
 - `data/` — **committed** dataset of real runs (CSV/JSON). This is the one
   deliberate exception to "run artifacts aren't committed"; `.png` plots,
@@ -184,6 +185,32 @@ python3 attacker/attack4_inhibit_safety.py <dam-ip> --drift 1.0 --spoof  # steal
   FR2 use control, FR5 segmentation, recon detection, SL assessment) framed as
   recommendations, not built features. Clause-level SR numbers/SL claims
   deliberately not invented (accuracy note in the doc).
+- **D3** — Dashboard **ARCHITECTURE view** (additive; the operations view is
+  untouched). Tab nav (OPERATIONS / ARCHITECTURE; deep-link
+  `http://127.0.0.1:8080/#arch`). An SVG cyber-physical diagram of HIGH DAM by
+  **Purdue level**: L0 field (river intake, aux pump, reservoir with live level +
+  elevation, level transmitter, spillway gate with live command vs **position
+  feedback** + limit switches, turbine/generator, downstream outflow); L1 PLC
+  (setpoints, outputs, **reg-6 BPCS safety trip**); L2 HMI/SCADA + a
+  "control-net host" (the attacker's reach); L3 monitoring (IDS, Physics
+  Detector, dashboard) as passive taps. Draws the **control zone** with the
+  unauthenticated **Modbus control conduit :5020** and, separately, the
+  **isolated safety zone** (independent SIS + its own sensor + emergency relief)
+  on the **safety conduit :5021**, with a "no route" mark between them. Attack
+  targets are outlined in red and tagged with their ATT&CK-for-ICS ids
+  (STANDARDS.md §1): HMI reg 5 → **T0832**; setpoints, outputs and spillway gate →
+  **T0831/T0836**; reg-6 trip → **T0878**. Live values (level, elevation, setpoints,
+  gate cmd/feedback/limits, river, turbine/MW, outflow, reg-6 state, SIS trip,
+  relief) come only from `/stream`; missing data shows "—". Backend change:
+  `app.py` polls regs **0–13** (was 0–6) and adds `sp_low/sp_high/river/gate_fb/
+  limits/turbine/gen_mw/elev_m/outflow` keys (existing keys unchanged). Verified
+  with headless-Firefox screenshots on live data: the view tracked a real Attack 1
+  (setpoints forced to 90/99.9) and Attack 4 (reg 6 INHIBITED → SIS TRIPPED →
+  relief OPEN at 90 %). Also fixed the launcher's venv re-exec guard
+  (`run_dashboard.py` now compares `sys.prefix`; `venv/bin/python` is a symlink to
+  the system python, so the old interpreter-path check never re-exec'd and the
+  dams crashed on `import matplotlib`). Next: **D4** live attack-state
+  highlighting + misdirection on this view.
 
 **Project complete (MVP 1–10).** Repo is ready to publish; see REPORT.md + README.md.
 Optional future work (REPORT.md §7): deception/honeytoken layer for recon

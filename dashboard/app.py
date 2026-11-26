@@ -112,12 +112,19 @@ def _poll_dam(client, port):
     try:
         if not client.connected:
             client.connect()
-        rr = client.read_holding_registers(address=0, count=7, device_id=1)
+        rr = client.read_holding_registers(address=0, count=14, device_id=1)
         if rr.isError():
             return None
         r = rr.registers
-        return {"true": r[0] / 10.0, "reported": r[5] / 10.0, "pump": r[1],
-                "gate": r[2], "inhibit": r[6], "online": True}
+        d = {"true": r[0] / 10.0, "reported": r[5] / 10.0, "pump": r[1],
+             "gate": r[2], "inhibit": r[6], "online": True,
+             # control parameters (Attack 1 target) — for the architecture view
+             "sp_low": r[3] / 10.0, "sp_high": r[4] / 10.0}
+        if len(r) >= 14:  # D1 read-only field / engineering telemetry (regs 7-13)
+            d.update({"river": r[7] / 10.0, "gate_fb": r[8], "limits": r[9],
+                      "turbine": r[10] / 10.0, "gen_mw": r[11] / 10.0,
+                      "elev_m": r[12] / 10.0, "outflow": r[13] / 10.0})
+        return d
     except Exception:
         return None
 

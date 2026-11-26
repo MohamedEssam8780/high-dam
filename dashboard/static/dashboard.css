@@ -183,3 +183,24 @@ svg.trend { width: 100%; height: 120px; display: block; }
   #dams, #bottom { grid-template-columns: 1fr; }
   .coverage { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ---- view tabs (D3) ---- */
+#tabs { display: flex; gap: 2px; padding: 8px 10px 0; border-bottom: 1px solid var(--line); }
+.tab {
+  font: inherit; font-size: 11px; letter-spacing: .1em; color: var(--ink-dim);
+  background: transparent; border: 1px solid transparent; border-bottom: none;
+  padding: 5px 14px; border-radius: 4px 4px 0 0; cursor: pointer;
+}
+.tab:hover { color: var(--ink); }
+.tab-active { color: var(--ink); background: var(--panel); border-color: var(--line); margin-bottom: -1px; }
+.view { flex: 1; display: flex; flex-direction: column; }
+
+/* ---- architecture view (D3) ---- */
+#view-arch { padding: 10px; }
+.arch-panel { flex: 1; display: flex; flex-direction: column; }
+#archSvg { width: 100%; height: auto; max-height: calc(100vh - 140px); display: block; }
+.arch-note { font-size: 10.5px; margin-top: 6px; }
+.legend i.dot.st-target { background: transparent; border: 1.5px dashed var(--crit); }
+.legend i.arch-k { width: 16px; height: 3px; display: inline-block; }
+.arch-k-ctrl { background: var(--ink-dim); }
+.arch-k-safe { background: var(--info); }

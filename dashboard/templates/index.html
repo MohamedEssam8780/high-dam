@@ -30,6 +30,15 @@
     <span class="blink">⚠</span>
   </div>
 
+  <!-- view tabs -->
+  <nav id="tabs">
+    <button class="tab tab-active" data-view="ops">OPERATIONS</button>
+    <button class="tab" data-view="arch">ARCHITECTURE</button>
+  </nav>
+
+  <!-- ===================== OPERATIONS VIEW ===================== -->
+  <div id="view-ops" class="view">
+
   <!-- two dams, side by side -->
   <main id="dams">
     <!-- template is cloned twice by JS, one per dam -->
@@ -118,6 +127,24 @@
       <div id="feed" class="feed"><div class="feed-empty dim">waiting for detections…</div></div>
     </section>
   </footer>
+  </div><!-- /view-ops -->
+
+  <!-- ===================== ARCHITECTURE VIEW ===================== -->
+  <section id="view-arch" class="view hidden">
+    <div class="panel arch-panel">
+      <div class="panel-label">CYBER-PHYSICAL ARCHITECTURE — by Purdue level
+        <span class="legend">
+          <i class="dot st-target"></i>attack target (ATT&amp;CK for ICS)
+          <i class="arch-k arch-k-ctrl"></i>Modbus control conduit :5020 (unauthenticated)
+          <i class="arch-k arch-k-safe"></i>isolated safety conduit :5021
+        </span>
+      </div>
+      <svg id="archSvg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="arch-note dim">HIGH DAM (defended) reference architecture · live reservoir
+        level &amp; spillway-gate position from the real stream · generic, fictional, isolated
+        educational testbed — not real infrastructure.</div>
+    </div>
+  </section>
 
   <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
 </body>
