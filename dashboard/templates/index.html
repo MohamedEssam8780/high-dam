@@ -46,6 +46,7 @@
     <button class="tab tab-active" data-view="ops">OPERATIONS</button>
     <button class="tab" data-view="arch">ARCHITECTURE</button>
     <button class="tab" data-view="grid">GRID IMPACT</button>
+    <button class="tab" data-view="redblue">RED vs BLUE</button>
   </nav>
 
   <!-- ===================== OPERATIONS VIEW ===================== -->
@@ -222,6 +223,32 @@
         availability — not instantaneous MW — sets district supply. After a real spill the red spreads
         outward at an <i>illustrative</i> 2 s per ring (a visual assumption, not data). All places and
         names are invented — generic, isolated educational testbed, not real infrastructure.</div>
+    </div>
+  </section>
+
+  <!-- ===================== RED vs BLUE VIEW (D6) ===================== -->
+  <section id="view-redblue" class="view hidden">
+    <div id="rbLesson" class="rb-lesson">DETECTION ≠ PREVENTION — waiting for data…</div>
+    <div class="rb-grid">
+      <div class="rb-col rb-red">
+        <div class="rb-colhead">RED · OFFENSE</div>
+        <div id="rbAttacker"></div>
+        <div id="rbAttacks"></div>
+      </div>
+      <div class="rb-col rb-centre">
+        <div class="rb-colhead">SCORECARD · attack × defense layer</div>
+        <div id="rbMatrixHigh"></div>
+        <div id="rbMatrixGrand"></div>
+        <div class="rb-note dim">Live cells = the most recent real run of that attack this session (first-alert latency
+          from the attack's start, from the real IDS / Physics Detector / SIS logs). The grey line in each cell is the
+          committed 90-trial aggregate (<span class="mono">data/mvp8_results.json</span>, N = 10 per cell): detection rate
+          and mean ± sd time-to-detect; the SIS column is backed by the measured spill rate (the aggregate does not log SIS
+          trips). Generic, fictional, isolated educational testbed.</div>
+      </div>
+      <div class="rb-col rb-blue">
+        <div class="rb-colhead">BLUE · DEFENSE-IN-DEPTH (HIGH DAM)</div>
+        <div id="rbLayers"></div>
+      </div>
     </div>
   </section>
 

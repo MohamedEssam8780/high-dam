@@ -79,7 +79,7 @@ STATE = {
     # D4 attack-state layer — built ONLY from the runner's real FIRING/DONE/RESTORE
     # lines and the real detector alert logs (nothing scripted here).
     "attack": None,                                # the live attack record, or None
-    "history": collections.deque(maxlen=10),       # finished attack records, newest first
+    "history": collections.deque(maxlen=20),       # finished attack records, newest first
     "restore": None,                               # last engineering-workstation restore
     "pd_last": None,                               # last Physics Detector alert {ts,text,rx}
 }
@@ -212,6 +212,13 @@ def poller():
                 STATE["grand"] = grand
             else:
                 STATE["grand"] = {**STATE["grand"], "online": False}
+            # D6: real plant outcome during the live attack window (target dam)
+            rec = _owning_attack(time.time())
+            if rec is not None:
+                d = STATE.get(rec.get("target") or "", {})
+                if d.get("true") is not None and d.get("online", True):
+                    rec["peak"] = max(rec.get("peak") or 0.0, d["true"])
+                    rec["spilled"] = rec.get("spilled", False) or d["true"] >= SPILL_LEVEL
         time.sleep(0.2)
 
 
@@ -375,6 +382,18 @@ def snapshot():
 @app.route("/")
 def index():
     return render_template("index.html")
+
+
+@app.route("/api/mvp8")
+def mvp8():
+    """D6: the committed 90-trial aggregate (data/mvp8_results.json), served as-is."""
+    import json
+    path = os.path.join(ROOT, "data", "mvp8_results.json")
+    try:
+        with open(path) as f:
+            return app.response_class(f.read(), mimetype="application/json")
+    except OSError:
+        return app.response_class(json.dumps([]), mimetype="application/json")
 
 
 @app.route("/stream")

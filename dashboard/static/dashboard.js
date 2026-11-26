@@ -703,6 +703,7 @@ function updateAttackLayer(st) {
   updateArch(st[dam]);
   updateArchAttack(st, dam);
   updateGrid(st, now);
+  updateRedBlue(st, now);
 }
 
 function riseRate(k) {
@@ -1188,12 +1189,186 @@ function updateGrid(st, now) {
   }
 }
 
+/* =====================================================================
+   D6 — RED vs BLUE. Live cells come from the D4 attack records (real
+   runner windows + the real detector alerts attributed to them + the real
+   peak/spill of the target dam); the grey "90-trial" lines come from the
+   committed MVP 8 aggregate (/api/mvp8 = data/mvp8_results.json).
+   RB_ATTACKS only describes what each attacker script writes.
+   ===================================================================== */
+const RB_ATTACKS = [
+  { key: "a1", prefix: "attack1-unauthorized-write", name: "A1 · Unauthorized Write",
+    tech: ["T0831", "T0836", "T0855"], target: "PLC setpoints reg 3/4 + pump/gate reg 1/2 (FC16/FC06)" },
+  { key: "a2", prefix: "attack2-manipulation-of-view", name: "A2 · Manipulation of View",
+    tech: ["T0832", "+T0831"], target: "HMI feed reg 5 (frozen) + pump/gate reg 1/2" },
+  { key: "a3", prefix: "attack3-stealth-drift", name: "A3 · Stealth Drift",
+    tech: ["T0832", "T0831"], target: "HMI feed reg 5 + gate reg 2 cracked for a slow rise" },
+  { key: "a4", prefix: "attack4-inhibit-safety", name: "A4 · Inhibit Safety",
+    tech: ["T0878", "+T0831"], target: "PLC safety trip reg 6 (inhibit) + pump/gate reg 1/2" },
+];
+const LAYERS = [["IDS", "IDS", "ids"], ["Physics Detector", "PHYSICS DET.", "pd"], ["SIS", "IND. SIS", "sis"]];
+let MV8 = {};
+function loadMvp8() {
+  fetch("/api/mvp8").then(r => r.json()).then(rows => {
+    MV8 = {}; for (const r of rows) MV8[r.cell] = r;
+  }).catch(() => {});
+}
+function setHTML(id, html) {          // only touch the DOM when content changes (keeps pulses smooth)
+  const el = document.getElementById(id);
+  if (el && el._h !== html) { el.innerHTML = html; el._h = html; }
+}
+function rbRecords(st) {
+  return [st.attack, ...(st.history || [])].filter(Boolean);
+}
+function rbLatest(recs, a, dam) {
+  return recs.find(r => r.target === dam && r.name && r.name.startsWith(a.prefix));
+}
+const pct = v => (v === null || v === undefined) ? "—" : `${Math.round(v * 100)}%`;
+const f1 = v => (v === null || v === undefined) ? "—" : v.toFixed(1);
+
+function rbDetCell(rec, layer, ag, rateK, latK, sdK) {
+  const agl = ag && ag[rateK] !== null && ag[rateK] !== undefined
+    ? `<div class="ag">90-trial ${pct(ag[rateK])} · ${f1(ag[latK])}±${f1(ag[sdK])} s</div>` : "";
+  if (!rec) return `<td class="pending"><div class="cv">not run yet</div>${agl}</td>`;
+  const n = (rec.alerts || {})[layer];
+  if (n) return `<td class="det"><div class="cv">DETECTED +${rec.first_alert[layer]} s</div>`
+    + `<div class="ag">${n} alert event${n > 1 ? "s" : ""} · live</div>${agl}</td>`;
+  if (!rec.stopped) return `<td class="watch"><div class="cv">watching…</div>${agl}</td>`;
+  return `<td class="miss"><div class="cv">MISSED</div><div class="ag">no alert in window</div>${agl}</td>`;
+}
+function rbSisCell(rec, agH, agG) {
+  const agl = agH ? `<div class="ag">90-trial spill ${Math.round(agH.spill_rate * agH.n)}/${agH.n}`
+    + (agG ? ` (GRAND ${Math.round(agG.spill_rate * agG.n)}/${agG.n})` : "") + `</div>` : "";
+  if (!rec) return `<td class="pending"><div class="cv">not run yet</div>${agl}</td>`;
+  const n = (rec.alerts || {}).SIS;
+  if (rec.spilled) return `<td class="spill"><div class="cv">FAILED · SPILL</div>${agl}</td>`;
+  if (n) return `<td class="held"><div class="cv">TRIPPED +${rec.first_alert.SIS} s</div>`
+    + `<div class="ag">relief opened · ${rec.stopped ? "no spill" : "holding"}</div>${agl}</td>`;
+  if (!rec.stopped) return `<td class="watch"><div class="cv">armed…</div>${agl}</td>`;
+  return `<td class="pending"><div class="cv">no trip needed</div><div class="ag">peak ${f1(rec.peak)} % (&lt; 90)</div>${agl}</td>`;
+}
+function rbOutcomeCell(rec, ag, dam) {
+  const agl = ag ? `<div class="ag">90-trial peak ${f1(ag.peak_mean)}±${f1(ag.peak_sd)} % · spill ${pct(ag.spill_rate)}</div>` : "";
+  if (!rec) return `<td class="pending"><div class="cv">${dam === "grand" ? "not fired at GRAND in the live loop" : "not run yet"}</div>${agl}</td>`;
+  if (rec.peak === undefined) return `<td class="watch"><div class="cv">…</div>${agl}</td>`;
+  if (rec.spilled) return `<td class="spill"><div class="cv">SPILL · peak ${f1(rec.peak)} %</div>${agl}</td>`;
+  if (!rec.stopped) return `<td class="watch"><div class="cv">peak so far ${f1(rec.peak)} %</div>${agl}</td>`;
+  return `<td class="held"><div class="cv">HELD · peak ${f1(rec.peak)} %</div><div class="ag">no spill</div>${agl}</td>`;
+}
+
+function rbMatrix(st, recs, dam) {
+  const head = `<tr><th></th>${LAYERS.map(([, lbl]) => `<th class="blue">${lbl}</th>`).join("")}<th class="out">PLANT OUTCOME</th></tr>`;
+  const live = st.attack && st.attack.target === dam ? st.attack : null;
+  const rows = RB_ATTACKS.map(a => {
+    const rec = rbLatest(recs, a, dam);
+    const agH = MV8["high:" + a.key], agG = MV8["grand:" + a.key], ag = MV8[dam + ":" + a.key];
+    const firing = live && live.name.startsWith(a.prefix);
+    const row = `<td class="row${firing ? " firing" : ""}">${a.name}${firing ? " ●" : ""}`
+      + `<span class="sub">${rec ? `last ${rec.started_hms}${rec.stopped_hms ? "–" + rec.stopped_hms.slice(3) : " (live)"}` : "—"}</span></td>`;
+    let cells;
+    if (dam === "grand") {
+      cells = LAYERS.map(() => `<td class="none"><div class="cv">no defense deployed</div></td>`).join("");
+    } else {
+      cells = rbDetCell(rec, "IDS", agH, "ids_rate", "ids_lat_mean", "ids_lat_sd")
+        + rbDetCell(rec, "Physics Detector", agH, "pd_rate", "pd_lat_mean", "pd_lat_sd")
+        + rbSisCell(rec, agH, agG);
+    }
+    return `<tr>${row}${cells}${rbOutcomeCell(rec, ag, dam)}</tr>`;
+  }).join("");
+  const cap = dam === "high"
+    ? `<caption style="color:var(--blue)">HIGH DAM <span class="sub">defended — 3 layers</span></caption>`
+    : `<caption style="color:var(--crit)">GRAND DAM <span class="sub">undefended twin — same attacks, no layers</span></caption>`;
+  return `<table class="rb-mx">${cap}${head}${rows}</table>`;
+}
+
+function rbLesson(st, recs) {
+  const h4 = rbLatest(recs, RB_ATTACKS[3], "high"), g4 = rbLatest(recs, RB_ATTACKS[3], "grand");
+  const aH = MV8["high:a4"], aG = MV8["grand:a4"];
+  const lat = (r, l, agk) => r && r.first_alert && r.first_alert[l] !== undefined
+    ? `+${r.first_alert[l]} s` : (aH ? `90-trial avg ${f1(aH[agk])} s` : "—");
+  const hPeak = h4 && h4.peak !== undefined && h4.stopped ? `${f1(h4.peak)} %` : (aH ? `${f1(aH.peak_mean)} % (90-trial mean)` : "—");
+  const gPeak = g4 && g4.peak !== undefined && g4.stopped ? `${f1(g4.peak)} %` : (aG ? `${f1(aG.peak_mean)} % (90-trial mean)` : "—");
+  const sis = h4 && h4.first_alert && h4.first_alert.SIS !== undefined ? `tripped +${h4.first_alert.SIS} s, ` : "";
+  return `<b class="big">DETECTION ≠ PREVENTION.</b> On HIGH DAM the <span class="b">IDS</span> (${lat(h4, "IDS", "ids_lat_mean")})`
+    + ` and the <span class="b">Physics Detector</span> (${lat(h4, "Physics Detector", "pd_lat_mean")}) <i>saw</i> A4 —`
+    + ` yet the true level still climbed to <b>${hPeak}</b>: seeing is not stopping. Only the <span class="g">independent SIS</span>,`
+    + ` on its isolated :5021 conduit, <span class="g">prevented</span> the overflow (${sis}no spill; 90-trial spill`
+    + ` ${aH ? Math.round(aH.spill_rate * aH.n) + "/" + aH.n : "0/10"}).`
+    + ` On <span class="r">GRAND DAM</span> nothing saw it and nothing stopped it → <span class="r">spill, peak ${gPeak}</span>`
+    + ` (90-trial ${aG ? Math.round(aG.spill_rate * aG.n) + "/" + aG.n : "—"}) → REGION WEST blackout on the Grid Impact view.`
+    + ` <span class="dim">(A1–A3 are capped near 90 % on both dams by the PLC's own reg-6 trip — GRAND spills 0/10 there too —`
+    + ` so on those the detectors add visibility and the SIS is a redundant backstop; A4 disables that PLC trip, which is exactly where`
+    + ` only the independent layer makes the difference.)</span>`;
+}
+
+function updateRedBlue(st, now) {
+  if (!document.getElementById("rbLesson")) return;
+  const recs = rbRecords(st), a = st.attack;
+  setHTML("rbLesson", rbLesson(st, recs));
+  setHTML("rbMatrixHigh", rbMatrix(st, recs, "high"));
+  setHTML("rbMatrixGrand", rbMatrix(st, recs, "grand"));
+
+  // RED: attacker node + the four attacks
+  const srcs = [...new Set(recs.map(r => r.src).filter(Boolean))];
+  const seen = [...new Set(recs.flatMap(r => r.observed_src || []))];
+  setHTML("rbAttacker", `<div class="rb-card${a ? " firing" : ""}"><div class="t">ATTACKER · control-network host`
+    + `${a ? '<span class="rb-tag live">FIRING</span>' : ""}</div>`
+    + `<div class="k">source address(es) actually used</div><div class="m">${srcs.join(", ") || "—"}`
+    + `${seen.length ? ` <span class="dim">(seen by IDS: ${seen.join(", ")})</span>` : ""}</div>`
+    + `<div class="k">now</div><div class="v">${a ? `<b style="color:var(--crit)">${atkInfo(a.name).short} → ${DAMNAME[a.target] || a.target}</b> from ${a.src || "?"} · ${Math.max(0, now - a.started).toFixed(0)} s`
+      : "idle — no attack firing"}</div></div>`);
+  setHTML("rbAttacks", RB_ATTACKS.map(x => {
+    const firing = a && a.name.startsWith(x.prefix);
+    const lastH = rbLatest(recs, x, "high"), lastG = rbLatest(recs, x, "grand");
+    const runs = [lastH ? `HIGH ${lastH.started_hms} from ${lastH.src || "?"}` : null,
+                  lastG ? `GRAND ${lastG.started_hms} from ${lastG.src || "?"}` : null].filter(Boolean).join(" · ");
+    return `<div class="rb-card${firing ? " firing" : ""}"><div class="t">${x.name}`
+      + `${firing ? `<span class="rb-tag live">FIRING → ${DAMNAME[a.target]}</span>` : ""}</div>`
+      + `<div>${x.tech.map(t => `<span class="rb-chip">${t}</span>`).join("")}</div>`
+      + `<div class="k">target</div><div class="v">${x.target}</div>`
+      + `<div class="k">last run · source</div><div class="m">${runs || "not run yet this session"}</div></div>`;
+  }).join(""));
+
+  // BLUE: the three layers as a stack, each with what it really did this session
+  const hi = RB_ATTACKS.map(x => [x, rbLatest(recs, x, "high")]);
+  const evRow = (layer) => hi.map(([x, r]) => {
+    const k = x.name.slice(0, 2);
+    if (!r) return `${k} –`;
+    const t = r.first_alert && r.first_alert[layer];
+    if (t !== undefined) return `<span class="${layer === "SIS" ? "held" : "ok"}">${k} ✓ +${t}s</span>`;
+    return r.stopped ? `<span class="${layer === "SIS" ? "" : "no"}">${k} ${layer === "SIS" ? "·" : "✗"}</span>` : `${k} …`;
+  }).join(" &nbsp;");
+  const total = (layer) => recs.reduce((n, r) => n + ((r.alerts || {})[layer] || 0), 0);
+  const d = st.high || {};
+  setHTML("rbLayers",
+    `<div class="rb-card rb-layer"><div class="t">① MODBUS WRITE IDS <span class="rb-tag det">DETECT · FR6</span></div>`
+    + `<div class="v">passive sniffer on the :5020 control conduit; alerts on writes from non-allow-listed sources</div>`
+    + `<div class="k">this session (latest run per attack)</div><div class="ev">${evRow("IDS")}</div>`
+    + `<div class="ev dim">${total("IDS")} alert events attributed to attacks</div>`
+    + `<div class="sees">SEES the unauthorized writes — does not block them (no inline enforcement).</div></div>`
+    + `<div class="rb-arrow">▼ seen, not stopped</div>`
+    + `<div class="rb-card rb-layer"><div class="t">② PHYSICS DETECTOR <span class="rb-tag det">DETECT · FR3</span></div>`
+    + `<div class="v">compares the HMI level (reg 5) with what plant physics predicts</div>`
+    + `<div class="k">this session (latest run per attack)</div><div class="ev">${evRow("Physics Detector")}</div>`
+    + `<div class="ev dim">${total("Physics Detector")} alert events attributed to attacks</div>`
+    + `<div class="sees">SEES the falsified view — does not correct the HMI or stop the rise.</div></div>`
+    + `<div class="rb-arrow">▼ seen, not stopped</div>`
+    + `<div class="rb-card rb-layer sis"><div class="t">③ INDEPENDENT SIS <span class="rb-tag prev">PREVENT · isolated</span></div>`
+    + `<div class="v">own true-level feed on the isolated :5021 safety conduit (FR5/FR7); opens emergency relief at ≥ 90 %</div>`
+    + `<div class="k">state now</div><div class="v"><b style="color:${d.sis_trip ? "var(--info)" : "var(--normal)"}">`
+    + `${d.sis_trip === undefined || d.sis_trip === null ? "no data" : d.sis_trip ? "TRIPPED — relief open" : "ARMED"}</b></div>`
+    + `<div class="k">this session (latest run per attack)</div><div class="ev">${evRow("SIS")}</div>`
+    + `<div class="ev dim">${total("SIS")} trip events attributed to attacks</div>`
+    + `<div class="sees" style="color:var(--normal)">STOPS it — acts on the true level regardless of the PLC or the attacker; A4's reg-6 inhibit can't reach it.</div></div>`
+    + `<div class="rb-arrow" style="color:var(--normal)">■ overflow stopped here (HIGH)</div>`);
+}
+
 /* ---------- tabs ---------- */
 function setupTabs() {
   const show = v => {
     for (const b of document.querySelectorAll(".tab"))
       b.classList.toggle("tab-active", b.dataset.view === v);
-    for (const name of ["ops", "arch", "grid"])
+    for (const name of ["ops", "arch", "grid", "redblue"])
       document.getElementById("view-" + name).classList.toggle("hidden", v !== name);
   };
   for (const b of document.querySelectorAll(".tab"))
@@ -1202,9 +1377,9 @@ function setupTabs() {
       show(b.dataset.view);
     });
   const h = location.hash.slice(1);
-  show(["arch", "grid"].includes(h) ? h : "ops");       // deep-links: /#arch, /#grid
+  show(["arch", "grid", "redblue"].includes(h) ? h : "ops");   // deep-links: /#arch /#grid /#redblue
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  buildDams(); buildArch(); buildGrid(); setupTabs(); connect();
+  buildDams(); buildArch(); buildGrid(); setupTabs(); loadMvp8(); connect();
 });

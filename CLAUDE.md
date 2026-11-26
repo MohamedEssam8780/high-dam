@@ -65,7 +65,7 @@ Thresholds: operating band 30–80%, DANGER 90%, SPILL/overflow 99%.
   polls both dams' Modbus registers + HIGH's SIS channel, tails the real
   IDS/Physics/SIS + attack logs), `attack_scenario.py` (real attacks on a timed
   loop + event log + allow-listed EWS restores), `templates/` + `static/` (ISA-101 HMI frontend: OPERATIONS
-  tab + D3 ARCHITECTURE tab `/#arch` + D5 GRID IMPACT tab `/#grid`). Runtime
+  tab + D3 ARCHITECTURE tab `/#arch` + D5 GRID IMPACT tab `/#grid` + D6 RED vs BLUE tab `/#redblue`). Runtime
   logs under `dashboard/_run/` are scratch (gitignored).
 - `data/` — **committed** dataset of real runs (CSV/JSON). This is the one
   deliberate exception to "run artifacts aren't committed"; `.png` plots,
@@ -272,7 +272,32 @@ python3 attacker/attack4_inhibit_safety.py <dam-ip> --drift 1.0 --spoof  # steal
   GRAND → unit tripped at 93.8 % → WEST AT RISK 37/37 → real spill 07:17:38 →
   "BLACKOUT SPREADING 1/37" → "BLACKOUT 37/37 — REGIONAL DISASTER"; A4 on HIGH
   → peak 91.0 %, SIS armed/tripping, EAST stays POWERED 37/37.
-  Next: **D6** Red/Blue attack-source view.
+- **D6** — **RED vs BLUE view** (own tab, deep-link `http://127.0.0.1:8080/#redblue`).
+  RED column: attacker node (source addresses actually used, + IDS-observed),
+  A1–A4 cards (ATT&CK ids, target registers — a static description of what each
+  attacker script writes — last run time/target/source), live FIRING highlight.
+  BLUE column: the three layers as a stack — ① Modbus write IDS (DETECT · FR6),
+  ② Physics Detector (DETECT falsified view · FR3), ③ independent SIS (PREVENT ·
+  isolated :5021, FR5/FR7) — each with what it really did this session (✓ +Xs per
+  attack, alert/trip events attributed to attacks, SIS state now) and "seen, not
+  stopped" vs "STOPS it". CENTRE: scorecard matrices (rows A1–A4 × IDS / Physics
+  Det. / Ind. SIS / plant outcome) for HIGH — live cell = the latest real run of
+  that attack (DETECTED +Xs / MISSED / watching…; SIS TRIPPED +Xs / no trip
+  needed / FAILED·SPILL; HELD/SPILL with the real peak) — each backed by a grey
+  90-trial line from the committed aggregate served at **`/api/mvp8`**
+  (`data/mvp8_results.json`: rate, mean ± sd latency; the SIS column is backed by
+  the measured spill rate since the aggregate does not log SIS trips); and the
+  same matrix for GRAND with every layer cell "no defense deployed". A banner
+  states DETECTION ≠ PREVENTION with the live numbers (falls back to 90-trial
+  figures until the live A4 has run) and the honest caveat that A1–A3 are capped
+  by the PLC trip on both dams (GRAND 0/10 spill), so A4 is where only the
+  independent layer matters. Backend: attack records now carry the target dam's
+  real `peak`/`spilled` during the window (+3 s grace); history 20 records.
+  Verified live (fresh run): HIGH A1 IDS +0.4 / PD +3.4 / SIS +2.9 → held 90.3 %;
+  A2 +0.2 / +0.8 / +4.9 → 89.3 %; A3 +0.3 / +13.7 / no trip needed → 77.5 %;
+  A4 +0.2 / +4.6 / SIS +4.1 → held 90.8 %; GRAND all layers empty, A4 SPILL peak
+  99.2 % (90-trial 10/10). No detector or trial was re-run or modified.
+  Next: **D7** deception layer (honeypot + honeytokens).
 
 **Project complete (MVP 1–10).** Repo is ready to publish; see REPORT.md + README.md.
 Optional future work (REPORT.md §7): deception/honeytoken layer for recon
