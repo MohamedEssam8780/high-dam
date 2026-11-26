@@ -156,7 +156,7 @@ def main():
          "127.0.0.1", "--port", str(HIGH_PORT), "--log", pd_log], "pd_stdout.log")
     if not args.no_ids:
         spec("Modbus IDS", [PY, "defense/modbus_ids.py", "--iface", "lo", "--port",
-             str(HIGH_PORT), "--log", ids_log], "ids_stdout.log", sudo=True)
+             str(HIGH_PORT), "--log", ids_log, "--allow", "127.0.0.2"], "ids_stdout.log", sudo=True)
     if not args.no_attacks:
         spec("attack scenario", [PY, "dashboard/attack_scenario.py", "--high-port",
              str(HIGH_PORT), "--grand-port", str(GRAND_PORT), "--logdir", LOGDIR],

@@ -30,6 +30,17 @@
     <span class="blink">⚠</span>
   </div>
 
+  <!-- D4: attack status strip (real runner state + real detector alerts only) -->
+  <section id="atkStrip" class="atk-idle">
+    <div class="atk-state"><span class="atk-dot"></span><span id="atkState">NO ACTIVE ATTACK</span></div>
+    <div class="atk-main">
+      <div class="atk-name"><span id="atkName">waiting for the scenario runner…</span><span id="atkTechs"></span></div>
+      <div class="atk-meta mono" id="atkMeta"></div>
+    </div>
+    <div class="atk-det" id="atkDet"></div>
+    <div class="atk-hist" id="atkHist"></div>
+  </section>
+
   <!-- view tabs -->
   <nav id="tabs">
     <button class="tab tab-active" data-view="ops">OPERATIONS</button>
@@ -39,6 +50,48 @@
   <!-- ===================== OPERATIONS VIEW ===================== -->
   <div id="view-ops" class="view">
 
+  <!-- D4: deception / misdirection monitor (Manipulation of View, T0832) -->
+  <section id="decep" class="decep quiet">
+    <div class="decep-head">
+      <span class="decep-title">DECEPTION MONITOR — Manipulation of View <span class="mono">T0832</span></span>
+      <span id="decepState" class="chip chip-idle">—</span>
+    </div>
+    <div id="decepQuiet" class="decep-quiet dim">waiting for data…</div>
+    <div id="decepBody" class="decep-body hidden">
+      <div class="decep-side decep-op">
+        <div class="decep-eye">◉ OPERATOR IS LOOKING HERE <em>— looks benign</em></div>
+        <div class="decep-k">HMI DISPLAY · reg 5 · what the operator is fed</div>
+        <div class="decep-row">
+          <svg id="dTankOp" class="decep-tank" viewBox="0 0 60 120"></svg>
+          <div class="decep-vals">
+            <div id="dOpVal" class="decep-big mono">--</div>
+            <div id="dOpStat" class="decep-stat">--</div>
+            <svg id="dOpSpark" class="decep-spark" viewBox="0 0 200 40" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+      </div>
+      <div class="decep-mid">
+        <div class="decep-k">THE LIE · true − displayed</div>
+        <div id="dGap" class="decep-gap mono">--</div>
+        <div id="dMech" class="decep-note"></div>
+        <div id="dPd" class="decep-ev"></div>
+        <div id="dIds" class="decep-note dim"></div>
+      </div>
+      <div class="decep-side decep-real">
+        <div class="decep-eye crit">⚠ THE REAL INCIDENT IS HERE</div>
+        <div class="decep-k">TRUE LEVEL · reg 0 · physical sensor</div>
+        <div class="decep-row">
+          <svg id="dTankReal" class="decep-tank" viewBox="0 0 60 120"></svg>
+          <div class="decep-vals">
+            <div id="dRealVal" class="decep-big mono">--</div>
+            <div id="dRealStat" class="decep-stat">--</div>
+            <svg id="dRealSpark" class="decep-spark" viewBox="0 0 200 40" preserveAspectRatio="none"></svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- two dams, side by side -->
   <main id="dams">
     <!-- template is cloned twice by JS, one per dam -->
@@ -47,6 +100,7 @@
         <div class="dam-head">
           <span class="dam-name"></span>
           <span class="dam-role"></span>
+          <span class="dam-atk chip chip-crit hidden"></span>
           <span class="dam-online chip chip-idle">●</span>
         </div>
 
@@ -81,6 +135,7 @@
               <span class="act-pump">PUMP --</span>
               <span class="act-gate">GATE --</span>
               <span class="act-safety">SAFETY --</span>
+              <span class="act-sp">SP --</span>
             </div>
           </div>
 
@@ -140,9 +195,10 @@
         </span>
       </div>
       <svg id="archSvg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid meet"></svg>
-      <div class="arch-note dim">HIGH DAM (defended) reference architecture · live reservoir
-        level &amp; spillway-gate position from the real stream · generic, fictional, isolated
-        educational testbed — not real infrastructure.</div>
+      <div class="arch-note dim">Shows HIGH DAM (defended) and automatically follows the dam an
+        attack is targeting (GRAND DAM = same plant, defenses not deployed). Live values and the
+        pulsing attack targets come from the real stream (runner state + detector alerts) · generic,
+        fictional, isolated educational testbed — not real infrastructure.</div>
     </div>
   </section>
 

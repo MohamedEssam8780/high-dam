@@ -64,7 +64,7 @@ Thresholds: operating band 30–80%, DANGER 90%, SPILL/overflow 99%.
   launcher for the whole testbed + the app), `app.py` (Flask + SSE backend;
   polls both dams' Modbus registers + HIGH's SIS channel, tails the real
   IDS/Physics/SIS + attack logs), `attack_scenario.py` (real attacks on a timed
-  loop + event log), `templates/` + `static/` (ISA-101 HMI frontend: OPERATIONS
+  loop + event log + allow-listed EWS restores), `templates/` + `static/` (ISA-101 HMI frontend: OPERATIONS
   tab + D3 ARCHITECTURE tab, `/#arch`). Runtime
   logs under `dashboard/_run/` are scratch (gitignored).
 - `data/` — **committed** dataset of real runs (CSV/JSON). This is the one
@@ -209,8 +209,49 @@ python3 attacker/attack4_inhibit_safety.py <dam-ip> --drift 1.0 --spoof  # steal
   relief OPEN at 90 %). Also fixed the launcher's venv re-exec guard
   (`run_dashboard.py` now compares `sys.prefix`; `venv/bin/python` is a symlink to
   the system python, so the old interpreter-path check never re-exec'd and the
-  dams crashed on `import matplotlib`). Next: **D4** live attack-state
-  highlighting + misdirection on this view.
+  dams crashed on `import matplotlib`).
+- **D4** — **Attack-state layer + deception view** (additive, on the existing
+  dashboard/SSE stream). Everything derives from real signals only:
+  (1) **ATTACK STATUS strip** under the top bar — active attack (name + ATT&CK
+  ids), target dam, **source IP** (the route source the runner actually used,
+  plus any `src=` the IDS really observed), start / stop / running time, and the
+  real detector alerts that fell inside its window (+3 s grace) with first-alert
+  latency; "NO ACTIVE ATTACK" + last attack when idle; a timeline of the last
+  real launches (✓ detected / ✗ missed / ∅ no detectors on GRAND).
+  (2) **Live target highlighting** on BOTH views: the attacked dam's panel pulses
+  red with an "UNDER ATTACK · … · detected (IDS + Physics Detector) / undetected
+  (no IDS)" chip and the exact touched elements (HMI reading, pump/gate, setpoints,
+  safety) pulse; the Architecture diagram **auto-follows the target dam** (GRAND
+  shows the SIS/relief/IDS/PD dimmed as "NOT DEPLOYED") and pulses the targeted
+  components, the conduit and the attacker host ("ACTIVE: A2 from 127.0.0.1").
+  Which components each attack touches is a static map of the registers each
+  attacker script writes (`ATK` in `dashboard.js`) — never a timeline.
+  (3) **DECEPTION MONITOR** (Ops view, T0832): side-by-side "◉ OPERATOR IS
+  LOOKING HERE — looks benign" (reg 5 HMI value, in-band status, flat trend) vs
+  "⚠ THE REAL INCIDENT IS HERE" (reg 0 true level, rise rate, ETA to DANGER),
+  the lie (true − displayed), the freeze mechanic, and the Physics Detector's real
+  divergence alert (+ first-alert latency); IDS caveat (sees writes, not the lie).
+  Episodes are tracked in `app.py` from the registers (open at |gap| ≥ 3 %, close
+  < 1.5 % for 1 s); idle shows "operator view = sensor" + the last real episode.
+  The Architecture view marks "◀ OPERATOR IS LOOKING HERE" on the HMI and "REAL
+  INCIDENT ▶" on the reservoir during an episode.
+  **Scenario-runner change (honest, additive):** previously A1's setpoint tamper
+  and A4's reg-6 inhibit persisted forever, so after cycle 1 HIGH sat near 90 %
+  with its trip inhibited even when idle and A2 lasted ~1 s. Now, after each step,
+  an allow-listed **engineering workstation** (source `127.0.0.2`; IDS started
+  with `--allow 127.0.0.2`) restores setpoints 30/80 + clears reg 6 and waits for
+  < 60 % — logged as `RESTORE`, never as an attack, and produces 0 IDS alerts.
+  `attack.log` lines now carry `src=` and epoch `t=` (format in
+  `attack_scenario.py` docstring). Verified live (full testbed incl. IDS): A1
+  IDS +0.3 s / PD +3.5 s; A2 5.0 s window, IDS +0.2 s, PD +1.2 s; A3 16.2 s
+  window, IDS +1.0 s, PD +3.4 s, real episode HMI 40.8 % vs true 80.9 % (lie
+  +39.6 %, 13.6 s); a later A2 frame: HMI frozen 39.7 % "looks NORMAL" while true
+  72.1 % rising 11.7 %/s (lie +32.4 %), PD alert +1.3 s; A4-GRAND no alerts ("unseen").
+  Because the PLC re-mirrors reg 5 every scan, the instantaneous gap can flicker
+  to 0 between attacker writes — the panel then shows the episode's peak lie and
+  says so rather than hiding it. Screenshots taken with a
+  Marionette-driven headless Firefox (verification helper not committed).
+  Next: **D5** geographic electricity map.
 
 **Project complete (MVP 1–10).** Repo is ready to publish; see REPORT.md + README.md.
 Optional future work (REPORT.md §7): deception/honeytoken layer for recon

@@ -204,7 +204,7 @@ function updateDam(key, s) {
   tv.textContent = s.true.toFixed(1) + "%";
   rv.textContent = s.reported.toFixed(1) + "%";
   tv.className = "view-v mono true-v " + (s.true >= TH.danger ? "crit" : (s.true >= TH.band_high ? "warn" : ""));
-  const lie = Math.abs(s.true - s.reported) >= 5;
+  const lie = s.lie ? s.lie.active : Math.abs(s.true - s.reported) >= 5;
   rv.className = "view-v mono rep-v " + (lie ? "warn" : "");
   el.querySelector(".view-flag").classList.toggle("hidden", !lie);
 
@@ -214,6 +214,8 @@ function updateDam(key, s) {
   ap.textContent = "PUMP " + (s.pump ? "ON" : "off");
   ap.className = "act-pump " + (s.pump ? "on" : "");
   ag.textContent = "GATE " + (s.gate ?? 0) + "%";
+  const asp = el.querySelector(".act-sp");
+  if (s.sp_low !== undefined) asp.textContent = `SP ${s.sp_low.toFixed(0)}/${s.sp_high.toFixed(0)}%`;
   if (key === "high") {
     if (s.inhibit) { asf.textContent = "SAFETY INHIBITED"; asf.className = "act-safety inhib"; }
     else if (s.sis_trip) { asf.textContent = "SIS TRIPPED"; asf.className = "act-safety trip"; }
@@ -316,7 +318,7 @@ function connect() {
     updateDam("grand", st.grand);
     updateCoverage(st.coverage || []);
     updateFeed(st.alerts || []);
-    updateArch(st.high);
+    updateAttackLayer(st);
   };
 }
 
@@ -366,6 +368,7 @@ function abox(svg, x, y, w, h, title, opt) {
   if (title) txt(g, x + 8, y + 15, title, { fill: opt.titleFill || AC.ink, "font-size": 10,
     "font-weight": 700, "letter-spacing": ".05em" });
   if (opt.tags) attackTags(g, x + w - 5, y + 4, opt.tags);
+  if (opt.id) ARCH.comp[opt.id] = g;          // D4: handle for live highlighting
   return g;
 }
 
@@ -374,6 +377,8 @@ function buildArch() {
   if (!svg) return;
   svg.innerHTML = "";
   const R = ARCH.refs = {};
+  ARCH.comp = {};
+  ARCH.absent = [];                           // things NOT deployed on GRAND DAM
   const lv = (p, x, y, key, o) => (R[key] = txt(p, x, y, "—",
     Object.assign({ fill: AC.ink, "font-size": 10.5, class: "mono" }, o || {})));
   const line = (pts, o) => mk("polyline", Object.assign({ points: pts, fill: "none",
@@ -405,7 +410,7 @@ function buildArch() {
     "letter-spacing": ".1em" });
 
   /* --- live source / status (L3, right) --- */
-  txt(svg, 944, 30, "SOURCE: HIGH DAM (defended)", { "text-anchor": "end", "font-size": 9,
+  R.srcLbl = txt(svg, 944, 30, "SOURCE: HIGH DAM (defended)", { "text-anchor": "end", "font-size": 9,
     "letter-spacing": ".06em" });
   R.status = txt(svg, 944, 46, "● waiting for stream", { "text-anchor": "end",
     "font-size": 9.5, fill: AC.mute });
@@ -413,10 +418,12 @@ function buildArch() {
     "font-size": 8.5, fill: AC.mute, class: "mono" });
 
   /* --- L3: monitoring (taps the control conduit) --- */
-  let g = abox(svg, 120, 16, 180, 54, "MODBUS WRITE IDS");
+  let g = abox(svg, 120, 16, 180, 54, "MODBUS WRITE IDS", { id: "ids" });
+  ARCH.absent.push(g);
   txt(g, 128, 47, "passive sniff of :5020 writes");
   txt(g, 128, 61, "detect & alert (FR6) · not a barrier", { fill: AC.mute, "font-size": 8.5 });
-  g = abox(svg, 320, 16, 180, 54, "PHYSICS DETECTOR");
+  g = abox(svg, 320, 16, 180, 54, "PHYSICS DETECTOR", { id: "pd" });
+  ARCH.absent.push(g);
   txt(g, 328, 47, "plant model vs reported level");
   txt(g, 328, 61, "flags a falsified view (FR3)", { fill: AC.mute, "font-size": 8.5 });
   g = abox(svg, 520, 16, 170, 54, "SOC DASHBOARD");
@@ -426,24 +433,31 @@ function buildArch() {
   for (const x of [210, 410, 605]) line(`${x},70 ${x},80`, tap);
   line("210,80 605,80", tap);
   line("415,80 415,200", tap);
-  txt(svg, 421, 140, "passive tap / reads", { fill: AC.mute, "font-size": 8.5 });
+  txt(svg, 421, 186, "passive tap / reads", { fill: AC.mute, "font-size": 8.5 });
 
   /* --- L2: supervisory --- */
-  g = abox(svg, 120, 104, 210, 74, "HMI / SCADA", { target: true, tags: ["T0832"] });
+  g = abox(svg, 120, 104, 210, 74, "HMI / SCADA", { target: true, tags: ["T0832"], id: "hmi" });
   txt(g, 128, 132, "operator view = reg 5 (reported level)");
   txt(g, 128, 156, "displays:", { fill: AC.mute });
   R.hmiRep = lv(g, 174, 157, "hmiRep", { "font-size": 15, "font-weight": 700 });
   txt(g, 128, 172, "not the sensor — reg 5 is writable", { fill: AC.mute, "font-size": 8.5 });
   line("310,178 310,200", { stroke: AC.ctrl, "stroke-width": 2 });
 
-  g = abox(svg, 500, 106, 190, 70, "CONTROL-NET HOST", { dash: "4 3" });
+  g = abox(svg, 500, 106, 190, 70, "CONTROL-NET HOST", { dash: "4 3", id: "attacker" });
   txt(g, 508, 132, "any host can read/write :5020");
   txt(g, 508, 147, "no authentication (FR1/FR2 gap)", { fill: AC.mute, "font-size": 8.5 });
-  txt(g, 508, 165, "= attacker's reach", { fill: AC.tgt, "font-size": 9 });
-  line("595,176 595,200", { stroke: AC.tgt, "stroke-width": 1.4, "stroke-dasharray": "4 3" });
+  R.atkSrc = txt(g, 508, 165, "= attacker's reach", { fill: AC.tgt, "font-size": 9 });
+  ARCH.comp.atkLine = line("595,176 595,200", { stroke: AC.tgt, "stroke-width": 1.4,
+    "stroke-dasharray": "4 3" });
+  // D4 misdirection markers (shown only during a real view-manipulation episode)
+  R.markOp = mk("g", { class: "arch-mark", visibility: "hidden" }, svg);
+  txt(R.markOp, 336, 122, "◀ OPERATOR IS", { fill: AC.ok, "font-size": 8.5, "font-weight": 700 });
+  txt(R.markOp, 336, 134, "LOOKING HERE", { fill: AC.ok, "font-size": 8.5, "font-weight": 700 });
+  R.markOpVal = txt(R.markOp, 336, 147, "(benign)", { fill: AC.ok, "font-size": 8.5 });
 
   /* --- control conduit (Modbus/TCP :5020) --- */
-  mk("line", { x1: 112, y1: 200, x2: 700, y2: 200, stroke: AC.ctrl, "stroke-width": 3.5 }, svg);
+  ARCH.comp.conduit = mk("line", { x1: 112, y1: 200, x2: 700, y2: 200, stroke: AC.ctrl,
+    "stroke-width": 3.5 }, svg);
   txt(svg, 160, 211, "CONTROL CONDUIT — Modbus/TCP :5020 · unauthenticated · cleartext · flat",
     { fill: AC.dim, "font-size": 8.5, "letter-spacing": ".04em" });
   // isolation point: no route from the control conduit to the safety zone
@@ -451,20 +465,22 @@ function buildArch() {
   txt(svg, 700, 194, "no route", { fill: AC.tgt, "font-size": 8, "text-anchor": "end" });
 
   /* --- L1: PLC (BPCS) --- */
-  abox(svg, 120, 220, 570, 82, "PLC — BPCS level control (hysteresis)");
+  abox(svg, 120, 220, 570, 82, "PLC — BPCS level control (hysteresis)", { id: "plc" });
   line("140,200 140,220", { stroke: AC.ctrl, "stroke-width": 2 });
-  g = abox(svg, 132, 240, 190, 56, "SETPOINTS", { target: true, tags: ["T0831", "T0836"] });
+  g = abox(svg, 132, 240, 190, 56, "SETPOINTS", { target: true, tags: ["T0831", "T0836"], id: "setpoints" });
   txt(g, 140, 271, "reg 3 low · reg 4 high (band)");
   R.sp = lv(g, 140, 289, "sp");
-  g = abox(svg, 332, 240, 170, 56, "OUTPUTS", { target: true, tags: ["T0831", "T0836"] });
+  g = abox(svg, 332, 240, 170, 56, "OUTPUTS", { target: true, tags: ["T0831", "T0836"], id: "outputs" });
   txt(g, 340, 271, "reg 1 pump · reg 2 gate cmd");
   R.out = lv(g, 340, 289, "out");
-  g = abox(svg, 512, 240, 170, 56, "SAFETY TRIP reg 6", { target: true, tags: ["T0878"] });
+  g = abox(svg, 512, 240, 170, 56, "SAFETY TRIP reg 6", { target: true, tags: ["T0878"], id: "trip" });
   txt(g, 520, 271, "BPCS interlock · defeatable");
   R.trip = lv(g, 520, 289, "trip", { "font-weight": 700 });
 
   /* --- independent SIS (L1–L2, safety zone) --- */
-  g = abox(svg, 730, 104, 208, 198, "INDEPENDENT SIS", { stroke: AC.safe, titleFill: AC.safe });
+  const SG = mk("g", {}, svg);               // safety zone contents (absent on GRAND)
+  ARCH.absent.push(SG);
+  g = abox(SG, 730, 104, 208, 198, "INDEPENDENT SIS", { stroke: AC.safe, titleFill: AC.safe });
   txt(g, 738, 134, "defense/sis.py · spans L1–L2");
   txt(g, 738, 152, "own true-level feed (S0)");
   txt(g, 738, 168, "trips relief at ≥ 90 % (S1)");
@@ -476,11 +492,11 @@ function buildArch() {
   txt(g, 738, 264, "(IEC 61511 / ISA 84)", { fill: AC.mute, "font-size": 8.5 });
 
   /* --- safety conduit (:5021) --- */
-  mk("polyline", { points: "834,302 834,450", fill: "none", stroke: AC.safe, "stroke-width": 3 }, svg);
-  mk("polyline", { points: "770,380 834,380", fill: "none", stroke: AC.safe, "stroke-width": 3 }, svg);
-  txt(svg, 842, 410, "SAFETY CONDUIT", { fill: AC.safe, "font-size": 8.5, "letter-spacing": ".06em" });
-  txt(svg, 842, 422, ":5021 · isolated", { fill: AC.safe, "font-size": 8.5 });
-  txt(svg, 842, 434, "loopback", { fill: AC.safe, "font-size": 8.5 });
+  mk("polyline", { points: "834,302 834,450", fill: "none", stroke: AC.safe, "stroke-width": 3 }, SG);
+  mk("polyline", { points: "770,380 834,380", fill: "none", stroke: AC.safe, "stroke-width": 3 }, SG);
+  txt(SG, 842, 410, "SAFETY CONDUIT", { fill: AC.safe, "font-size": 8.5, "letter-spacing": ".06em" });
+  txt(SG, 842, 422, ":5021 · isolated", { fill: AC.safe, "font-size": 8.5 });
+  txt(SG, 842, 434, "loopback", { fill: AC.safe, "font-size": 8.5 });
 
   /* --- L0: field / process (control zone) --- */
   // river intake
@@ -539,7 +555,8 @@ function buildArch() {
   R.slab = mk("rect", { x: GATE.x, y: GATE.top, width: 10, height: GATE.h, fill: "#9aa3ab",
     stroke: "#c9d0d6" }, svg);
   line(`${GATE.x + 5},436 ${GATE.x + 5},${GATE.top - 8}`, { stroke: AC.dim });
-  g = abox(svg, 452, 362, 196, 74, "SPILLWAY GATE", { target: true, tags: ["T0831", "T0836"] });
+  g = abox(svg, 452, 362, 196, 74, "SPILLWAY GATE", { target: true, tags: ["T0831", "T0836"],
+    id: "gate" });
   txt(g, 460, 392, "cmd reg 2 · position reg 8 · limits reg 9", { "font-size": 8.5 });
   R.gate = lv(g, 460, 408, "gate");
   R.ls = lv(g, 460, 426, "ls", { "font-size": 9 });
@@ -565,13 +582,28 @@ function buildArch() {
   txt(svg, 496, 624, "trips to 0 MW at ≥ DANGER or spill", { fill: AC.mute, "font-size": 8 });
 
   /* --- L0: safety zone field devices --- */
-  mk("circle", { cx: 760, cy: 380, r: 10, fill: AC.box, stroke: AC.safe, "stroke-width": 1.5 }, svg);
-  txt(svg, 760, 383, "LT", { "text-anchor": "middle", fill: AC.safe, "font-size": 7.5 });
-  txt(svg, 744, 404, "SIS level sensor (S0)", { fill: AC.safe, "font-size": 8.5 });
-  g = abox(svg, 740, 450, 196, 74, "EMERGENCY RELIEF", { stroke: AC.safe, titleFill: AC.safe });
+  mk("circle", { cx: 760, cy: 380, r: 10, fill: AC.box, stroke: AC.safe, "stroke-width": 1.5 }, SG);
+  txt(SG, 760, 383, "LT", { "text-anchor": "middle", fill: AC.safe, "font-size": 7.5 });
+  txt(SG, 744, 404, "SIS level sensor (S0)", { fill: AC.safe, "font-size": 8.5 });
+  g = abox(SG, 740, 450, 196, 74, "EMERGENCY RELIEF", { stroke: AC.safe, titleFill: AC.safe });
   txt(g, 748, 478, "safety final element · SIS-driven");
   R.relief = lv(g, 748, 500, "relief", { "font-weight": 700 });
   txt(g, 748, 516, "discharges the reservoir on trip", { fill: AC.mute, "font-size": 8.5 });
+
+  // GRAND DAM overlay: same plant, defenses not deployed
+  R.absentLbl = mk("g", { visibility: "hidden" }, svg);
+  mk("rect", { x: 744, y: 168, width: 180, height: 76, rx: 3, fill: "#272c31",
+    stroke: AC.mute }, R.absentLbl);
+  for (const [i, t] of ["NOT DEPLOYED", "ON GRAND DAM", "no SIS · no relief", "no IDS · no Physics Detector"].entries())
+    txt(R.absentLbl, 834, 190 + i * 16, t, { "text-anchor": "middle", fill: AC.ink,
+      "font-size": i < 2 ? 12 : 9.5, "font-weight": i < 2 ? 700 : 400 });
+
+  // the real incident marker (beside the reservoir)
+  R.markReal = mk("g", { class: "arch-mark", visibility: "hidden" }, svg);
+  txt(R.markReal, 256, 530, "REAL INCIDENT ▶", { "text-anchor": "end", fill: AC.tgt,
+    "font-size": 10, "font-weight": 700 });
+  R.markRealVal = txt(R.markReal, 256, 544, "true level rising", { "text-anchor": "end",
+    fill: AC.tgt, "font-size": 8.5 });
 }
 
 function updateArch(s) {
@@ -621,6 +653,294 @@ function updateArch(s) {
   set(R.outflow, num(s && s.outflow, 1, " m³/s"));
   set(R.gen, on && has(s.turbine) ? `${s.turbine.toFixed(1)} m³/s · ${s.gen_mw.toFixed(1)} MW` : "—",
     on && has(s.gen_mw) && s.gen_mw === 0 ? AC.dim : AC.ink);
+}
+
+/* =====================================================================
+   D4 — ATTACK-STATE LAYER. Everything below is derived from the snapshot:
+   st.attack / st.history  <- the scenario runner's real FIRING/DONE lines
+                              (+ the real detector alerts that fell inside them)
+   st.<dam>.lie            <- real reg-0 vs reg-5 divergence episodes
+   st.pd_last              <- the Physics Detector's real last alert
+   ATK below is only a static description of WHICH registers each attack
+   script writes (so we know what to highlight) — never a timeline.
+   ===================================================================== */
+const ATK = {
+  "recon": { short: "RECON", label: "Recon — discovery + process-state reads (read-only)",
+    targets: ["conduit", "plc"] },
+  "attack1-unauthorized-write": { short: "A1", label: "Unauthorized Write — setpoints + actuators",
+    targets: ["setpoints", "outputs", "gate", "conduit"] },
+  "attack2-manipulation-of-view": { short: "A2", label: "Manipulation of View — falsified HMI level",
+    targets: ["hmi", "outputs", "gate", "conduit"] },
+  "attack3-stealth-drift": { short: "A3", label: "Stealth Drift — slow rise behind a frozen HMI",
+    targets: ["hmi", "outputs", "gate", "conduit"] },
+  "attack4-inhibit-safety": { short: "A4", label: "Inhibit Response Function — PLC safety trip disabled",
+    targets: ["trip", "outputs", "gate", "conduit"] },
+};
+const DAMNAME = { high: "HIGH DAM", grand: "GRAND DAM" };
+const DET_ON = { high: ["IDS", "Physics Detector", "SIS"], grand: [] };   // what is deployed
+function atkInfo(name) {
+  for (const k in ATK) if (name && name.startsWith(k)) return ATK[k];
+  return { short: name || "?", label: name || "?", targets: [] };
+}
+const hms = t => new Date(t * 1000).toLocaleTimeString("en-GB", { hour12: false });
+const RATE = { high: [], grand: [] };       // (t, true level) for the rise-rate estimate
+
+function updateAttackLayer(st) {
+  const now = st.t || Date.now() / 1000;
+  for (const k of ["high", "grand"]) {
+    const d = st[k];
+    if (d && d.true !== undefined && d.online !== false) {
+      RATE[k].push([now, d.true]);
+      while (RATE[k].length && now - RATE[k][0][0] > 3) RATE[k].shift();
+    }
+  }
+  updateStrip(st, now);
+  updateOpsTargets(st);
+  updateDeception(st, now);
+  // architecture view follows the attacked dam; HIGH otherwise
+  const a = st.attack;
+  const dam = a && a.target === "grand" ? "grand" : "high";
+  updateArch(st[dam]);
+  updateArchAttack(st, dam);
+}
+
+function riseRate(k) {
+  const b = RATE[k];
+  if (b.length < 3) return null;
+  const [t0, v0] = b[0], [t1, v1] = b[b.length - 1];
+  return t1 - t0 > 0.5 ? (v1 - v0) / (t1 - t0) : null;
+}
+
+/* ---------- 1. status strip ---------- */
+function detSummary(rec) {
+  const deployed = DET_ON[rec.target] || [];
+  if (!deployed.length) return `<span class="none">no detectors on ${DAMNAME[rec.target] || rec.target}</span> — unseen`;
+  const parts = Object.entries(rec.alerts || {}).map(([src, n]) =>
+    `<span class="ok">${src} ✓</span> ${n} · first @ +${rec.first_alert[src]}s`);
+  if (parts.length) return parts.join("<br>");
+  return rec.stopped ? `<span class="none">no detector alert</span> in window`
+                     : `awaiting detection…`;
+}
+
+function updateStrip(st, now) {
+  const strip = document.getElementById("atkStrip");
+  const a = st.attack;
+  const nameEl = document.getElementById("atkName"), techEl = document.getElementById("atkTechs");
+  const meta = document.getElementById("atkMeta"), det = document.getElementById("atkDet");
+  if (a) {
+    const info = atkInfo(a.name);
+    strip.className = "atk-live";
+    document.getElementById("atkState").textContent = "ATTACK ACTIVE";
+    nameEl.textContent = `${info.short} · ${info.label}`;
+    techEl.innerHTML = (a.techniques || []).map(t => `<span class="atk-tid">${t}</span>`).join("");
+    const seen = (a.observed_src || []).length
+      ? ` <b>(seen by IDS: ${a.observed_src.join(", ")})</b>` : "";
+    meta.innerHTML = `target <b>${DAMNAME[a.target] || a.target}</b> · source <b>${a.src || "?"}</b>${seen}`
+      + ` · started <b>${a.started_hms}</b> · running <b>${Math.max(0, now - a.started).toFixed(0)} s</b>`;
+    det.innerHTML = detSummary(a);
+  } else {
+    strip.className = "atk-idle";
+    document.getElementById("atkState").textContent = "NO ACTIVE ATTACK";
+    techEl.innerHTML = "";
+    const last = (st.history || [])[0];
+    if (last) {
+      const info = atkInfo(last.name);
+      nameEl.textContent = `last: ${info.short} · ${info.label}`;
+      meta.innerHTML = `target <b>${DAMNAME[last.target] || last.target}</b> · source <b>${last.src || "?"}</b>`
+        + ` · started <b>${last.started_hms}</b> · stopped <b>${last.stopped_hms}</b>`
+        + ` (${(last.stopped - last.started).toFixed(1)} s)`
+        + (st.restore ? ` · plant restored by EWS ${st.restore.by} at <b>${st.restore.hms}</b>` : "");
+      det.innerHTML = detSummary(last);
+    } else {
+      nameEl.textContent = "no attack seen yet this session";
+      meta.textContent = "";
+      det.textContent = "";
+    }
+  }
+  // timeline of real launches (newest first)
+  const hist = document.getElementById("atkHist");
+  hist.innerHTML = (st.history || []).slice(0, 7).map(r => {
+    const i = atkInfo(r.name);
+    const anyDet = Object.keys(r.alerts || {}).length > 0;
+    const mark = (DET_ON[r.target] || []).length
+      ? (anyDet ? `<span class="hd">✓</span>` : `<span class="hm">✗</span>`)
+      : `<span class="hm">∅</span>`;
+    return `<span class="hist-chip" title="${r.name} → ${r.target} ${r.started_hms}–${r.stopped_hms}">`
+      + `${i.short}${r.target === "grand" ? "·G" : ""} ${r.started_hms}–${(r.stopped_hms || "").slice(3)} ${mark}</span>`;
+  }).join("");
+}
+
+/* ---------- 2a. operations-view target highlighting ---------- */
+function updateOpsTargets(st) {
+  const a = st.attack;
+  for (const k of ["high", "grand"]) {
+    const p = panels[k]; if (!p) continue;
+    const el = p.el;
+    const hit = a && a.target === k;
+    const tg = hit ? atkInfo(a.name).targets : [];
+    el.classList.toggle("under-attack", !!hit);
+    const chip = el.querySelector(".dam-atk");
+    if (hit) {
+      const info = atkInfo(a.name);
+      const nAl = Object.values(a.alerts || {}).reduce((x, y) => x + y, 0);
+      const det = !(DET_ON[k] || []).length ? "undetected (no IDS)"
+        : (nAl ? `detected (${Object.keys(a.alerts).join(" + ")})` : "awaiting detection");
+      chip.textContent = `UNDER ATTACK · ${info.short} ${(a.techniques || []).join("/")} · ${det}`;
+    }
+    chip.classList.toggle("hidden", !hit);
+    const on = (sel, flag) => el.querySelectorAll(sel).forEach(n => n.classList.toggle("tgt-pulse", flag));
+    on(".rep-v", tg.includes("hmi"));
+    on(".act-pump", tg.includes("outputs"));
+    on(".act-gate", tg.includes("outputs") || tg.includes("gate"));
+    on(".act-sp", tg.includes("setpoints"));
+    on(".act-safety", tg.includes("trip"));
+    on(".mimic-panel", tg.includes("gate"));
+  }
+}
+
+/* ---------- 2b. architecture-view target highlighting ---------- */
+function updateArchAttack(st, dam) {
+  const R = ARCH.refs, C = ARCH.comp;
+  if (!R.lvl) return;
+  const a = st.attack;
+  const tg = a ? atkInfo(a.name).targets : [];
+  for (const id of ["hmi", "setpoints", "outputs", "trip", "gate", "plc", "attacker"])
+    if (C[id]) C[id].classList.toggle("arch-hot", tg.includes(id) || (id === "attacker" && !!a));
+  C.conduit.classList.toggle("arch-hot-line", tg.includes("conduit"));
+  C.atkLine.classList.toggle("arch-hot-line", !!a);
+  R.atkSrc.textContent = a ? `ACTIVE: ${atkInfo(a.name).short} from ${a.src || "?"}` : "= attacker's reach";
+  R.atkSrc.setAttribute("font-weight", a ? 700 : 400);
+  // which dam is drawn; on GRAND the defenses simply aren't there
+  const g = dam === "grand";
+  R.srcLbl.textContent = g ? "SOURCE: GRAND DAM (undefended twin)" : "SOURCE: HIGH DAM (defended)";
+  R.srcLbl.setAttribute("fill", g ? AC.tgt : AC.dim);
+  for (const n of ARCH.absent) n.classList.toggle("arch-absent", g);
+  R.absentLbl.setAttribute("visibility", g ? "visible" : "hidden");
+  // misdirection markers from the real reg-0 / reg-5 episode
+  const d = st[dam];
+  const lie = d && d.lie && d.lie.active;
+  R.markOp.setAttribute("visibility", lie ? "visible" : "hidden");
+  R.markReal.setAttribute("visibility", lie ? "visible" : "hidden");
+  if (lie) {
+    R.markOpVal.textContent = `sees ${d.reported.toFixed(1)} % (benign)`;
+    R.markRealVal.textContent = `true ${d.true.toFixed(1)} % — rising`;
+  }
+}
+
+/* ---------- 3. deception / misdirection monitor ---------- */
+function miniTank(svg, lvl, fill, showDanger) {
+  svg.innerHTML = "";
+  const y = v => 116 - (Math.max(0, Math.min(100, v)) / 100) * 112;
+  mk("rect", { x: 8, y: y(TH.band_high), width: 44, height: y(TH.band_low) - y(TH.band_high),
+    fill: "rgba(90,160,106,.12)" }, svg);
+  mk("rect", { x: 9, y: y(lvl), width: 42, height: 116 - y(lvl), fill }, svg);
+  mk("rect", { x: 8, y: 4, width: 44, height: 112, fill: "none", stroke: "#6b747c", "stroke-width": 1.5 }, svg);
+  if (showDanger) {
+    mk("line", { x1: 4, y1: y(TH.danger), x2: 56, y2: y(TH.danger), stroke: AC.warn,
+      "stroke-dasharray": "3 2", "stroke-width": 1.2 }, svg);
+    mk("line", { x1: 4, y1: y(TH.spill), x2: 56, y2: y(TH.spill), stroke: AC.tgt, "stroke-width": 1.2 }, svg);
+  }
+}
+function spark(svg, arr, color) {
+  svg.innerHTML = "";
+  const pts = arr.slice(-60);
+  if (pts.length < 2) return;
+  const yy = v => 40 - (Math.max(0, Math.min(100, v)) / 100) * 40;
+  mk("line", { x1: 0, y1: yy(TH.danger), x2: 200, y2: yy(TH.danger), stroke: AC.warn,
+    "stroke-dasharray": "3 3", "stroke-width": .8, opacity: .6 }, svg);
+  mk("polyline", { points: pts.map((v, i) => `${(i / 59) * 200},${yy(v)}`).join(" "), fill: "none",
+    stroke: color, "stroke-width": 1.8 }, svg);
+}
+
+function updateDeception(st, now) {
+  const box = document.getElementById("decep");
+  const body = document.getElementById("decepBody"), quiet = document.getElementById("decepQuiet");
+  const chip = document.getElementById("decepState");
+  const a = st.attack;
+  // which dam: a live lie wins; else the dam a T0832 attack is firing at
+  let k = ["high", "grand"].find(x => st[x] && st[x].lie && st[x].lie.active);
+  const t0832 = a && (a.techniques || []).includes("T0832");
+  if (!k && t0832) k = a.target;
+  if (!k) {
+    box.className = "decep quiet";
+    body.classList.add("hidden"); quiet.classList.remove("hidden");
+    chip.className = "chip chip-ok"; chip.textContent = "operator view = sensor";
+    const gaps = ["high", "grand"].filter(x => st[x] && st[x].lie)
+      .map(x => `${DAMNAME[x]} gap ${st[x].lie.gap.toFixed(1)} %`).join(" · ");
+    let last = "";
+    for (const x of ["high", "grand"]) {
+      const ep = st[x] && st[x].lie;
+      if (ep && ep.ended && (!last || ep.ended > last.ended)) last = Object.assign({ dam: x }, ep);
+    }
+    quiet.innerHTML = `No view manipulation: the HMI (reg 5) matches the physical sensor (reg 0) — ${gaps || "no data"}.`
+      + (last ? ` &nbsp;<b>Last episode</b> on ${DAMNAME[last.dam]} at ${hms(last.started)}: operator was shown`
+        + ` ${last.rep_start.toFixed(1)} % while the true level reached ${last.true_peak.toFixed(1)} %`
+        + ` (peak lie ${last.gap_peak >= 0 ? "+" : ""}${last.gap_peak.toFixed(1)} %, ${(last.ended - last.started).toFixed(1)} s).` : "");
+    return;
+  }
+  const d = st[k], ep = d.lie || {};
+  box.className = "decep live";
+  body.classList.remove("hidden"); quiet.classList.add("hidden");
+  chip.className = "chip chip-crit";
+  chip.textContent = ep.active ? `LIVE · ${DAMNAME[k]} operator is being deceived`
+                               : `${atkInfo(a.name).short} firing on ${DAMNAME[k]} — watching reg 5 vs reg 0`;
+
+  // operator side — what the HMI shows (looks benign)
+  document.getElementById("dOpVal").textContent = d.reported.toFixed(1) + " %";
+  const opSt = document.getElementById("dOpStat");
+  const opBenign = d.reported < TH.band_high;
+  opSt.textContent = opBenign ? "IN BAND · looks NORMAL" : "HIGH (per HMI)";
+  opSt.style.color = opBenign ? "var(--normal)" : "var(--warn)";
+  miniTank(document.getElementById("dTankOp"), d.reported, AC.water, false);
+  spark(document.getElementById("dOpSpark"), panels[k].hist.rep, AC.ok);
+
+  // reality side — the true level and where it is heading
+  document.getElementById("dRealVal").textContent = d.true.toFixed(1) + " %";
+  const r = riseRate(k);
+  let stat;
+  if (d.true >= TH.spill) stat = "SPILL — reservoir overtopped";
+  else if (d.true >= TH.danger) stat = `ABOVE DANGER (${TH.danger} %)` + (k === "high" && d.sis_trip ? " · SIS tripped" : "");
+  else if (r !== null && r > 0.05) stat = `rising ${r.toFixed(1)} %/s · DANGER in ~${((TH.danger - d.true) / r).toFixed(0)} s`;
+  else stat = r !== null ? `${r >= 0 ? "+" : ""}${r.toFixed(1)} %/s` : "—";
+  document.getElementById("dRealStat").textContent = stat;
+  document.getElementById("dRealStat").style.color = "var(--crit)";
+  miniTank(document.getElementById("dTankReal"), d.true, waterColor(d.true), true);
+  spark(document.getElementById("dRealSpark"), panels[k].hist.tru, AC.tgt);
+
+  // the lie itself + the evidence
+  const gap = d.true - d.reported;
+  document.getElementById("dGap").textContent = `${gap >= 0 ? "+" : ""}${gap.toFixed(1)} %`;
+  const frozen = ep.active && Math.abs(d.reported - ep.rep_start) < 0.6;
+  const peak = ep.active && ep.gap_peak !== undefined
+    ? ` Peak lie this episode <b>${ep.gap_peak >= 0 ? "+" : ""}${ep.gap_peak.toFixed(1)} %</b>.` : "";
+  const flicker = ep.active && Math.abs(gap) < 3
+    ? ` <i>(this instant reg 5 = reg 0: the PLC re-mirrors reg 5 each scan, so the display flickers back between attacker writes)</i>` : "";
+  document.getElementById("dMech").innerHTML = ep.active
+    ? `Attacker writes to <b>reg 5</b> keep the HMI ${frozen ? `frozen at <b>${ep.rep_start.toFixed(1)} %</b>` : "falsified"}`
+      + ` while reg 0 (true) climbs — for <b>${(now - ep.started).toFixed(1)} s</b> so far.${peak}${flicker}`
+      + ` Operator attention is on a calm screen; the incident is in the reservoir.`
+    : `Attack is firing; reg 5 still tracks reg 0 (gap ${gap.toFixed(1)} %).`;
+  const pd = document.getElementById("dPd");
+  if (!(DET_ON[k] || []).includes("Physics Detector")) {
+    pd.className = "decep-ev blind";
+    pd.innerHTML = `<b>No Physics Detector on ${DAMNAME[k]}</b> — nothing compares the HMI with physics; this lie goes unnoticed.`;
+  } else {
+    const p = st.pd_last;
+    const since = ep.started || (a && a.started) || now;
+    if (p && p.rx >= since - 1) {
+      const lat = a && a.first_alert && a.first_alert["Physics Detector"];
+      pd.className = "decep-ev hit";
+      pd.innerHTML = `<b>PHYSICS DETECTOR ALERT ${p.ts}</b>${lat !== undefined ? ` — first alert +${lat} s after the attack began` : ""}`
+        + `<br>${escapeHtml(p.text)}`;
+    } else {
+      pd.className = "decep-ev";
+      pd.innerHTML = `<b>Physics Detector</b>: watching — no divergence alert yet.`;
+    }
+  }
+  const nIds = a && a.alerts ? (a.alerts.IDS || 0) : 0;
+  document.getElementById("dIds").textContent = nIds
+    ? `IDS: ${nIds} write-alert events — it sees writes (incl. reg 5) but not that the display is false.`
+    : ((DET_ON[k] || []).includes("IDS") ? "IDS: no write alerts in this window (yet)." : "");
 }
 
 /* ---------- tabs ---------- */

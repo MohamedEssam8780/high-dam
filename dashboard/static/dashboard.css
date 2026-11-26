@@ -204,3 +204,89 @@ svg.trend { width: 100%; height: 120px; display: block; }
 .legend i.arch-k { width: 16px; height: 3px; display: inline-block; }
 .arch-k-ctrl { background: var(--ink-dim); }
 .arch-k-safe { background: var(--info); }
+
+/* =================== D4: attack-state layer =================== */
+@keyframes pulseOp { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+
+/* status strip */
+#atkStrip {
+  display: grid; grid-template-columns: 190px minmax(0,1fr) auto auto; gap: 16px;
+  align-items: center; padding: 7px 14px; background: var(--panel2);
+  border-bottom: 1px solid var(--line); box-shadow: inset 4px 0 0 var(--line);
+}
+.atk-state { display: flex; align-items: center; gap: 8px; font-weight: 700; letter-spacing: .1em; font-size: 12.5px; }
+.atk-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--ink-mute); flex: none; }
+.atk-idle .atk-state { color: var(--ink-dim); }
+.atk-name { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.atk-idle .atk-name { color: var(--ink-dim); font-weight: 500; font-size: 12.5px; }
+.atk-tid {
+  font-family: var(--mono); font-size: 11px; font-weight: 700; border: 1px solid var(--line);
+  border-radius: 2px; padding: 0 5px; color: var(--ink-dim);
+}
+.atk-meta { font-size: 11px; color: var(--ink-dim); margin-top: 2px; }
+.atk-meta b { color: var(--ink); font-weight: 600; }
+.atk-det { font-size: 11px; text-align: right; color: var(--ink-dim); line-height: 1.45; }
+.atk-det .ok { color: var(--normal); font-weight: 600; }
+.atk-det .none { color: var(--crit); font-weight: 600; }
+.atk-hist { display: flex; gap: 4px; flex-wrap: wrap; max-width: 470px; justify-content: flex-end; }
+.hist-chip {
+  font-family: var(--mono); font-size: 9.5px; color: var(--ink-dim); border: 1px solid var(--line);
+  border-radius: 2px; padding: 1px 5px; white-space: nowrap; background: var(--panel);
+}
+.hist-chip .hd { color: var(--normal); }
+.hist-chip .hm { color: var(--crit); }
+#atkStrip.atk-live {
+  background: rgba(217,72,74,.10); border-bottom-color: var(--crit); box-shadow: inset 5px 0 0 var(--crit);
+}
+.atk-live .atk-state { color: var(--crit); }
+.atk-live .atk-dot { background: var(--crit); animation: pulseOp 1s ease-in-out infinite; }
+.atk-live .atk-tid { color: var(--crit); border-color: var(--crit); }
+
+/* operations-view target highlighting */
+@keyframes tgtGlow { 0%,100% { box-shadow: 0 0 0 1px var(--crit); } 50% { box-shadow: 0 0 0 2px var(--crit), 0 0 12px rgba(217,72,74,.55); } }
+.dam.under-attack { border-color: var(--crit); animation: tgtGlow 1.2s ease-in-out infinite; }
+.tgt-pulse { animation: tgtGlow 1s ease-in-out infinite; border-radius: 3px; }
+.actuators span.tgt-pulse { color: var(--crit); padding: 0 3px; }
+.dam-atk { font-weight: 600; }
+
+/* deception monitor */
+.decep { margin: 10px 10px 0; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); }
+.decep-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 11px; }
+.decep-title { font-size: 10.5px; letter-spacing: .11em; color: var(--ink-dim); font-weight: 600; }
+.decep-quiet { padding: 0 11px 8px; font-size: 11.5px; }
+.decep.live { border-color: var(--crit); }
+.decep.live .decep-title { color: var(--ink); }
+.decep-body { display: grid; grid-template-columns: 1fr 1.05fr 1fr; gap: 10px; padding: 0 10px 10px; }
+.decep-side, .decep-mid { background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; }
+.decep-op { border-color: var(--normal); }
+.decep-real { border-color: var(--crit); background: rgba(217,72,74,.07); }
+.decep-eye { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; color: var(--normal); }
+.decep-eye em { font-style: normal; font-weight: 400; color: var(--ink-dim); letter-spacing: .02em; }
+.decep-eye.crit { color: var(--crit); animation: pulseOp 1.1s ease-in-out infinite; }
+.decep-k { font-size: 9.5px; letter-spacing: .08em; color: var(--ink-mute); text-transform: uppercase; margin: 3px 0 5px; }
+.decep-row { display: flex; gap: 12px; align-items: center; }
+.decep-tank { width: 46px; height: 92px; flex: none; }
+.decep-vals { flex: 1; min-width: 0; }
+.decep-big { font-size: 30px; font-weight: 700; line-height: 1.05; }
+.decep-op .decep-big { color: var(--ink); }
+.decep-real .decep-big { color: var(--crit); }
+.decep-stat { font-size: 11.5px; font-weight: 600; margin: 2px 0 4px; }
+.decep-spark { width: 100%; height: 34px; display: block; }
+.decep-gap { font-size: 30px; font-weight: 700; color: var(--crit); line-height: 1.1; }
+.decep-note { font-size: 11px; margin-top: 4px; line-height: 1.35; }
+.decep-ev { font-size: 11px; margin-top: 6px; padding: 5px 7px; border-left: 3px solid var(--line); background: var(--panel); line-height: 1.35; }
+.decep-ev.hit { border-left-color: var(--warn); }
+.decep-ev.hit b { color: var(--warn); }
+.decep-ev.blind { border-left-color: var(--crit); }
+.decep-ev.blind b { color: var(--crit); }
+
+/* architecture-view highlighting */
+@keyframes archHot { 0%,100% { fill: rgba(217,72,74,.07); } 50% { fill: rgba(217,72,74,.30); } }
+@keyframes archLine { 0%,100% { stroke-opacity: 1; } 50% { stroke-opacity: .35; } }
+.arch-hot > rect:first-of-type {
+  stroke: var(--crit); stroke-width: 2.6px; stroke-dasharray: none;
+  animation: archHot 1s ease-in-out infinite;
+}
+.arch-hot-line { stroke: var(--crit); animation: archLine 1s ease-in-out infinite; }
+.arch-absent { opacity: .22; }
+.arch-mark { animation: pulseOp 1.1s ease-in-out infinite; }

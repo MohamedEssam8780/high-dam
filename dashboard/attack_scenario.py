@@ -13,6 +13,18 @@ Sequence per cycle (against the defended HIGH DAM unless noted):
   -> A4 inhibit safety on GRAND (undefended, spills) -> A4 on HIGH (SIS holds)
   -> calm, repeat.
 
+After every step an allow-listed ENGINEERING WORKSTATION (a distinct source
+address, default 127.0.0.2 — the IDS is started with --allow for it) restores
+the operating parameters the attacks tamper with (setpoints 30/80, reg-6 safety
+inhibit cleared) and waits for the plant to return to its band, so each attack
+starts from a normal plant and normal windows really are normal. Restores are
+logged as RESTORE events, never as attacks.
+
+attack.log line format (parsed by dashboard/app.py):
+  [HH:MM:SS] FIRING <name> target=<dam> techniques=<T..,T..> src=<ip> t=<epoch>
+  [HH:MM:SS] DONE <name> t=<epoch> rc=<exit code>
+  [HH:MM:SS] RESTORE target=<dam> by=<ews ip> level=<before>-><after> t=<epoch>
+
 Generic, fictional, isolated educational testbed.
 
     venv/bin/python dashboard/attack_scenario.py --high-port 5020 --grand-port 5030
@@ -22,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -53,12 +66,52 @@ def log(logpath, msg):
     print(line, flush=True)
 
 
+def route_source(host, port):
+    """The local address the OS actually routes to host:port (the attack's real source)."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect((host, port))
+            return s.getsockname()[0]
+    except OSError:
+        return "unknown"
+
+
+def restore(host, port, ews):
+    """Engineering-workstation restore of tampered parameters; returns (before, after) level."""
+    try:
+        from pymodbus.client import ModbusTcpClient
+    except Exception:  # pragma: no cover
+        return None, None
+    c = ModbusTcpClient(host, port=port, source_address=(ews, 0), timeout=1.0)
+    before = after = None
+    try:
+        if not c.connect():
+            return None, None
+        before = c.read_holding_registers(address=0, count=1, device_id=1).registers[0] / 10.0
+        c.write_registers(address=3, values=[300, 800], device_id=1)   # setpoints 30/80 %
+        c.write_register(address=6, value=0, device_id=1)              # re-arm PLC trip
+        end = time.time() + 25.0
+        while time.time() < end:                                       # let it return to band
+            after = c.read_holding_registers(address=0, count=1, device_id=1).registers[0] / 10.0
+            if after < 60.0:                                      # mid-band
+                break
+            time.sleep(0.5)
+    except Exception:  # noqa: BLE001
+        pass
+    finally:
+        c.close()
+    return before, after
+
+
 def main():
     ap = argparse.ArgumentParser(description="Dashboard attack scenario driver.")
     ap.add_argument("--high-port", type=int, default=5020)
     ap.add_argument("--grand-port", type=int, default=5030)
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--logdir", default=os.path.join(ROOT, "dashboard", "_run"))
+    ap.add_argument("--ews", default="127.0.0.2",
+                    help="engineering-workstation source address used for restores "
+                         "(allow-listed in the IDS)")
     ap.add_argument("--once", action="store_true", help="one cycle then stop")
     ap.add_argument("--calm", type=float, default=7.0,
                     help="idle seconds between cycles (let the dam recover)")
@@ -71,21 +124,31 @@ def main():
     cycle = 0
     while True:
         cycle += 1
+        for tgt, port in (("high", args.high_port), ("grand", args.grand_port)):
+            b, a = restore(args.host, port, args.ews)
+            log(logpath, "RESTORE target=%s by=%s level=%s->%s t=%.3f"
+                % (tgt, args.ews, b, a, time.time()))
         log(logpath, "IDLE cycle %d starting — calm" % cycle)
         time.sleep(args.calm)
         for name, script, target, techs, extra, cap in STEPS:
             port = args.grand_port if target == "grand" else args.high_port
-            log(logpath, "FIRING %s target=%s techniques=%s"
-                % (name, target, ",".join(techs)))
+            log(logpath, "FIRING %s target=%s techniques=%s src=%s t=%.3f"
+                % (name, target, ",".join(techs), route_source(args.host, port), time.time()))
             cmd = [PY, script, args.host, "--port", str(port)] + extra
+            rc = "?"
             try:
-                subprocess.run(cmd, cwd=ROOT, timeout=cap,
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                rc = subprocess.run(cmd, cwd=ROOT, timeout=cap, stdout=subprocess.DEVNULL,
+                                    stderr=subprocess.DEVNULL).returncode
             except subprocess.TimeoutExpired:
-                pass
+                rc = "timeout"
             except Exception as e:  # noqa: BLE001
                 log(logpath, "ERROR %s: %s" % (name, e))
-            log(logpath, "DONE %s" % name)
+            log(logpath, "DONE %s t=%.3f rc=%s" % (name, time.time(), rc))
+            time.sleep(1.5)
+            if name != "recon":            # recon is read-only: nothing to restore
+                b, a = restore(args.host, port, args.ews)
+                log(logpath, "RESTORE target=%s by=%s level=%s->%s t=%.3f"
+                    % (target, args.ews, b, a, time.time()))
             time.sleep(1.5)
         if args.once:
             log(logpath, "IDLE scenario complete (--once)")

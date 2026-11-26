@@ -76,7 +76,17 @@ STATE = {
     "pd_fired": False,      # the Physics Detector has raised >=1 alert this session
     "active_attack": None,
     "started": time.time(),
+    # D4 attack-state layer — built ONLY from the runner's real FIRING/DONE/RESTORE
+    # lines and the real detector alert logs (nothing scripted here).
+    "attack": None,                                # the live attack record, or None
+    "history": collections.deque(maxlen=10),       # finished attack records, newest first
+    "restore": None,                               # last engineering-workstation restore
+    "pd_last": None,                               # last Physics Detector alert {ts,text,rx}
 }
+ATTR_GRACE = 3.0     # s after DONE during which alerts still belong to that attack
+LIE_ON, LIE_OFF = 3.0, 1.5   # % gap true-vs-reported that opens / closes a view-lie episode
+SRC_RE = re.compile(r"src=(\d+\.\d+\.\d+\.\d+)")
+KV_RE = re.compile(r"(\w+)=(\S+)")
 
 # Which detector (if any) catches each technique — the fixed, measured mapping
 # from the MVP 8 evaluation. Recon (reads) is caught by nothing: honestly missed.
@@ -105,7 +115,32 @@ def _derive(dam, prev):
     dam["gen_avail"] = gen_avail
     dam["region_impact"] = spilled_ever
     dam["peak"] = max(prev.get("peak", 0.0), lvl)
+    dam["lie"] = _lie(dam, prev.get("lie"))
     return dam
+
+
+def _lie(dam, ep):
+    """Track a Manipulation-of-View episode from the REAL registers: the gap between
+    the true level (reg 0) and what the operator's HMI is fed (reg 5)."""
+    gap = dam["true"] - dam["reported"]
+    now = time.time()
+    ep = dict(ep) if ep else {"active": False}
+    if not ep["active"] and abs(gap) >= LIE_ON:
+        ep = {"active": True, "started": now, "rep_start": dam["reported"],
+              "true_start": dam["true"], "true_peak": dam["true"], "gap_peak": gap,
+              "ended": None, "below_since": None}
+    elif ep["active"]:
+        ep["true_peak"] = max(ep["true_peak"], dam["true"])
+        if abs(gap) > abs(ep["gap_peak"]):
+            ep["gap_peak"] = gap
+        if abs(gap) < LIE_OFF:
+            ep["below_since"] = ep.get("below_since") or now
+            if now - ep["below_since"] >= 1.0:          # closed for 1 s -> episode over
+                ep["active"], ep["ended"] = False, ep["below_since"]
+        else:
+            ep["below_since"] = None
+    ep["gap"] = gap
+    return ep
 
 
 def _poll_dam(client, port):
@@ -194,6 +229,15 @@ def _alert_tailer(path, source, severity, flag=None):
         with LOCK:
             if flag:
                 STATE[flag] = True   # this detector has fired at least once
+            rec = _owning_attack(time.time())
+            if rec is not None:      # tie this real alert to the attack it fell inside
+                rec["alerts"][source] = rec["alerts"].get(source, 0) + 1
+                rec["first_alert"].setdefault(source, round(time.time() - rec["started"], 1))
+                for ip in SRC_RE.findall(line):
+                    if ip not in rec["observed_src"]:
+                        rec["observed_src"].append(ip)
+            if source == "Physics Detector":
+                STATE["pd_last"] = {"ts": ts, "text": _clean(line), "rx": time.time()}
             STATE["alerts"].appendleft({
                 "source": source, "severity": severity, "ts": ts,
                 "techniques": techs, "text": _clean(line),
@@ -207,20 +251,56 @@ def _clean(line):
     return re.sub(r"\s+", " ", line)[:160]
 
 
+def _owning_attack(now):
+    """The attack record a detector alert arriving at `now` belongs to (caller holds LOCK)."""
+    if STATE["attack"] is not None:
+        return STATE["attack"]
+    if STATE["history"]:
+        last = STATE["history"][0]
+        if last.get("stopped") and now - last["stopped"] <= ATTR_GRACE:
+            return last
+    return None
+
+
 def _attack_tailer(path):
     def on_line(line):
         parts = line.split()
         if len(parts) < 2:
             return
-        kind = parts[1] if len(parts) > 1 else ""
         techs = TECH_RE.findall(line)
+        kv = dict(KV_RE.findall(line))
+        m = TS_RE.search(line)
+        hms = m.group(1) if m else time.strftime("%H:%M:%S")
+        try:
+            t = float(kv.get("t", ""))
+        except ValueError:
+            t = time.time()                 # older runner without t=: time we saw it
         with LOCK:
             if "FIRING" in line:
                 STATE["firing"] = set(techs)
                 STATE["ever_fired"].update(techs)
                 m = re.search(r"FIRING\s+(\S+)", line)
                 STATE["active_attack"] = m.group(1) if m else None
-            elif "DONE" in line or "IDLE" in line:
+                if STATE["attack"] is not None:          # unterminated previous record
+                    STATE["history"].appendleft(STATE["attack"])
+                STATE["attack"] = {
+                    "name": STATE["active_attack"], "target": kv.get("target"),
+                    "techniques": techs, "src": kv.get("src"),
+                    "started": t, "started_hms": hms, "stopped": None, "stopped_hms": None,
+                    "rc": None, "alerts": {}, "first_alert": {}, "observed_src": [],
+                }
+            elif "DONE" in line:
+                STATE["firing"] = set()
+                STATE["active_attack"] = None
+                rec = STATE["attack"]
+                if rec is not None:
+                    rec["stopped"], rec["stopped_hms"], rec["rc"] = t, hms, kv.get("rc")
+                    STATE["history"].appendleft(rec)
+                    STATE["attack"] = None
+            elif "RESTORE" in line:
+                STATE["restore"] = {"target": kv.get("target"), "by": kv.get("by"),
+                                    "level": kv.get("level"), "t": t, "hms": hms}
+            elif "IDLE" in line:
                 STATE["firing"] = set()
                 STATE["active_attack"] = None
     _tail(path, on_line)
@@ -245,6 +325,16 @@ def _coverage():
     return out
 
 
+def _rec_out(r):
+    if r is None:
+        return None
+    out = dict(r)
+    out["alerts"] = dict(r["alerts"])
+    out["first_alert"] = dict(r["first_alert"])
+    out["observed_src"] = list(r["observed_src"])
+    return out
+
+
 def snapshot():
     with LOCK:
         return {
@@ -253,6 +343,10 @@ def snapshot():
             "alerts": list(STATE["alerts"]),
             "coverage": _coverage(),
             "active_attack": STATE["active_attack"],
+            "attack": _rec_out(STATE["attack"]),
+            "history": [_rec_out(r) for r in STATE["history"]],
+            "restore": STATE["restore"],
+            "pd_last": STATE["pd_last"],
             "thresholds": {"band_low": BAND_LOW, "band_high": BAND_HIGH,
                            "danger": DANGER_LEVEL, "spill": SPILL_LEVEL},
             "uptime": time.time() - STATE["started"],
