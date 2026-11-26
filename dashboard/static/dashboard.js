@@ -702,6 +702,7 @@ function updateAttackLayer(st) {
   const dam = a && a.target === "grand" ? "grand" : "high";
   updateArch(st[dam]);
   updateArchAttack(st, dam);
+  updateGrid(st, now);
 }
 
 function riseRate(k) {
@@ -943,22 +944,267 @@ function updateDeception(st, now) {
     : ((DET_ON[k] || []).includes("IDS") ? "IDS: no write alerts in this window (yet)." : "");
 }
 
+/* =====================================================================
+   D5 — GRID IMPACT MAP. Dam -> transmission -> distribution station ->
+   region of (fictional) districts, one region per dam. District power is
+   DERIVED from the live snapshot only (MVP 7 consequence model, already
+   computed in app.py): gen_avail / region_impact / spill_t / gen_mw.
+   The only non-data element is the illustrative per-ring spread delay.
+   ===================================================================== */
+const GRID = { refs: {} };
+const HEX_R = 29;
+const RING_DELAY = [0, 2, 4, 6];        // s after the REAL spill before ring k goes dark (visual)
+const GC = {
+  pow: ["rgba(90,160,106,.22)", "#5aa06a"], risk: ["rgba(224,162,51,.38)", "#e0a233"],
+  out: ["rgba(217,72,74,.58)", "#d9484a"], unk: ["rgba(92,101,109,.18)", "#5c656d"],
+};
+const REGIONS = {
+  grand: { cx: 300, cy: 468, dam: [300, 112], name: "REGION WEST", side: -1,
+    towns: ["Varrow", "Kestelby", "Ombrin", "Talvane", "Drevik", "Saelmoor",
+            "Quenlow", "Brisel", "Ardune", "Fennick", "Orrowby", "Caldeth"] },
+  high:  { cx: 900, cy: 468, dam: [900, 112], name: "REGION EAST", side: 1,
+    towns: ["Morrask", "Ilvane", "Tessering", "Corvalle", "Hethmoor", "Ynwick",
+            "Pellavar", "Durnholt", "Sablecrof", "Wenlow", "Ostravel", "Kirrin"] },
+};
+
+function hexPts(x, y, r) {
+  const p = [];
+  for (let i = 0; i < 6; i++) {
+    const a = Math.PI / 180 * (60 * i - 30);
+    p.push(`${(x + r * Math.cos(a)).toFixed(1)},${(y + r * Math.sin(a)).toFixed(1)}`);
+  }
+  return p.join(" ");
+}
+
+function buildGrid() {
+  const svg = document.getElementById("gridSvg");
+  if (!svg) return;
+  svg.innerHTML = "";
+  const R = GRID.refs = { districts: { grand: [], high: [] } };
+  const T = (p, x, y, t, o) => txt(p, x, y, t, o);
+
+  // terrain backdrop: faint contour lines (decorative, generic)
+  mk("rect", { x: 0, y: 0, width: 1200, height: 720, fill: "#23282c" }, svg);
+  for (let i = 0; i < 7; i++)
+    mk("path", { d: `M -20 ${60 + i * 95} C 300 ${20 + i * 95}, 520 ${130 + i * 95}, 1220 ${50 + i * 95}`,
+      fill: "none", stroke: "#2b3136", "stroke-width": 1 }, svg);
+
+  defsArrow(svg);
+  // attacker (top centre) — the cyber origin of the chain
+  abox(svg, 470, 14, 260, 50, "ATTACKER · control network");
+  T(svg, 478, 50, "unauthenticated Modbus/TCP — can reach both dams", { "font-size": 9 });
+
+  for (const k of ["grand", "high"]) {
+    const g = REGIONS[k], [dx, dy] = g.dam, S = g.side;
+    const ref = R[k] = {};
+    // rivers: upstream into the reservoir, downstream curving away from the region
+    mk("path", { d: `M ${dx + S * 40} 0 C ${dx + S * 30} 40, ${dx} 50, ${dx} 92`, fill: "none",
+      stroke: "#3d5866", "stroke-width": 5 }, svg);
+    const down = `M ${dx} 150 C ${dx + S * 120} 190, ${dx + S * 230} 230, ${dx + S * 250} 330 `
+      + `S ${dx + S * 270} 600, ${dx + S * 285} 720`;
+    // flood overlay along the downstream river (shown only after a REAL spill)
+    ref.flood = mk("path", { d: down, fill: "none", stroke: "rgba(217,72,74,.30)",
+      "stroke-width": 46, "stroke-linecap": "round", visibility: "hidden" }, svg);
+    mk("path", { d: down, fill: "none", stroke: "#3d5866", "stroke-width": 5 }, svg);
+    ref.floodLbl = T(svg, dx + S * 150, 262, "DOWNSTREAM FLOOD (spill)", { "text-anchor": "middle",
+      fill: "#d9484a", "font-size": 9.5, "font-weight": 700, visibility: "hidden" });
+
+    // districts: hex rings around the distribution station
+    let named = 0;
+    for (let q = -3; q <= 3; q++) for (let r = -3; r <= 3; r++) {
+      const ring = (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2;
+      if (ring > 3) continue;
+      const x = g.cx + HEX_R * Math.sqrt(3) * (q + r / 2), y = g.cy + HEX_R * 1.5 * r;
+      const poly = mk("polygon", { points: hexPts(x, y, HEX_R - 1.5), fill: GC.unk[0],
+        stroke: GC.unk[1], "stroke-width": 1 }, svg);
+      R.districts[k].push({ poly, ring });
+      if (ring >= 1 && ring <= 2 && named < g.towns.length && (ring === 1 || (q + 2 * r) % 2 === 0)) {
+        T(svg, x, y + 3, g.towns[named++], { "text-anchor": "middle", fill: "#d5dbe0",
+          "font-size": 8 });
+      }
+    }
+
+    // transmission line dam -> station, with towers
+    const ty0 = dy + 46, ty1 = g.cy - 20;
+    mk("line", { x1: dx, y1: ty0, x2: dx, y2: ty1, stroke: "#3a424a", "stroke-width": 7 }, svg);
+    ref.line = mk("line", { x1: dx, y1: ty0, x2: dx, y2: ty1, stroke: GC.unk[1], "stroke-width": 3,
+      "stroke-dasharray": "10 8" }, svg);
+    for (let y = ty0 + 22; y < ty1 - 10; y += 46)
+      mk("path", { d: `M ${dx - 9} ${y} L ${dx} ${y - 9} L ${dx + 9} ${y} M ${dx - 6} ${y - 3} H ${dx + 6}`,
+        fill: "none", stroke: "#8b949c", "stroke-width": 1.3 }, svg);
+    T(svg, dx - S * 12, ty0 + 30, "TRANSMISSION", { "text-anchor": S < 0 ? "start" : "end",
+      "font-size": 8.5, "letter-spacing": ".08em" });
+    ref.lineLbl = T(svg, dx - S * 12, ty0 + 43, "—", { "text-anchor": S < 0 ? "start" : "end",
+      "font-size": 9, class: "mono", fill: "#ccd2d8" });
+
+    // dam glyph: reservoir + wall
+    mk("path", { d: `M ${dx - 46} ${dy - 22} L ${dx + 46} ${dy - 22} L ${dx + 34} ${dy + 18} L ${dx - 34} ${dy + 18} Z`,
+      fill: "#2d333a", stroke: "#6b747c" }, svg);
+    ref.water = mk("rect", { x: dx - 40, y: dy, width: 80, height: 0, fill: "#5a7d8c" }, svg);
+    mk("rect", { x: dx - 50, y: dy + 18, width: 100, height: 12, fill: "#6b747c" }, svg);
+    T(svg, dx, dy - 30, k === "grand" ? "GRAND DAM · undefended twin" : "HIGH DAM · defended (SIS)",
+      { "text-anchor": "middle", fill: "#ccd2d8", "font-size": 11, "font-weight": 700, "letter-spacing": ".05em" });
+    ref.damVal = T(svg, dx + S * -60, dy + 2, "—", { "text-anchor": S < 0 ? "start" : "end",
+      class: "mono", fill: "#ccd2d8", "font-size": 10.5 });
+    ref.damVal.setAttribute("x", dx + 64 * (S < 0 ? 1 : -1));
+    ref.damVal.setAttribute("text-anchor", S < 0 ? "start" : "end");
+    ref.damSt = T(svg, dx + 64 * (S < 0 ? 1 : -1), dy + 16, "—", { "text-anchor": S < 0 ? "start" : "end",
+      "font-size": 9.5, "font-weight": 700 });
+
+    // distribution station at the region centre
+    ref.station = mk("rect", { x: g.cx - 26, y: g.cy - 18, width: 52, height: 36, rx: 3,
+      fill: "#272c31", stroke: GC.unk[1], "stroke-width": 2 }, svg);
+    mk("circle", { cx: g.cx - 9, cy: g.cy - 3, r: 7, fill: "none", stroke: "#8b949c", "stroke-width": 1.4 }, svg);
+    mk("circle", { cx: g.cx + 1, cy: g.cy - 3, r: 7, fill: "none", stroke: "#8b949c", "stroke-width": 1.4 }, svg);
+    T(svg, g.cx, g.cy + 13, "STATION", { "text-anchor": "middle", fill: "#ccd2d8", "font-size": 7.5,
+      "font-weight": 700 });
+
+    // attacker reach chain: arrow + three numbered steps (lit only by real state)
+    ref.reach = mk("path", { d: `M ${600 + S * 40} 64 C ${600 + S * 90} 90, ${dx - S * 120} 70, ${dx - S * 52} ${dy - 6}`,
+      fill: "none", stroke: "#5c656d", "stroke-width": 2, "stroke-dasharray": "5 4",
+      "marker-end": "url(#gArr)" }, svg);
+    const sx = 600 + S * 30, anchor = S < 0 ? "end" : "start";
+    ref.steps = [
+      T(svg, sx, 150, "① compromise the dam", { "text-anchor": anchor, "font-size": 10, "font-weight": 700 }),
+      T(svg, sx, 228, "② reach the energy station", { "text-anchor": anchor, "font-size": 10, "font-weight": 700 }),
+      T(svg, sx, 290, "③ the whole downstream region", { "text-anchor": anchor, "font-size": 10, "font-weight": 700 }),
+    ];
+    T(svg, sx, 304, "    is at the attacker's mercy", { "text-anchor": anchor, "font-size": 10, "font-weight": 700,
+      fill: "#5c656d" }).classList.add("step3b");
+    ref.step3b = svg.lastChild;
+    ref.stepNotes = [
+      T(svg, sx, 164, "—", { "text-anchor": anchor, "font-size": 8.5 }),
+      T(svg, sx, 242, "—", { "text-anchor": anchor, "font-size": 8.5 }),
+      T(svg, sx, 318, "—", { "text-anchor": anchor, "font-size": 8.5 }),
+    ];
+
+    // region status (bottom)
+    T(svg, g.cx, 664, `${g.name} · served by ${DAMNAME[k]} (fictional)`, { "text-anchor": "middle",
+      fill: "#8b949c", "font-size": 10, "letter-spacing": ".08em" });
+    ref.status = T(svg, g.cx, 686, "—", { "text-anchor": "middle", "font-size": 14, "font-weight": 700,
+      "letter-spacing": ".05em" });
+    ref.sub = T(svg, g.cx, 704, "—", { "text-anchor": "middle", "font-size": 9.5, class: "mono" });
+  }
+  // centre divider
+  mk("line", { x1: 600, y1: 400, x2: 600, y2: 710, stroke: "#30373e", "stroke-dasharray": "2 5" }, svg);
+}
+
+function defsArrow(svg) {
+  const defs = mk("defs", {}, svg);
+  for (const [id, col] of [["gArr", "#5c656d"], ["gArrR", "#d9484a"]]) {
+    const m = mk("marker", { id, viewBox: "0 0 8 8", refX: 7, refY: 4, markerWidth: 7, markerHeight: 7,
+      orient: "auto" }, defs);
+    mk("path", { d: "M0 0 L8 4 L0 8 z", fill: col }, m);
+  }
+}
+
+function regionState(d) {
+  if (!d || d.true === undefined || d.online === false) return "unk";
+  if (d.region_impact) return "out";
+  if (d.gen_avail === false) return "risk";
+  return "pow";
+}
+
+function updateGrid(st, now) {
+  const R = GRID.refs;
+  if (!R.grand) return;
+  for (const k of ["grand", "high"]) {
+    const d = st[k], ref = R[k], S = regionState(d);
+    const sinceSpill = d && d.spill_t ? now - d.spill_t : 0;
+    // districts
+    let dark = 0, risk = 0;
+    for (const z of R.districts[k]) {
+      let s = S;
+      if (S === "out" && sinceSpill < RING_DELAY[z.ring]) s = "risk";   // still going dark
+      if (s === "out") dark++; else if (s === "risk") risk++;
+      z.poly.setAttribute("fill", GC[s][0]);
+      z.poly.setAttribute("stroke", GC[s][1]);
+    }
+    const n = R.districts[k].length;
+    // station + line
+    ref.station.setAttribute("stroke", GC[S][1]);
+    ref.line.setAttribute("stroke", S === "pow" ? GC.pow[1] : GC[S][1]);
+    const flowing = S === "pow" && d.gen_mw > 0.05;
+    ref.line.classList.toggle("grid-flow", flowing);
+    ref.line.setAttribute("stroke-dasharray", S === "out" ? "2 10" : "10 8");
+    if (S === "unk") ref.lineLbl.textContent = "no data";
+    else if (S === "out") ref.lineLbl.textContent = "0 MW · line dead";
+    else if (S === "risk") ref.lineLbl.textContent = "0 MW · unit TRIPPED";
+    else ref.lineLbl.textContent = d.gen_mw > 0.05 ? `${d.gen_mw.toFixed(1)} MW flowing`
+                                                   : "0 MW now · refilling (storage)";
+    // dam
+    if (S !== "unk") {
+      const lvl = Math.max(0, Math.min(100, d.true));
+      ref.water.setAttribute("y", REGIONS[k].dam[1] + 18 - lvl * 0.36);
+      ref.water.setAttribute("height", lvl * 0.36);
+      ref.water.setAttribute("fill", waterColor(lvl));
+      ref.damVal.textContent = `${d.true.toFixed(1)} % · ${(d.gen_mw ?? 0).toFixed(1)} MW`;
+    }
+    const damTxt = { pow: ["GENERATING", GC.pow[1]], risk: ["UNIT TRIPPED (≥ DANGER)", GC.risk[1]],
+      out: ["SPILLED · STATION LOST", GC.out[1]], unk: ["offline", "#5c656d"] }[S];
+    ref.damSt.textContent = damTxt[0]; ref.damSt.setAttribute("fill", damTxt[1]);
+    // flood
+    ref.flood.setAttribute("visibility", S === "out" ? "visible" : "hidden");
+    ref.floodLbl.setAttribute("visibility", S === "out" ? "visible" : "hidden");
+
+    // attacker reach — each step lights only from a REAL signal
+    const a = st.attack;
+    const atkHere = a && a.target === k;
+    const lastHere = (st.history || []).find(h => h.target === k);
+    const compromised = atkHere || S === "out";
+    ref.reach.setAttribute("stroke", compromised ? GC.out[1] : "#5c656d");
+    ref.reach.setAttribute("stroke-dasharray", compromised ? "" : "5 4");
+    ref.reach.setAttribute("marker-end", compromised ? "url(#gArrR)" : "url(#gArr)");
+    ref.reach.classList.toggle("grid-pulse", !!atkHere);
+    const step = (i, on, col, note) => {
+      ref.steps[i].setAttribute("fill", on ? col : "#5c656d");
+      ref.stepNotes[i].textContent = note;
+      ref.stepNotes[i].setAttribute("fill", on ? col : "#5c656d");
+    };
+    step(0, compromised, GC.out[1], atkHere ? `ACTIVE NOW: ${atkInfo(a.name).short} ${(a.techniques || []).join("/")}`
+      : S === "out" ? `done${lastHere ? " · last: " + atkInfo(lastHere.name).short + " " + lastHere.started_hms : ""}`
+      : "potential — :5020 has no authentication");
+    step(1, S === "risk" || S === "out", S === "out" ? GC.out[1] : GC.risk[1],
+      S === "out" ? "station LOST — no generation reaches it"
+      : S === "risk" ? "unit tripped — station on reserve" : "potential — station fed normally");
+    step(2, S === "out", GC.out[1], S === "out"
+      ? `REAL: spill ${hms(d.spill_t)} → ${dark}/${n} dark`
+      : "potential — not realised");
+    ref.step3b.setAttribute("fill", S === "out" ? GC.out[1] : "#5c656d");
+
+    // region status line
+    const stTxt = {
+      pow: [`POWERED · ${n}/${n} districts supplied`, GC.pow[1]],
+      risk: [`AT RISK · ${risk}/${n} districts on reserve`, GC.risk[1]],
+      out: [dark === n ? `BLACKOUT · ${n}/${n} districts dark — REGIONAL DISASTER` : `BLACKOUT SPREADING · ${dark}/${n} dark`, GC.out[1]],
+      unk: ["no data", "#5c656d"],
+    }[S];
+    ref.status.textContent = stTxt[0]; ref.status.setAttribute("fill", stTxt[1]);
+    ref.sub.textContent = S === "unk" ? "" :
+      `unit ${(d.gen_mw ?? 0).toFixed(1)} MW now · ${(d.gen_mw_avg ?? 0).toFixed(1)} MW 30 s avg · peak level ${(d.peak ?? 0).toFixed(1)} %`
+      + (k === "high" && d.sis_trip !== undefined && d.sis_trip !== null
+         ? ` · independent SIS ${d.sis_trip ? "TRIPPED (relief open)" : "armed"}` : "");
+    ref.sub.setAttribute("fill", "#8b949c");
+  }
+}
+
 /* ---------- tabs ---------- */
 function setupTabs() {
   const show = v => {
     for (const b of document.querySelectorAll(".tab"))
       b.classList.toggle("tab-active", b.dataset.view === v);
-    document.getElementById("view-ops").classList.toggle("hidden", v !== "ops");
-    document.getElementById("view-arch").classList.toggle("hidden", v !== "arch");
+    for (const name of ["ops", "arch", "grid"])
+      document.getElementById("view-" + name).classList.toggle("hidden", v !== name);
   };
   for (const b of document.querySelectorAll(".tab"))
     b.addEventListener("click", () => {
       history.replaceState(null, "", "#" + b.dataset.view);
       show(b.dataset.view);
     });
-  show(location.hash === "#arch" ? "arch" : "ops");     // deep-link: /#arch
+  const h = location.hash.slice(1);
+  show(["arch", "grid"].includes(h) ? h : "ops");       // deep-links: /#arch, /#grid
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  buildDams(); buildArch(); setupTabs(); connect();
+  buildDams(); buildArch(); buildGrid(); setupTabs(); connect();
 });

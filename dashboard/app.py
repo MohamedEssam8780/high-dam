@@ -97,7 +97,11 @@ DETECTOR_FOR = {
 RECON = {"T0846", "T0888", "T0801"}
 
 
-def _derive(dam, prev):
+MW_HIST = {}        # dam key -> deque of (t, MW) for the 30 s delivered average
+MW_WINDOW = 30.0
+
+
+def _derive(dam, prev, key=None):
     """Add derived generation + region state to a dam snapshot (from real level)."""
     lvl = dam.get("true")
     if lvl is None:
@@ -116,6 +120,20 @@ def _derive(dam, prev):
     dam["region_impact"] = spilled_ever
     dam["peak"] = max(prev.get("peak", 0.0), lvl)
     dam["lie"] = _lie(dam, prev.get("lie"))
+    # D5 grid impact: REAL transition times (when the unit was lost, when the
+    # reservoir overtopped) + the delivered MW averaged over the last 30 s (reg 11).
+    now = time.time()
+    dam["spill_t"] = prev.get("spill_t") or (now if spilled_ever else None)
+    if not gen_avail:
+        dam["gen_lost_t"] = prev.get("gen_lost_t") if not prev.get("gen_avail", True) else now
+    else:
+        dam["gen_lost_t"] = None
+    if key is not None and dam.get("gen_mw") is not None:
+        h = MW_HIST.setdefault(key, collections.deque())
+        h.append((now, dam["gen_mw"]))
+        while h and now - h[0][0] > MW_WINDOW:
+            h.popleft()
+        dam["gen_mw_avg"] = sum(v for _, v in h) / len(h)
     return dam
 
 
@@ -184,13 +202,13 @@ def poller():
             sis_trip = None
         with LOCK:
             if high:
-                high = _derive(high, STATE["high"])
+                high = _derive(high, STATE["high"], "high")
                 high["sis_trip"] = sis_trip
                 STATE["high"] = high
             else:
                 STATE["high"] = {**STATE["high"], "online": False}
             if grand:
-                grand = _derive(grand, STATE["grand"])
+                grand = _derive(grand, STATE["grand"], "grand")
                 STATE["grand"] = grand
             else:
                 STATE["grand"] = {**STATE["grand"], "online": False}

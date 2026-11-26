@@ -65,7 +65,7 @@ Thresholds: operating band 30–80%, DANGER 90%, SPILL/overflow 99%.
   polls both dams' Modbus registers + HIGH's SIS channel, tails the real
   IDS/Physics/SIS + attack logs), `attack_scenario.py` (real attacks on a timed
   loop + event log + allow-listed EWS restores), `templates/` + `static/` (ISA-101 HMI frontend: OPERATIONS
-  tab + D3 ARCHITECTURE tab, `/#arch`). Runtime
+  tab + D3 ARCHITECTURE tab `/#arch` + D5 GRID IMPACT tab `/#grid`). Runtime
   logs under `dashboard/_run/` are scratch (gitignored).
 - `data/` — **committed** dataset of real runs (CSV/JSON). This is the one
   deliberate exception to "run artifacts aren't committed"; `.png` plots,
@@ -251,7 +251,28 @@ python3 attacker/attack4_inhibit_safety.py <dam-ip> --drift 1.0 --spoof  # steal
   to 0 between attacker writes — the panel then shows the episode's peak lie and
   says so rather than hiding it. Screenshots taken with a
   Marionette-driven headless Firefox (verification helper not committed).
-  Next: **D5** geographic electricity map.
+- **D5** — **GRID IMPACT map** (own tab, deep-link `http://127.0.0.1:8080/#grid`):
+  attacker → dam → transmission → distribution station → a region of 37 hex
+  districts (invented names; REGION WEST served by GRAND, REGION EAST by HIGH).
+  Power state is **derived live** from each dam's snapshot using the MVP 7
+  consequence model already mirrored in `app.py` (`gen_avail` latching trip at
+  ≥ 90 %, reset < 82 %; `region_impact` = spill ≥ 99 %, terminal for the session):
+  available → GREEN powered; unit tripped → AMBER at risk (on reserve,
+  recoverable); spill → station lost → RED blackout, spreading outward ring by
+  ring from the **real spill time** (`spill_t`) at an *illustrative* 2 s/ring
+  (labelled as a visual assumption). Live generation is **reg 11** (MW ×10 — not
+  reg 12, which is elevation) shown as "MW now" + a 30 s delivered average
+  (`gen_mw_avg`); it is not used to black out districts because storage hydro
+  legitimately sits at 0 MW while refilling. A downstream flood band appears on a
+  real spill. Attacker reach: ① compromise the dam (lit by an active attack on
+  that dam or a spill), ② reach the energy station (lit by unit trip/loss), ③ the
+  whole region at the attacker's mercy (lit ONLY by the real spill) — otherwise
+  shown as "potential". Backend: `_derive` adds `spill_t`, `gen_lost_t`,
+  `gen_mw_avg`. Verified on a fresh live run: baseline both POWERED 37/37; A4 on
+  GRAND → unit tripped at 93.8 % → WEST AT RISK 37/37 → real spill 07:17:38 →
+  "BLACKOUT SPREADING 1/37" → "BLACKOUT 37/37 — REGIONAL DISASTER"; A4 on HIGH
+  → peak 91.0 %, SIS armed/tripping, EAST stays POWERED 37/37.
+  Next: **D6** Red/Blue attack-source view.
 
 **Project complete (MVP 1–10).** Repo is ready to publish; see REPORT.md + README.md.
 Optional future work (REPORT.md §7): deception/honeytoken layer for recon

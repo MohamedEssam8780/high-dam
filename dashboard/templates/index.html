@@ -45,6 +45,7 @@
   <nav id="tabs">
     <button class="tab tab-active" data-view="ops">OPERATIONS</button>
     <button class="tab" data-view="arch">ARCHITECTURE</button>
+    <button class="tab" data-view="grid">GRID IMPACT</button>
   </nav>
 
   <!-- ===================== OPERATIONS VIEW ===================== -->
@@ -199,6 +200,28 @@
         attack is targeting (GRAND DAM = same plant, defenses not deployed). Live values and the
         pulsing attack targets come from the real stream (runner state + detector alerts) · generic,
         fictional, isolated educational testbed — not real infrastructure.</div>
+    </div>
+  </section>
+
+  <!-- ===================== GRID IMPACT VIEW (D5) ===================== -->
+  <section id="view-grid" class="view hidden">
+    <div class="panel grid-panel">
+      <div class="panel-label">GRID IMPACT — cyber → physical → societal (fictional region)
+        <span class="legend">
+          <i class="dot g-pow"></i>powered
+          <i class="dot g-risk"></i>at risk (unit tripped)
+          <i class="dot g-out"></i>blackout (station lost)
+        </span>
+      </div>
+      <svg id="gridSvg" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="arch-note dim">Power state is <b>derived live, never scripted</b> — from each dam's real
+        true level (reg 0), generation (reg 11, MW) and spill state, using the MVP 7 consequence model:
+        unit available → <b>powered</b>; unit tripped at ≥ DANGER (90 %) → <b>at risk</b> (recoverable,
+        districts on reserve); reservoir SPILL (≥ 99 %) → station lost → <b>blackout</b>, terminal for the
+        session. Storage hydro: MW follows the scheduled release (0 MW while refilling is normal), so
+        availability — not instantaneous MW — sets district supply. After a real spill the red spreads
+        outward at an <i>illustrative</i> 2 s per ring (a visual assumption, not data). All places and
+        names are invented — generic, isolated educational testbed, not real infrastructure.</div>
     </div>
   </section>
 
