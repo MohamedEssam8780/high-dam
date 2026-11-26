@@ -27,9 +27,11 @@ import sys
 
 # Ensure we run under the project venv (which has flask/pymodbus/scapy/numpy),
 # even when launched via the ./ shebang (which resolves to the system python).
-_VENV_PY = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                        "venv", "bin", "python")
-if os.path.exists(_VENV_PY) and os.path.realpath(sys.executable) != os.path.realpath(_VENV_PY):
+# Compare sys.prefix, not the interpreter path: venv/bin/python is usually a
+# symlink to the system python3, so realpath(sys.executable) can't tell them apart.
+_VENV_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "venv")
+_VENV_PY = os.path.join(_VENV_DIR, "bin", "python")
+if os.path.exists(_VENV_PY) and os.path.realpath(sys.prefix) != os.path.realpath(_VENV_DIR):
     os.execv(_VENV_PY, [_VENV_PY] + sys.argv)
 
 import argparse
