@@ -78,6 +78,13 @@ Engineering mapping constants ([high_dam.py](high_dam.py)): elevation 100 m (0 %
 river ≈ 120 m³/s); turbine capacity 0.60 %/tick; generation `P = ρ·g·Q·H·η`
 (ρ=1000, g=9.81, η=0.9) → ~0–100 MW across the band.
 
+> The generation MW above is a **real hydropower equation**. The separate
+> downstream **Dam → Generation → Region** cascade in `impact/consequence.py`
+> (and the dashboard Grid Impact map) is a **Simplified Consequence Model**:
+> threshold-derived (unit trips at DANGER, region impacted on SPILL), not a
+> power-flow, dispatch or flood-routing model. It shows direction and severity
+> of consequence from real data, not a quantitative grid solution.
+
 ---
 
 ## 3. Purdue component map

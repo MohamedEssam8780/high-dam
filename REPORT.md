@@ -258,7 +258,11 @@ flag reads (see §6, future work).
 
 ### 5.3 Consequence cascade — the "so what"
 
-The impact layer derives, from the real captured level traces, the downstream
+The impact layer applies a **Simplified Consequence Model** to the real captured
+level traces (threshold-derived, **not** a power-flow or hydraulic-network model:
+the generation figure is the real hydropower equation P = ρ·g·Q·H·η, but the
+cascade *state* is derived by latching thresholds — the unit trips at the DANGER
+line, the region is impacted on a physical SPILL). It yields the downstream
 cascade **Dam → Generation → Region**: loss of control destabilizes hydro
 generation, which impacts regional supply.
 

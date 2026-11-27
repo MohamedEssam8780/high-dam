@@ -149,7 +149,7 @@
 
           <!-- cascade -->
           <div class="panel cascade-panel">
-            <div class="panel-label">CONSEQUENCE CASCADE</div>
+            <div class="panel-label">CONSEQUENCE CASCADE <span class="dim" style="font-weight:400">· simplified model</span></div>
             <div class="cascade">
               <div class="casc-stage" data-stage="dam"><span>DAM</span><em>--</em></div>
               <span class="casc-arrow">→</span>
@@ -215,7 +215,7 @@
         </span>
       </div>
       <svg id="gridSvg" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid meet"></svg>
-      <div class="arch-note dim">Power state is <b>derived live, never scripted</b> — from each dam's real
+      <div class="arch-note dim">Power state is a <b>Simplified Consequence Model</b> (threshold-derived, not power-flow): the generation MW is the real P=ρgQHη, but district state is <b>derived live, never scripted</b> — from each dam's real
         true level (reg 0), generation (reg 11, MW) and spill state, using the MVP 7 consequence model:
         unit available → <b>powered</b>; unit tripped at ≥ DANGER (90 %) → <b>at risk</b> (recoverable,
         districts on reserve); reservoir SPILL (≥ 99 %) → station lost → <b>blackout</b>, terminal for the

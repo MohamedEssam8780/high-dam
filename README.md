@@ -148,8 +148,10 @@ Two complementary findings:
 
 ![Detection & containment metrics](figures/mvp8_summary.png)
 
-The impact layer derives the downstream consequence — **Dam → Generation →
-Region** — from the real captured traces: undefended overflow → generation lost →
+The impact layer applies a **Simplified Consequence Model** (threshold-derived,
+not a power-flow model: the generation MW is the real P=ρgQHη, but the downstream
+state is derived by latching thresholds) to the real captured traces — **Dam →
+Generation → Region**: undefended overflow → generation lost →
 regional impact (red); defended → contained (green).
 
 ![Consequence cascade](figures/impact_cascade.png)

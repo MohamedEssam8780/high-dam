@@ -438,3 +438,10 @@ REGION EAST style) — no real country, coordinates, cities or facilities.
   0 % spill** (detection ≠ prevention). Navigator layer + `figures/mvp8_summary.png`
   regenerated. Datasets: `data/mvp8_{trials,results}.{csv,json}`,
   `data/mvp8_attack_ics_navigator.json`, `data/mvp11_ablation*`.
+- **B6** — **impact model naming**. Confirmed `gen_mw` in `high_dam.py` IS the
+  real hydropower equation **P = ρ·g·Q·H·η**. But the Dam → Generation → Region
+  *cascade state* (`impact/consequence.py`, dashboard Grid Impact) is
+  threshold-derived (unit trips at DANGER, region impacted on SPILL), so it is now
+  labelled a **"Simplified Consequence Model"** (not a power-flow / dispatch /
+  flood-routing model) in `consequence.py`, README, REPORT, MODEL.md and the
+  dashboard template.

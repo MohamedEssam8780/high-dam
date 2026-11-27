@@ -1,6 +1,15 @@
 #!/usr/bin/env python3
 """
-IMPACT / AWARENESS LAYER (MVP 7) — the derived consequence cascade.
+IMPACT / AWARENESS LAYER (MVP 7) — the SIMPLIFIED CONSEQUENCE MODEL.
+
+Naming (B6, honest): this is a **Simplified Consequence Model**, NOT a power-flow
+or hydraulic-network model. The generation MW figure the dam publishes (reg 11)
+IS a real hydropower equation P = rho*g*Q*H*eta (see high_dam.py), but the
+Dam -> Generation -> Region *cascade state* below is derived by simple latching
+thresholds on the measured level (unit trips at the DANGER line; the region is
+"impacted" on a physical SPILL). It shows the direction and severity of the
+downstream consequence from real plant data; it does not solve load flow, dispatch
+or flood routing.
 
 This module answers the "so what?" of the whole lab. It is neither red nor blue:
 it adds NO new attack and NO new defense. It takes a REAL, measured true-level
@@ -186,7 +195,7 @@ def main() -> int:
     c = derive(args.name or name, t, level)
 
     print("=" * 70)
-    print(" CONSEQUENCE CASCADE — %s" % c.name)
+    print(" SIMPLIFIED CONSEQUENCE MODEL (threshold-derived) — %s" % c.name)
     print("=" * 70)
     print(" Dam        : peak %.1f%%  danger=%s  spill=%s  (%d samples)"
           % (c.peak, c.danger, c.spilled, len(c.level)))
