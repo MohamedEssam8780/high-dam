@@ -386,3 +386,18 @@ REGION EAST style) — no real country, coordinates, cities or facilities.
   PLC hung filling, the independent SIS still drives safe-state (no spill) while
   the control case spills. Verified live: rewritten SIS CLI trips at 90 % / resets
   < 80 % on the running channel.
+- **B2** — **Physics Detector hardening** (`defense/physics_detector.py`).
+  Refactored into a stateful, testable `PhysicsDetector` that SEPARATES the four
+  signal classes — commanded (reg 1/2), actuator feedback (reg 8/9), process
+  (reg 7/13) and HMI telemetry (reg 5) — so the attacker can't feed the model the
+  values it falsifies. Three divergence checks: (1) VIEW LIE (commanded
+  prediction vs reported reg 5) — math + thresholds UNCHANGED from MVP 4, so the
+  live T0832 detection and B5 numbers are unaffected; (2) COMMAND vs EXECUTION
+  (gate cmd reg 2 vs position feedback reg 8); (3) COMMAND vs PROCESS (expected
+  vs measured outflow reg 13, one-directional so relief never alerts). Checks 2–3
+  are **debounced** (must persist `persist_s`, default 3 s) so a one-tick feedback
+  lag during a normal gate transition never fires — honest: they don't trip on
+  the current 4-attack suite, they add robustness vs a sustained actuator/process
+  spoof + sensor faults. `tests/test_physics_detector.py` (6 cases) exercises all
+  three + the transient-no-fire + relief-no-fire guards. Verified live on an
+  isolated dam: real A2 → 11 T0832 alerts, **0** T0831 false positives.
