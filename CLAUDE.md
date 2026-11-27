@@ -372,3 +372,17 @@ REGION EAST style) — no real country, coordinates, cities or facilities.
   testable. New `tests/test_coverage_attribution.py` proves A4 (T0836) is **not**
   marked detected by A1's earlier IDS alert, that the IDS never credits recon
   (honeypot does), and GRAND has no detection. All tests pass.
+- **B1** — **SIS honesty + fail-safe + failure tests**. Docs/UI now state the SIS
+  is a **logical/process separation inside a software simulation** (separate
+  Modbus context, isolated loopback port, separate sensor path + decision
+  process) illustrating the IEC 61511/ISA 84 BPCS-vs-SIS principle — **not**
+  physical/certified SIL independence (README, REPORT §3, STANDARDS, dashboard
+  RED-vs-BLUE SIS card). Refactored `defense/sis.py` into a pure, testable
+  `SISLogic` + CLI. Added **fail-safe**: a safety measurement lost for
+  `--stale-timeout` (default 1 s) forces a trip (danger assumed) instead of
+  holding the last-good value. New `tests/test_sis.py`: hysteresis, fail-safe on
+  lost measurement, "never reports safe on a dead sensor", and an **engine
+  integration** proving that with the BPCS trip failed (reg-6 inhibited) and the
+  PLC hung filling, the independent SIS still drives safe-state (no spill) while
+  the control case spills. Verified live: rewritten SIS CLI trips at 90 % / resets
+  < 80 % on the running channel.

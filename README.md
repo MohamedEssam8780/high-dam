@@ -38,8 +38,15 @@ result is a direct contrast. Everything is generic and fictional.
 
 The PLC's reg-6 trip is a **control-layer (BPCS)** safety — writable from the
 control network, hence defeatable. The **SIS** is a separate, isolated safety
-layer the attacker cannot reach. That separation is the project's headline lesson
-(see [REPORT.md](REPORT.md)).
+layer the attacker cannot reach, and it is **fail-safe** (a lost safety
+measurement trips rather than holding "safe"). That separation is the project's
+headline lesson (see [REPORT.md](REPORT.md)).
+
+> **Honesty note.** "Independent" here means a **logical/process separation in a
+> single-host software simulation** (separate Modbus context, isolated loopback
+> port, separate sensor path and decision process) that illustrates the IEC 61511
+> / ISA 84 BPCS-vs-SIS principle — **not** physical separation and **not** a
+> certified SIL-rated SIS. Failure modes are tested in `tests/test_sis.py`.
 
 ---
 

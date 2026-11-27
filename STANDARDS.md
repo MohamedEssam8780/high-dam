@@ -116,7 +116,11 @@ into **zones**; the comms paths between them are **conduits**.
   Flow / SC-7 boundary isolation**: the control-network attacker has no route to
   it, which is exactly why A4 (T0836 Modify Parameter) can disable the reg-6 BPCS trip but cannot
   defeat the SIS. It realizes the IEC 61511 / ISA 84 BPCS-vs-SIS independence
-  principle in 62443 zone terms.
+  principle in 62443 zone terms. **Scope note:** this is a *logical/process*
+  separation inside a single-host software simulation (separate Modbus context,
+  isolated loopback port, separate sensor path and decision process), not
+  physical separation and not a certified SIL-rated SIS — it illustrates the
+  principle, it does not claim the certification.
 - **Monitoring / SOC zone** (L3): the IDS, Physics Detector and dashboard observe
   the Control conduit; they are detection, not an enforcement boundary.
 

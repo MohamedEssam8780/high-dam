@@ -1439,7 +1439,7 @@ function updateRedBlue(st, now) {
     + `<div class="sees">SEES the falsified view — does not correct the HMI or stop the rise.</div></div>`
     + `<div class="rb-arrow">▼ seen, not stopped</div>`
     + `<div class="rb-card rb-layer sis"><div class="t">③ INDEPENDENT SIS <span class="rb-tag prev">PREVENT · isolated</span></div>`
-    + `<div class="v">own true-level feed on the isolated :5021 safety conduit (FR5/FR7); opens emergency relief at ≥ 90 %</div>`
+    + `<div class="v">own true-level feed on the isolated :5021 safety conduit (FR5/FR7); opens emergency relief at ≥ 90 %; fail-safe (a lost measurement trips). Logical/process separation in a software sim — not a certified SIS.</div>`
     + `<div class="k">state now</div><div class="v"><b style="color:${d.sis_trip ? "var(--info)" : "var(--normal)"}">`
     + `${d.sis_trip === undefined || d.sis_trip === null ? "no data" : d.sis_trip ? "TRIPPED — relief open" : "ARMED"}</b></div>`
     + `<div class="k">this session (latest run per attack)</div><div class="ev">${evRow("SIS")}</div>`

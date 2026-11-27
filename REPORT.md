@@ -154,7 +154,20 @@ operator* (2–3), to *removing the safety that was silently saving the plant* (
    an isolated channel, it reads the true level from its own sensor feed, trips
    on an absolute threshold, and engages the emergency relief regardless of what
    the PLC or attacker commands. It cannot be reached or inhibited from the
-   control network.
+   control network. It is **fail-safe**: if the safety measurement is lost (the
+   channel cannot be read for longer than a stale window), it assumes danger and
+   trips — it does not keep reporting the last-good "safe" value.
+
+   > **Scope of "independent" (honesty note).** This is a **logical and process
+   > separation inside a single-host software simulation**: a separate Modbus
+   > context on an isolated loopback port, a separate sensor path, a separate
+   > decision process. It demonstrates the IEC 61511 / ISA 84 **BPCS-vs-SIS
+   > independence principle** — it is **not** physical separation and **not** a
+   > certified Safety Instrumented System (no SIL rating, no hardware fault
+   > tolerance, no proof-tested final elements). A real SIS would be a separate
+   > certified logic solver with its own field sensors, final elements and wiring.
+   > Failure modes are exercised in `tests/test_sis.py` (BPCS-failed and
+   > lost-measurement cases).
 
 Defenses 1–2 are detection; defense 3 is prevention. The distinction is the
 whole point of the results.
