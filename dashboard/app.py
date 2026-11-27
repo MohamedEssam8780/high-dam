@@ -76,6 +76,11 @@ STATE = {
     "pd_fired": False,      # the Physics Detector has raised >=1 alert this session
     "hp_techs": set(),      # D7: recon techniques a REAL honeypot alert has carried
     "fired_on": {"high": set(), "grand": set()},   # techniques launched per dam
+    # A3 per-event attribution: a technique is "detected" on a dam ONLY via a real
+    # alert tied to an attack that used it, inside that attack's window. Each value
+    # is the first such event: {scenario, attack_id, detector, latency, ts}.
+    "detected_techs": {"high": {}, "grand": {}},
+    "events": collections.deque(maxlen=200),       # structured detection events (audit trail)
     "active_attack": None,
     "started": time.time(),
     # D4 attack-state layer — built ONLY from the runner's real FIRING/DONE/RESTORE
@@ -90,13 +95,30 @@ LIE_ON, LIE_OFF = 3.0, 1.5   # % gap true-vs-reported that opens / closes a view
 SRC_RE = re.compile(r"src=(\d+\.\d+\.\d+\.\d+)")
 KV_RE = re.compile(r"(\w+)=(\S+)")
 
-# Which detector (if any) catches each technique — the fixed, measured mapping
-# from the MVP 8 evaluation. Recon (reads) is caught by nothing: honestly missed.
+# Which detector CAN catch each technique — the fixed, measured mapping from the
+# MVP 8 evaluation. A technique is only ever credited "detected" when a REAL alert
+# from exactly this detector is attributed to an attack that used the technique,
+# inside that attack's own window (per-event attribution — see A3). Recon (reads)
+# is caught only by the honeypot ("hp"); nothing else flags it.
 DETECTOR_FOR = {
     "T0855": "ids", "T0836": "ids", "T0831": "ids", "T0878": "ids",  # writes (T0878=A5 alarm-suppress write)
     "T0832": "pd",                                                    # forged view
+    "T0846": "hp", "T0888": "hp", "T0801": "hp",                      # recon -> honeypot only
 }
 RECON = {"T0846", "T0888", "T0801"}
+# Alert-log source label -> detector key used in DETECTOR_FOR. SIS is a preventer,
+# not a detector, so it maps to nothing and can never credit a technique.
+SRC2DET = {"IDS": "ids", "Physics Detector": "pd", "Honeypot": "hp"}
+# attack-name prefix -> short attack id, for per-event attribution records.
+ATTACK_ID = {"recon": "recon", "attack1": "a1", "attack2": "a2", "attack3": "a3",
+             "attack4": "a4", "attack5": "a5"}
+
+
+def _attack_id(name):
+    for pre, aid in ATTACK_ID.items():
+        if name and name.startswith(pre):
+            return aid
+    return name or "?"
 
 
 MW_HIST = {}        # dam key -> deque of (t, MW) for the 30 s delivered average
@@ -238,41 +260,61 @@ def _tail(path, on_line):
             on_line(line.rstrip("\n"))
 
 
-def _alert_tailer(path, source, severity, flag=None):
-    seen = collections.deque(maxlen=12)
-
-    def on_line(line):
-        if "ALERT" not in line and "SIS TRIP" not in line:
-            return
-        techs = TECH_RE.findall(line)
-        m = TS_RE.search(line)
-        ts = m.group(1) if m else time.strftime("%H:%M:%S")
-        # Collapse the loopback double-count AND the per-write flood into one feed
-        # entry per source+technique-set per second (the alert number is dropped).
-        key = (source, ts, tuple(techs))
+def handle_alert_line(line, source, severity, flag=None, seen=None):
+    """Process one detector-log line. Module-level so tests can drive it directly.
+    `seen` is a per-tailer dedupe deque; pass one to suppress repeats."""
+    if "ALERT" not in line and "SIS TRIP" not in line:
+        return
+    techs = TECH_RE.findall(line)
+    m = TS_RE.search(line)
+    ts = m.group(1) if m else time.strftime("%H:%M:%S")
+    # Collapse the loopback double-count AND the per-write flood into one feed
+    # entry per source+technique-set per second (the alert number is dropped).
+    key = (source, ts, tuple(techs))
+    if seen is not None:
         if key in seen:
             return
         seen.append(key)
-        with LOCK:
-            if flag:
-                STATE[flag] = True   # this detector has fired at least once
-            rec = _owning_attack(time.time())
-            if rec is not None:      # tie this real alert to the attack it fell inside
-                rec["alerts"][source] = rec["alerts"].get(source, 0) + 1
-                rec["first_alert"].setdefault(source, round(time.time() - rec["started"], 1))
-                for ip in SRC_RE.findall(line):
-                    if ip not in rec["observed_src"]:
-                        rec["observed_src"].append(ip)
-            if source == "Honeypot":
-                STATE["hp_techs"].update(techs)
-            if source == "Physics Detector":
-                STATE["pd_last"] = {"ts": ts, "text": _clean(line), "rx": time.time()}
-            STATE["alerts"].appendleft({
-                "source": source, "severity": severity, "ts": ts,
-                "techniques": techs, "text": _clean(line),
-                "rx": time.time(),
-            })
-    _tail(path, on_line)
+    with LOCK:
+        if flag:
+            STATE[flag] = True   # this detector has fired at least once
+        rec = _owning_attack(time.time())
+        if rec is not None:      # tie this real alert to the attack it fell inside
+            rec["alerts"][source] = rec["alerts"].get(source, 0) + 1
+            lat = round(time.time() - rec["started"], 1)
+            rec["first_alert"].setdefault(source, lat)
+            for ip in SRC_RE.findall(line):
+                if ip not in rec["observed_src"]:
+                    rec["observed_src"].append(ip)
+            # A3: credit ONLY the techniques this attack used that THIS detector
+            # is the right one for — a genuine per-event (scenario/attack/
+            # technique/detector/timestamp) attribution, never a session flag.
+            det = SRC2DET.get(source)
+            dam = rec.get("target")
+            if det and dam in STATE["detected_techs"]:
+                for tid in rec.get("techniques", []):
+                    if DETECTOR_FOR.get(tid) != det:
+                        continue
+                    ev = {"scenario": rec.get("name"),
+                          "attack_id": _attack_id(rec.get("name")),
+                          "technique": tid, "detector": source,
+                          "dam": dam, "latency": lat, "ts": ts}
+                    STATE["events"].appendleft(ev)
+                    STATE["detected_techs"][dam].setdefault(tid, ev)
+        if source == "Honeypot":
+            STATE["hp_techs"].update(techs)
+        if source == "Physics Detector":
+            STATE["pd_last"] = {"ts": ts, "text": _clean(line), "rx": time.time()}
+        STATE["alerts"].appendleft({
+            "source": source, "severity": severity, "ts": ts,
+            "techniques": techs, "text": _clean(line),
+            "rx": time.time(),
+        })
+
+
+def _alert_tailer(path, source, severity, flag=None):
+    seen = collections.deque(maxlen=12)
+    _tail(path, lambda line: handle_alert_line(line, source, severity, flag, seen))
 
 
 def _clean(line):
@@ -291,77 +333,90 @@ def _owning_attack(now):
     return None
 
 
+def handle_attack_line(line):
+    """Process one attack.log line. Module-level so tests can drive it directly."""
+    parts = line.split()
+    if len(parts) < 2:
+        return
+    techs = TECH_RE.findall(line)
+    kv = dict(KV_RE.findall(line))
+    m = TS_RE.search(line)
+    hms = m.group(1) if m else time.strftime("%H:%M:%S")
+    try:
+        t = float(kv.get("t", ""))
+    except ValueError:
+        t = time.time()                 # older runner without t=: time we saw it
+    with LOCK:
+        if "FIRING" in line:
+            STATE["firing"] = set(techs)
+            STATE["ever_fired"].update(techs)
+            if kv.get("target") in STATE["fired_on"]:
+                STATE["fired_on"][kv["target"]].update(techs)
+            m = re.search(r"FIRING\s+(\S+)", line)
+            STATE["active_attack"] = m.group(1) if m else None
+            if STATE["attack"] is not None:          # unterminated previous record
+                STATE["history"].appendleft(STATE["attack"])
+            STATE["attack"] = {
+                "name": STATE["active_attack"], "target": kv.get("target"),
+                "techniques": techs, "src": kv.get("src"),
+                "started": t, "started_hms": hms, "stopped": None, "stopped_hms": None,
+                "rc": None, "alerts": {}, "first_alert": {}, "observed_src": [],
+            }
+        elif "DONE" in line:
+            STATE["firing"] = set()
+            STATE["active_attack"] = None
+            rec = STATE["attack"]
+            if rec is not None:
+                rec["stopped"], rec["stopped_hms"], rec["rc"] = t, hms, kv.get("rc")
+                STATE["history"].appendleft(rec)
+                STATE["attack"] = None
+        elif "RESTORE" in line:
+            STATE["restore"] = {"target": kv.get("target"), "by": kv.get("by"),
+                                "level": kv.get("level"), "t": t, "hms": hms}
+        elif "IDLE" in line:
+            STATE["firing"] = set()
+            STATE["active_attack"] = None
+
+
 def _attack_tailer(path):
-    def on_line(line):
-        parts = line.split()
-        if len(parts) < 2:
-            return
-        techs = TECH_RE.findall(line)
-        kv = dict(KV_RE.findall(line))
-        m = TS_RE.search(line)
-        hms = m.group(1) if m else time.strftime("%H:%M:%S")
-        try:
-            t = float(kv.get("t", ""))
-        except ValueError:
-            t = time.time()                 # older runner without t=: time we saw it
-        with LOCK:
-            if "FIRING" in line:
-                STATE["firing"] = set(techs)
-                STATE["ever_fired"].update(techs)
-                if kv.get("target") in STATE["fired_on"]:
-                    STATE["fired_on"][kv["target"]].update(techs)
-                m = re.search(r"FIRING\s+(\S+)", line)
-                STATE["active_attack"] = m.group(1) if m else None
-                if STATE["attack"] is not None:          # unterminated previous record
-                    STATE["history"].appendleft(STATE["attack"])
-                STATE["attack"] = {
-                    "name": STATE["active_attack"], "target": kv.get("target"),
-                    "techniques": techs, "src": kv.get("src"),
-                    "started": t, "started_hms": hms, "stopped": None, "stopped_hms": None,
-                    "rc": None, "alerts": {}, "first_alert": {}, "observed_src": [],
-                }
-            elif "DONE" in line:
-                STATE["firing"] = set()
-                STATE["active_attack"] = None
-                rec = STATE["attack"]
-                if rec is not None:
-                    rec["stopped"], rec["stopped_hms"], rec["rc"] = t, hms, kv.get("rc")
-                    STATE["history"].appendleft(rec)
-                    STATE["attack"] = None
-            elif "RESTORE" in line:
-                STATE["restore"] = {"target": kv.get("target"), "by": kv.get("by"),
-                                    "level": kv.get("level"), "t": t, "hms": hms}
-            elif "IDLE" in line:
-                STATE["firing"] = set()
-                STATE["active_attack"] = None
-    _tail(path, on_line)
+    _tail(path, handle_attack_line)
 
 
 def _coverage():
     """Per-technique status for HIGH (defended) plus the GRAND contrast.
-    Recon techniques count as detected ONLY if a real honeypot alert carried
-    that technique id (D7); writes/view use the fixed IDS/PD mapping (MVP 10)."""
+
+    A3 — per-event attribution: a technique is "detected" ONLY when a real alert
+    from the right detector was tied to an attack that used the technique, inside
+    that attack's window (STATE["detected_techs"], populated in _alert_tailer).
+    No session-wide ever-fired flag is consulted, so e.g. T0836/A4 is never
+    credited just because the IDS fired earlier for A1 — the crediting alert must
+    belong to an attack instance that actually used the technique."""
     firing = STATE["firing"]
     fired_h, fired_g = STATE["fired_on"]["high"], STATE["fired_on"]["grand"]
+    det_h, det_g = STATE["detected_techs"]["high"], STATE["detected_techs"]["grand"]
     a = STATE["attack"]
     live_dam = a.get("target") if a else None
     out = []
     for tid, name, stage in TECHNIQUES:
-        if tid in firing and live_dam == "high":
+        ev = det_h.get(tid)
+        if tid in firing and live_dam == "high" and not ev:
             status = "firing"                 # the attack using it is live now
-        elif tid not in fired_h:
-            status = "idle"                   # not launched at HIGH yet this session
-        elif tid in RECON:
-            status = "detected" if tid in STATE["hp_techs"] else "missed"
+        elif ev:
+            status = "detected"               # a real attributed alert exists
+        elif tid in fired_h:
+            status = "missed"                 # launched at HIGH, no attributed alert
         else:
-            det = DETECTOR_FOR.get(tid)
-            has = STATE["ids_fired"] if det == "ids" else STATE["pd_fired"]
-            status = "detected" if has else "missed"
+            status = "idle"                   # not launched at HIGH yet this session
         # GRAND has no detectors and no honeypot: anything launched there is missed
         grand = ("firing" if (tid in firing and live_dam == "grand")
+                 else "detected" if tid in det_g
                  else "missed" if tid in fired_g else "idle")
-        out.append({"id": tid, "name": name, "stage": stage, "status": status,
-                    "grand": grand})
+        row = {"id": tid, "name": name, "stage": stage, "status": status,
+               "grand": grand}
+        if ev:
+            row["by"] = {"detector": ev["detector"], "attack_id": ev["attack_id"],
+                         "latency": ev["latency"], "ts": ev["ts"]}
+        out.append(row)
     return out
 
 
@@ -387,6 +442,8 @@ def snapshot():
             "history": [_rec_out(r) for r in STATE["history"]],
             "restore": STATE["restore"],
             "pd_last": STATE["pd_last"],
+            "detected_events": list(STATE["events"])[:40],   # A3 per-event audit trail
+
             "thresholds": {"band_low": BAND_LOW, "band_high": BAND_HIGH,
                            "danger": DANGER_LEVEL, "spill": SPILL_LEVEL},
             "uptime": time.time() - STATE["started"],

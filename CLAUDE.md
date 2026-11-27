@@ -359,3 +359,16 @@ REGION EAST style) — no real country, coordinates, cities or facilities.
   **prevented** (amber) by the SIS, not "detected". Verified live: the remapped
   `attack4` ran against the live HIGH DAM, disabled reg 6, and the independent
   SIS held the reservoir (peak 87.4 %, no spill) — new T0836 text printed.
+- **A3** — **per-event ATT&CK coverage attribution** (`dashboard/app.py`). Replaced
+  the session-global `ids_fired`/`pd_fired`/`hp_techs` ever-fired flags in
+  `_coverage()` with a real per-event map `STATE["detected_techs"]` + an audit
+  trail `STATE["events"]` (each: scenario, attack_id, technique_id, detector,
+  dam, latency, timestamp). A technique is credited **detected** only when a real
+  alert from the *right* detector (`SRC2DET`/`DETECTOR_FOR`; recon→honeypot only,
+  SIS→never) is attributed to an attack that actually used that technique, inside
+  its window (`_owning_attack`, +3 s grace). Coverage rows now carry a `by`
+  attribution; snapshot exposes `detected_events`. Extracted the log handlers to
+  module level (`handle_attack_line`, `handle_alert_line`) so they are unit-
+  testable. New `tests/test_coverage_attribution.py` proves A4 (T0836) is **not**
+  marked detected by A1's earlier IDS alert, that the IDS never credits recon
+  (honeypot does), and GRAND has no detection. All tests pass.
