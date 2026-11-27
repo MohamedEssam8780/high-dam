@@ -111,14 +111,16 @@ KV_RE = re.compile(r"(\w+)=(\S+)")
 # inside that attack's own window (per-event attribution — see A3). Recon (reads)
 # is caught only by the honeypot ("hp"); nothing else flags it.
 DETECTOR_FOR = {
-    "T0855": "ids", "T0836": "ids", "T0831": "ids", "T0878": "ids",  # writes (T0878=A5 alarm-suppress write)
-    "T0832": "pd",                                                    # forged view
-    "T0846": "hp", "T0888": "hp", "T0801": "hp",                      # recon -> honeypot only
+    "T0855": "ids", "T0836": "ids", "T0831": "ids",   # writes -> Modbus IDS
+    "T0832": "pd",                                     # forged view -> Physics Detector
+    "T0878": "am",                                     # A5 alarm suppression -> Alarm-Integrity monitor
+    "T0846": "hp", "T0888": "hp", "T0801": "hp",       # recon -> honeypot only
 }
 RECON = {"T0846", "T0888", "T0801"}
 # Alert-log source label -> detector key used in DETECTOR_FOR. SIS is a preventer,
 # not a detector, so it maps to nothing and can never credit a technique.
-SRC2DET = {"IDS": "ids", "Physics Detector": "pd", "Honeypot": "hp"}
+SRC2DET = {"IDS": "ids", "Physics Detector": "pd", "Honeypot": "hp",
+           "Alarm Monitor": "am"}
 # attack-name prefix -> short attack id, for per-event attribution records.
 ATTACK_ID = {"recon": "recon", "attack1": "a1", "attack2": "a2", "attack3": "a3",
              "attack4": "a4", "attack5": "a5"}
@@ -211,6 +213,15 @@ def _poll_dam(client, port):
             d.update({"river": r[7] / 10.0, "gate_fb": r[8], "limits": r[9],
                       "turbine": r[10] / 10.0, "gen_mw": r[11] / 10.0,
                       "elev_m": r[12] / 10.0, "outflow": r[13] / 10.0})
+        # F1: read the danger alarm (reg 16) on its OWN — a 0..16 span would hit
+        # the honeytoken tail (regs 14-15) and trip the honeypot.
+        try:
+            ra = client.read_holding_registers(address=16, count=1, device_id=1)
+            if not ra.isError():
+                d["alarm"] = ra.registers[0]
+                d["alarm_suppressed"] = (d["true"] >= DANGER_LEVEL and d["alarm"] == 0)
+        except Exception:
+            pass
         return d
     except Exception:
         return None
@@ -518,7 +529,7 @@ CONSOLE_ATTACKS = {
     "a4": ("attack4-inhibit-safety", "attacker/attack4_inhibit_safety.py",
            ["--hold", "10"], ["T0836"]),
     "a5": ("attack5-alarm-suppression", "attacker/attack5_alarm_suppression.py",
-           ["--hold", "12"], ["T0878"]),
+           ["--hold", "20"], ["T0878"]),
 }
 CAMPAIGN_STAGES = ["recon", "a1", "a2", "a3", "a4"]
 CONSOLE_LOCK = threading.Lock()   # guards the single-attack-at-a-time slot
@@ -628,7 +639,7 @@ def _console_worker(kind, atype, target):
                 _run_one(stg, target, cap)
                 time.sleep(1.5)
         else:
-            cap = 22 if atype == "a3" else 16
+            cap = 26 if atype in ("a3", "a5") else 16
             _run_one(atype, target, cap)
     finally:
         with LOCK:
@@ -751,6 +762,9 @@ def start_threads():
                      daemon=True).start()
     threading.Thread(target=_alert_tailer,
                      args=(os.path.join(LOGDIR, "hp.log"), "Honeypot", "warning"),
+                     daemon=True).start()
+    threading.Thread(target=_alert_tailer,
+                     args=(os.path.join(LOGDIR, "alarm.log"), "Alarm Monitor", "warning"),
                      daemon=True).start()
     threading.Thread(target=_attack_tailer,
                      args=(os.path.join(LOGDIR, "attack.log"),), daemon=True).start()

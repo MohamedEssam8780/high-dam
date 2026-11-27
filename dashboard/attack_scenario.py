@@ -59,6 +59,9 @@ STEPS = [
      ["T0836"], ["--hold", "10"], 12),      # T0836 Modify Parameter -> impact T0837/T0880
     ("attack4-inhibit-safety-HIGH", "attacker/attack4_inhibit_safety.py", "high",
      ["T0836"], ["--hold", "10"], 12),
+    # F1: Alarm Suppression (T0878) — distinct from A2; the Alarm-Integrity monitor catches it
+    ("attack5-alarm-suppression-HIGH", "attacker/attack5_alarm_suppression.py", "high",
+     ["T0878"], ["--hold", "18"], 20),
 ]
 
 

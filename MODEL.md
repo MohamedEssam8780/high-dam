@@ -65,6 +65,7 @@ never write them.
 | **11** | generation | MW ×10 | generator output (0 when tripped) | **new** |
 | **12** | reservoir elevation | m ×10 | engineering unit (stage curve) | **new** |
 | **13** | total outflow | m³/s ×10 | spillway + turbine (+ relief) | **new** |
+| **16** | danger alarm | 0/1 | high-high alarm annunciator; Attack 5 (T0878) suppresses it | **F1** |
 
 \* reg 1's *meaning* in the map is unchanged ("pump 0/1") and its physical effect
 (auxiliary inflow) is unchanged; only its narrative role is clarified as a

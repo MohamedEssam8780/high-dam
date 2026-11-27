@@ -78,7 +78,8 @@ def wait_port(port, timeout=12.0):
 
 def cleanup_ports():
     for pat in ("high_dam.py", "grand_dam.py", "defense/sis.py",
-                "defense/physics_detector.py", "dashboard/attack_scenario.py"):
+                "defense/physics_detector.py", "defense/alarm_monitor.py",
+                "dashboard/attack_scenario.py"):
         subprocess.call(["pkill", "-f", pat],
                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for pat in ("defense/modbus_ids.py", "defense/honeypot.py"):
@@ -157,6 +158,9 @@ def main():
     spec("SIS", [PY, "defense/sis.py", "--port", str(SAFETY_PORT)], "sis.log")
     spec("Physics Detector", [PY, "defense/physics_detector.py", "--host",
          "127.0.0.1", "--port", str(HIGH_PORT), "--log", pd_log], "pd_stdout.log")
+    spec("Alarm Monitor", [PY, "defense/alarm_monitor.py", "--host", "127.0.0.1",
+         "--port", str(HIGH_PORT), "--log", os.path.join(LOGDIR, "alarm.log")],
+         "alarm_stdout.log")
     if not args.no_ids:
         spec("Modbus IDS", [PY, "defense/modbus_ids.py", "--iface", "lo", "--port",
              str(HIGH_PORT), "--log", ids_log, "--allow", "127.0.0.2"], "ids_stdout.log", sudo=True)

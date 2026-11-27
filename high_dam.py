@@ -78,7 +78,7 @@ R_TURBINE_FLOW = 10  # turbine discharge, m^3/s x10 (share of controlled release
 R_GENERATION = 11    # generator output, MW x10 (0 when tripped)
 R_RES_ELEV = 12      # reservoir elevation, m x10 (engineering unit, stage curve)
 R_TOTAL_OUTFLOW = 13 # total outflow (spillway + turbine), m^3/s x10
-N_REGS = 16
+N_REGS = 17          # F1: reg 16 = danger-alarm annunciator (14-15 are honeytokens)
 # ---- D7 deception layer: honeytokens (HIGH DAM only, with --decoy) ----------
 # No legitimate process ever touches these (max legit read is reg 13, unit 1):
 #   HT-1  any Modbus unit id other than 1 on the HIGH control port   -> T0846
@@ -87,6 +87,15 @@ N_REGS = 16
 # The honeypot sensor (defense/honeypot.py) alerts on any access to them.
 R_HT_MAINT, R_HT_FW = 14, 15
 HT_TAIL_VALUES = (0, 3127)          # "maintenance mode = 0", "firmware build 3127"
+# ---- F1: danger / high-high ALARM annunciator (reg 16) ----------------------
+# The PLC raises this annunciator (1) whenever the TRUE level reaches DANGER, so
+# the operator/HMI gets a high-high alarm. It is the ANNOUNCEMENT of danger, NOT
+# the trip (reg 6) and NOT the level (reg 5). Attack 5 (T0878 Alarm Suppression)
+# writes it back to 0 while the level really is in danger, so the alarm never
+# annunciates. The Alarm-Integrity monitor (defense/alarm_monitor.py) catches
+# that by comparing reg 0 (true) against reg 16. Placed AFTER the honeytoken
+# tail (14-15) so a lone read of reg 16 never overlaps HT-3.
+R_DANGER_ALARM = 16
 DECOY_BASE = 100
 DECOY_VALUES = (0, 0, 4660, 1, 0, 2021, 7, 0)   # mode, override, unlock-hash, ...
 DEVICE_ID = 0      # SimDevice id 0 == "all devices": answers any Modbus unit id
@@ -404,6 +413,12 @@ class Dam:
             int(round(elev_m * 10)),            # 12 reservoir elevation m x10
             int(round(total_outflow_m3s * 10)), # 13 total outflow m^3/s x10
         ])
+
+        # F1: the PLC re-asserts the high-high danger ALARM every scan from the
+        # TRUE level. Written separately (reg 16) so it never touches the
+        # honeytoken tail 14-15. Attack 5 overwrites it with 0 to suppress it.
+        await self._write_regs(R_DANGER_ALARM,
+                               [1 if new_level >= DANGER_LEVEL else 0])
 
         # 5) Record history and render the operator HMI (shows the REPORTED
         #    value; the actual level is annotated for our ground-truth view).

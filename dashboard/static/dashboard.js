@@ -879,6 +879,8 @@ const ATK = {
     targets: ["hmi", "outputs", "gate", "conduit"] },
   "attack4-inhibit-safety": { short: "A4", label: "Modify Parameter (T0836) — PLC safety trip disabled → Loss of Protection",
     targets: ["trip", "outputs", "gate", "conduit"] },
+  "attack5-alarm-suppression": { short: "A5", label: "Alarm Suppression (T0878) — danger alarm held dark while the level truly rises",
+    targets: ["hmi", "outputs", "gate", "conduit"] },
 };
 const DAMNAME = { high: "HIGH DAM", grand: "GRAND DAM" };
 const DET_ON = { high: ["Honeypot", "IDS", "Physics Detector", "SIS"], grand: [] };   // what is deployed
@@ -1330,11 +1332,13 @@ const RB_ATTACKS = [
     tech: ["T0832", "T0831"], target: "HMI feed reg 5 + gate reg 2 cracked for a slow rise" },
   { key: "a4", prefix: "attack4-inhibit-safety", name: "A4 · Disable Safety Trip",
     tech: ["T0836", "→T0837/T0880", "+T0831"], target: "PLC safety-trip enable reg 6 (modify param) + pump/gate reg 1/2" },
+  { key: "a5", prefix: "attack5-alarm-suppression", name: "A5 · Alarm Suppression",
+    tech: ["T0878", "+T0831"], target: "danger-alarm reg 16 (held dark) + pump/gate reg 1/2" },
 ];
 const RB_RECON = { key: "recon", prefix: "recon", name: "R0 · Recon / discovery",
   tech: ["T0846", "T0888", "T0801"],
   target: "port sweep · unit-id sweep (HT-1) · register-map sweep (HT-2) · process-image poll 0..15 (HT-3)" };
-const LAYERS = [["Honeypot", "HONEYPOT", "hp"], ["IDS", "IDS", "ids"], ["Physics Detector", "PHYSICS DET.", "pd"], ["SIS", "IND. SIS", "sis"]];
+const LAYERS = [["Honeypot", "HONEYPOT", "hp"], ["IDS", "IDS", "ids"], ["Physics Detector", "PHYSICS DET.", "pd"], ["Alarm Monitor", "ALARM INTEG.", "am"], ["SIS", "IND. SIS", "sis"]];
 let MV8 = {};
 function loadMvp8() {
   fetch("/api/mvp8").then(r => r.json()).then(rows => {
@@ -1411,11 +1415,14 @@ function rbMatrix(st, recs, dam) {
       const na = t => `<td class="none"><div class="cv">n/a</div><div class="ag">${t}</div></td>`;
       cells = rbHpCell(rec, true)
         + rbDetCell(rec, "IDS", null)
-        + na("no process effect to detect") + na("nothing to prevent");
+        + na("no process effect to detect")
+        + na("no alarm to suppress")
+        + na("nothing to prevent");
     } else {
       cells = rbHpCell(rec, false)
         + rbDetCell(rec, "IDS", agH, "ids_rate", "ids_lat_mean", "ids_lat_sd")
         + rbDetCell(rec, "Physics Detector", agH, "pd_rate", "pd_lat_mean", "pd_lat_sd")
+        + rbDetCell(rec, "Alarm Monitor", null)
         + rbSisCell(rec, agH, agG);
     }
     if (isRecon) {

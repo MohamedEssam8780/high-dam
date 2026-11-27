@@ -41,6 +41,8 @@ stage is caught or contained. Every attack maps to MITRE ATT&CK for ICS.
 | 11 | generation MW ×10 | **D1** generator output; 0 when tripped (≥DANGER or spill) |
 | 12 | reservoir elevation m ×10 | **D1** engineering unit (stage curve 100–150 m) |
 | 13 | total outflow m³/s ×10 | **D1** spillway + turbine (+ relief) |
+| 14–15 | maintenance status words | **D7** honeytokens HT-3 (bait; no legit reader) |
+| 16 | danger alarm 0/1 | **F1** high-high alarm; Attack 5 (T0878) holds it 0 while in danger |
 
 Regs 0–6 are unchanged (meanings, scaling, attack surface); regs 7–13 are
 **additive, read-only** field/engineering telemetry (attacks never write them).
@@ -53,9 +55,9 @@ Thresholds: operating band 30–80%, DANGER 90%, SPILL/overflow 99%.
 ## Layout
 - `high_dam.py` — the simulation engine (physics + PLC + Modbus server + HMI +
   plotting). `grand_dam.py` reuses it with no defenses (label/port only).
-- `attacker/` — `recon_read.py`, `attack1`..`attack4` (Py3.6, raw-socket Modbus).
+- `attacker/` — `recon_read.py`, `attack1`..`attack5` (Py3.6, raw-socket Modbus).
 - `defense/` — `modbus_ids.py`, `physics_detector.py`, `sis.py`, `sweep_drift.py`,
-  `honeypot.py` (D7 honeytoken sensor).
+  `honeypot.py` (D7 honeytoken sensor), `alarm_monitor.py` (F1 Alarm-Integrity monitor).
 - `impact/` — consequence/awareness layer (MVP 7): `capture.py` (Modbus observer
   + scenario orchestrator), `consequence.py` (derivation model), `impact_panel.py`.
 - `metrics/` — metrics & evaluation (MVP 8): `run_trials.py` (real-run harness),
@@ -503,3 +505,24 @@ REGION EAST style) — no real country, coordinates, cities or facilities.
   1.9 API, and the live state fields flow. (Headless render capture remains
   unavailable in this sandbox — no X/GL/xvfb — so visual confirmation is by
   asset/DOM/code review, as for C/D.)
+
+- **F1** — **Attack 5: Alarm Suppression (T0878) + Alarm-Integrity monitor**. A
+  NEW, distinct attack: it drives the level into danger while continuously
+  holding the high-high **danger-alarm register (reg 16)** at 0, so the alarm
+  never annunciates — different from A2 (which falsifies the level value; A5
+  leaves the level truthful and hides only the alarm). Engine: added **reg 16**
+  (danger alarm; `N_REGS` 16→17), re-asserted each scan from the TRUE level,
+  placed AFTER the honeytoken tail (14-15) so a lone read never trips HT-3.
+  Attacker `attacker/attack5_alarm_suppression.py` (Py3.6, raw socket). Blue:
+  `defense/alarm_monitor.py` (Modbus client, no sudo) reads reg 0 and reg 16 as
+  TWO single-register reads and alerts T0878 over a sliding window when danger is
+  reached but the alarm stayed dark. Dashboard: `DETECTOR_FOR["T0878"]="am"` (the
+  alarm monitor, NOT the IDS, credits T0878); tails `alarm.log`; polls reg 16
+  separately (never 0..16, which would hit HT-3); launcher runs the monitor;
+  console + demo scenario gained A5; RED-vs-BLUE got an A5 row + an ALARM INTEG.
+  column; coverage shows T0878. `tests/test_alarm.py` (4) + updated register-map
+  test (N_REGS 17). Verified live end-to-end: A5 drove HIGH to 90.5 %, alarm held
+  dark, the Alarm-Integrity monitor fired T0878 (+6.3 s) and the dashboard
+  credited **T0878 detected → a5 via Alarm Monitor** (the IDS correctly credited
+  only T0831/T0836/T0855 in the same window — per-event attribution intact).
+  32 tests pass.

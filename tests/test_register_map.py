@@ -13,7 +13,8 @@ def test_register_constants():
             hd.R_LEVEL_HMI, hd.R_SAFETY_INHIBIT) == (0, 1, 2, 3, 4, 5, 6)
     assert (hd.R_RIVER_INFLOW, hd.R_GATE_POS_FB, hd.R_LIMIT_SW, hd.R_TURBINE_FLOW,
             hd.R_GENERATION, hd.R_RES_ELEV, hd.R_TOTAL_OUTFLOW) == (7, 8, 9, 10, 11, 12, 13)
-    assert hd.N_REGS == 16
+    assert hd.R_DANGER_ALARM == 16
+    assert hd.N_REGS == 17
     assert (hd.S_LEVEL, hd.S_TRIP) == (0, 1)
 
 

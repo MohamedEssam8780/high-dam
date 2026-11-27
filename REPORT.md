@@ -131,6 +131,7 @@ Each stage maps to **MITRE ATT&CK for ICS**:
 | 2 | **Manipulation of view** (`attack2`) — drive the level up while continuously overwriting the HMI register with a frozen safe value | T0832 Manipulation of View (+ T0831) |
 | 3 | **Stealthy slow drift** (`attack3`) — crack the gate to a computed partial opening so the level creeps up slowly under a frozen HMI (a cumulative lie a rate check may miss) | T0832 · T0831 |
 | 4 | **Disable the safety trip** (`attack4`) — write reg 6 = 1 to modify the PLC safety-trip *enable* parameter off, *then* drive the level past the spill line | **T0836 Modify Parameter** → impact **T0837 Loss of Protection / T0880 Loss of Safety** (+ T0831/T0832) |
+| 5 | **Alarm suppression** (`attack5`) — drive the level into danger while continuously holding the high-high **danger-alarm register (reg 16)** at 0, so the alarm never annunciates (distinct from A2: the level reads truthfully, only the alarm is hidden) | **T0878 Alarm Suppression** (+ T0831) |
 
 The chain escalates deliberately: from *being noisy* (1), to *lying to the
 operator* (2–3), to *removing the safety that was silently saving the plant* (4).
@@ -149,6 +150,13 @@ operator* (2–3), to *removing the safety that was silently saving the plant* (
    from the actuator state (pump/gate) and the known plant model, integrates that
    over a sliding window, and alerts when the reported change diverges beyond a
    threshold. Catches manipulation of view (T0832) that the IDS cannot *see*.
+
+4. **Alarm-Integrity monitor** (`defense/alarm_monitor.py`) — reads the true
+   level (reg 0) and the danger alarm (reg 16) on two separate single-register
+   reads (never touching the honeytoken tail 14-15) and alerts **T0878** when a
+   danger condition is live but its alarm is held dark. Catches Attack 5, which
+   the write-IDS sees only as generic writes and the Physics Detector is not
+   designed for.
 
 3. **Independent SIS** (`defense/sis.py`) — the only **preventive** control. On
    an isolated channel, it reads the true level from its own sensor feed, trips
@@ -251,8 +259,9 @@ river inflow, so the dataset was regenerated — see MODEL.md §6.)
 | T0836 Modify Parameter (reg 6, disable trip) | 🟢 detected | Modbus IDS |
 | T0837 Loss of Protection *(impact)* | 🟡 prevented | Independent SIS (impact averted, not a detector) |
 | T0880 Loss of Safety *(impact)* | 🟡 prevented | Independent SIS (safety survives on an isolated layer) |
+| T0878 Alarm Suppression | 🟢 detected | Alarm-Integrity monitor (reg 0 vs reg 16) |
 
-**4 active techniques detected; the two Attack-4 impacts (T0837/T0880) prevented by the independent SIS.** The three missed are the **passive reconnaissance**
+**5 active techniques detected (incl. T0878 by the Alarm-Integrity monitor); the two Attack-4 impacts (T0837/T0880) prevented by the independent SIS.** The three missed are the **passive reconnaissance**
 techniques — a deliberate, honestly-reported gap: a write-oriented IDS does not
 flag reads (see §6, future work).
 

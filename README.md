@@ -33,7 +33,7 @@ result is a direct contrast. Everything is generic and fictional.
        ║ SIS  :5021 isolated loopback  ║     GRAND DAM = same engine, defenses OFF
        ║ absolute trip ≥90% → relief   ║
        ║ (un-inhibitable from control) ║     Registers: 0 true level · 1 pump · 2 gate
-       ╚═══════════════════════════════╝     3/4 setpoints · 5 reported/HMI · 6 safety_inhibit
+       ╚═══════════════════════════════╝     3/4 setpoints · 5 reported/HMI · 6 safety_inhibit · 16 danger-alarm
 ```
 
 The PLC's reg-6 trip is a **control-layer (BPCS)** safety — writable from the
@@ -73,6 +73,7 @@ python3 attacker/attack1_unauthorized_write.py 127.0.0.1   # T0831/T0836/T0855
 python3 attacker/attack2_manipulation_of_view.py 127.0.0.1 # T0832
 python3 attacker/attack3_stealth_drift.py 127.0.0.1 --drift 3.0
 python3 attacker/attack4_inhibit_safety.py 127.0.0.1       # T0836 (disable trip) + overflow
+python3 attacker/attack5_alarm_suppression.py 127.0.0.1    # T0878 (suppress danger alarm)
 
 # 4) Metrics (N=10 real trials/cell) and the ATT&CK for ICS layer
 sudo venv/bin/python metrics/run_trials.py --trials 10 --fresh
