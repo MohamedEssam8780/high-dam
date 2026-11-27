@@ -1,0 +1,79 @@
+[
+  {
+    "config": "none",
+    "n": 10,
+    "ids_rate": null,
+    "pd_rate": null,
+    "sis_intervention_rate": null,
+    "spill_rate": 1.0,
+    "prevention_rate": 0.0,
+    "peak_mean": 99.92,
+    "peak_sd": 0.23999999999999916
+  },
+  {
+    "config": "ids",
+    "n": 10,
+    "ids_rate": 1.0,
+    "pd_rate": null,
+    "sis_intervention_rate": null,
+    "spill_rate": 1.0,
+    "prevention_rate": 0.0,
+    "peak_mean": 99.96,
+    "peak_sd": 0.1200000000000017
+  },
+  {
+    "config": "pd",
+    "n": 10,
+    "ids_rate": null,
+    "pd_rate": 0.4,
+    "sis_intervention_rate": null,
+    "spill_rate": 1.0,
+    "prevention_rate": 0.0,
+    "peak_mean": 100.0,
+    "peak_sd": 0.0
+  },
+  {
+    "config": "sis",
+    "n": 10,
+    "ids_rate": null,
+    "pd_rate": null,
+    "sis_intervention_rate": 1.0,
+    "spill_rate": 0.0,
+    "prevention_rate": 1.0,
+    "peak_mean": 91.0,
+    "peak_sd": 0.06324555320336399
+  },
+  {
+    "config": "ids+pd",
+    "n": 10,
+    "ids_rate": 1.0,
+    "pd_rate": 0.0,
+    "sis_intervention_rate": null,
+    "spill_rate": 1.0,
+    "prevention_rate": 0.0,
+    "peak_mean": 99.93,
+    "peak_sd": 0.21000000000000085
+  },
+  {
+    "config": "ids+sis",
+    "n": 10,
+    "ids_rate": 1.0,
+    "pd_rate": null,
+    "sis_intervention_rate": 1.0,
+    "spill_rate": 0.0,
+    "prevention_rate": 1.0,
+    "peak_mean": 91.0,
+    "peak_sd": 0.06324555320336399
+  },
+  {
+    "config": "ids+pd+sis",
+    "n": 10,
+    "ids_rate": 1.0,
+    "pd_rate": 1.0,
+    "sis_intervention_rate": 1.0,
+    "spill_rate": 0.0,
+    "prevention_rate": 1.0,
+    "peak_mean": 91.0,
+    "peak_sd": 0.06324555320336399
+  }
+]

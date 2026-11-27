@@ -51,7 +51,7 @@
       "techniqueID": "T0855",
       "color": "#2E7D32",
       "score": 100,
-      "comment": "Attack 1 FC06/FC16 writes from a non-allow-listed source. DETECTED by Modbus IDS 100% (lat 1.0\u00b10.1s).",
+      "comment": "Attack 1 FC06/FC16 writes from a non-allow-listed source. DETECTED by Modbus IDS 100% (lat 0.2\u00b10.2s).",
       "enabled": true,
       "metadata": [
         {
@@ -64,7 +64,7 @@
       "techniqueID": "T0836",
       "color": "#2E7D32",
       "score": 100,
-      "comment": "Attack 1 rewrites setpoints (reg 3/4); Attack 4 modifies the safety-trip ENABLE parameter (reg 6) to switch the PLC interlock off. DETECTED by Modbus IDS 100% (lat 1.0\u00b10.1s) / Modbus IDS 100% (lat 0.7\u00b10.1s).",
+      "comment": "Attack 1 rewrites setpoints (reg 3/4); Attack 4 modifies the safety-trip ENABLE parameter (reg 6) to switch the PLC interlock off. DETECTED by Modbus IDS 100% (lat 0.2\u00b10.2s) / Modbus IDS 100% (lat 0.1\u00b10.1s).",
       "enabled": true,
       "metadata": [
         {
@@ -77,7 +77,7 @@
       "techniqueID": "T0831",
       "color": "#2E7D32",
       "score": 100,
-      "comment": "Attack 1/4 force pump/gate. DETECTED by Modbus IDS 100% (lat 1.0\u00b10.1s).",
+      "comment": "Attack 1/4 force pump/gate. DETECTED by Modbus IDS 100% (lat 0.2\u00b10.2s).",
       "enabled": true,
       "metadata": [
         {
@@ -90,7 +90,7 @@
       "techniqueID": "T0832",
       "color": "#2E7D32",
       "score": 100,
-      "comment": "Attack 2 freezes HMI reg 5; Attack 3 does it slowly. DETECTED by Physics Detector 100% (lat 1.6\u00b10.4s); stealth drift Physics Detector 100% (lat 3.8\u00b12.0s).",
+      "comment": "Attack 2 freezes HMI reg 5; Attack 3 does it slowly. DETECTED by Physics Detector 100% (lat 1.2\u00b10.2s); stealth drift Physics Detector 90% (lat 4.5\u00b11.8s).",
       "enabled": true,
       "metadata": [
         {

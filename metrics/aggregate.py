@@ -37,7 +37,7 @@ ATTACK_LABEL = {
     "a1": "A1 unauth. write",
     "a2": "A2 manip. view",
     "a3": "A3 stealth drift",
-    "a4": "A4 inhibit safety",
+    "a4": "A4 disable trip",
     "none": "normal (no attack)",
 }
 RED, GREEN, BLUE, PURPLE, GREY = "#C62828", "#2E7D32", "#1565C0", "#6A1B9A", "#777"
@@ -80,18 +80,30 @@ def aggregate(rows):
         danger = [_b(r["danger_reached"]) for r in rs]
         spill = [_b(r["spilled"]) for r in rs]
         prevented = [r["overflow_prevented"] == "yes" for r in rs]
+        # B5 separated metrics
+        sis_det = [_b(r["sis_tripped"]) for r in rs if r.get("sis_tripped", "") != ""]
+        recovery = mean_sd([_f(r.get("recovery_s", "")) for r in rs])
         normal = attack == "none"
         rec = {
             "cell": cell, "dam": dam, "attack": attack, "n": n,
             "defended": defended, "normal": normal,
-            # for a normal cell these detection rates ARE the false-positive rates
+            # --- DETECTION (for a normal cell these ARE the false-positive rates) ---
             "ids_rate": (sum(ids_det) / len(ids_det)) if ids_det else None,
             "pd_rate": (sum(pd_det) / len(pd_det)) if pd_det else None,
             "ids_lat_mean": ids_lat[0], "ids_lat_sd": ids_lat[1],
             "pd_lat_mean": pd_lat[0], "pd_lat_sd": pd_lat[1],
+            # --- CONTAINMENT ---
             "peak_mean": peak[0], "peak_sd": peak[1],
-            "danger_rate": sum(danger) / n, "spill_rate": sum(spill) / n,
+            "danger_rate": sum(danger) / n,
+            "contained_rate": sum(1 for s in spill if not s) / n,  # kept below spill
+            "spill_rate": sum(spill) / n,
+            # --- PREVENTION (overflow averted) ---
             "overflow_prevented_rate": sum(prevented) / n,
+            "prevention_rate": sum(prevented) / n,
+            # --- SAFETY INTERVENTION (independent SIS tripped) ---
+            "sis_intervention_rate": (sum(sis_det) / len(sis_det)) if sis_det else None,
+            # --- RECOVERY (s back to band after attack end) ---
+            "recovery_mean": recovery[0], "recovery_sd": recovery[1],
         }
         out.append(rec)
     order = {"a1": 0, "a2": 1, "a3": 2, "a4": 3, "none": 4}
@@ -102,7 +114,8 @@ def aggregate(rows):
 def write_csv(recs):
     cols = ["cell", "dam", "attack", "n", "ids_rate", "ids_lat_mean", "ids_lat_sd",
             "pd_rate", "pd_lat_mean", "pd_lat_sd", "peak_mean", "peak_sd",
-            "danger_rate", "spill_rate", "overflow_prevented_rate"]
+            "danger_rate", "contained_rate", "spill_rate", "overflow_prevented_rate",
+            "prevention_rate", "sis_intervention_rate", "recovery_mean", "recovery_sd"]
     with open(RESULTS_CSV, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(cols)
@@ -284,17 +297,82 @@ def plot(recs):
     print("saved plot -> %s" % os.path.relpath(PLOT, ROOT))
 
 
+ABLATION_CSV = os.path.join(ROOT, "data", "mvp11_ablation.csv")
+ABLATION_JSON = os.path.join(ROOT, "data", "mvp11_ablation_results.json")
+ABLATION_ORDER = ["none", "ids", "pd", "sis", "ids+pd", "ids+sis", "ids+pd+sis"]
+
+
+def aggregate_ablation():
+    """Summarise the HIGH:a4 defense-ablation study: which layer(s) DETECT vs
+    which PREVENT the spill. Real data only (data/mvp11_ablation.csv)."""
+    if not os.path.exists(ABLATION_CSV):
+        return None
+    with open(ABLATION_CSV, newline="") as f:
+        rows = list(csv.DictReader(f))
+    cfgs = {}
+    for r in rows:
+        cfgs.setdefault(r["config"], []).append(r)
+    out = []
+    for cfg, rs in cfgs.items():
+        n = len(rs)
+        ids = [_b(r["ids_detected"]) for r in rs if r["ids_detected"] != ""]
+        pd = [_b(r["pd_detected"]) for r in rs if r["pd_detected"] != ""]
+        sis = [_b(r["sis_tripped"]) for r in rs if r.get("sis_tripped", "") != ""]
+        spill = [_b(r["spilled"]) for r in rs]
+        peak = mean_sd([_f(r["peak_level"]) for r in rs])
+        out.append({
+            "config": cfg, "n": n,
+            "ids_rate": (sum(ids) / len(ids)) if ids else None,
+            "pd_rate": (sum(pd) / len(pd)) if pd else None,
+            "sis_intervention_rate": (sum(sis) / len(sis)) if sis else None,
+            "spill_rate": sum(spill) / n,
+            "prevention_rate": sum(1 for s in spill if not s) / n,
+            "peak_mean": peak[0], "peak_sd": peak[1],
+        })
+    out.sort(key=lambda r: ABLATION_ORDER.index(r["config"])
+             if r["config"] in ABLATION_ORDER else 99)
+    with open(ABLATION_JSON, "w") as f:
+        json.dump(out, f, indent=2)
+    print("\n" + "=" * 92)
+    print(" ABLATION — HIGH DAM : Attack 4, by deployed defense subset (N=%d/cfg, real runs)"
+          % out[0]["n"])
+    print(" detection vs prevention separated — only the independent SIS stops the spill")
+    print("=" * 92)
+    print(" %-14s %-8s %-8s %-10s %-10s %-10s" %
+          ("defenses", "IDS det", "PD det", "SIS trip", "spill", "peak %"))
+    print(" " + "-" * 90)
+    for r in out:
+        def pc(x):
+            return "  -  " if x is None else "%d%%" % round(x * 100)
+        print(" %-14s %-8s %-8s %-10s %-10s %.1f±%.1f" %
+              (r["config"], pc(r["ids_rate"]), pc(r["pd_rate"]),
+               pc(r["sis_intervention_rate"]), "%d%%" % round(r["spill_rate"] * 100),
+               r["peak_mean"] or 0, r["peak_sd"] or 0))
+    print("=" * 92)
+    print(" Reading: IDS/PD only -> attack DETECTED but reservoir still SPILLS (detection")
+    print(" != prevention). SIS present -> spill PREVENTED. The independent safety layer")
+    print(" is the only one that changes the physical outcome of A4. -> %s"
+          % os.path.relpath(ABLATION_JSON, ROOT))
+    return out
+
+
 def main():
-    ap = argparse.ArgumentParser(description="Aggregate MVP 8 trial metrics.")
+    ap = argparse.ArgumentParser(description="Aggregate trial metrics.")
     ap.add_argument("--no-plot", action="store_true")
-    ap.parse_args()
+    ap.add_argument("--ablation-only", action="store_true",
+                    help="only summarise the ablation study")
+    args = ap.parse_args()
+    if args.ablation_only:
+        aggregate_ablation()
+        return
     rows = load()
     recs = aggregate(rows)
     print_table(recs)
     print_framing(recs)
     write_csv(recs)
     print("saved table -> %s" % os.path.relpath(RESULTS_CSV, ROOT))
-    if not ap.parse_known_args()[0].no_plot:
+    aggregate_ablation()
+    if not args.no_plot:
         plot(recs)
 
 

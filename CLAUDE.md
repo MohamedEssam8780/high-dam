@@ -421,3 +421,20 @@ REGION EAST style) — no real country, coordinates, cities or facilities.
   plus a rogue source doing the same. Real result `data/mvp11_fp.json`: **0 FP
   alerts on allow-listed writes (fp_rate 0.0)**, rogue detected. Unit counterpart
   `tests/test_fp.py` (allow-listed→0, rogue→5/5). Verified live under sudo.
+- **B5** — **trial rigor + ablation** (`metrics/run_trials.py`, `metrics/aggregate.py`).
+  Rewrote the harness: every trial draws a SEED → randomised initial conditions
+  (start level, river-inflow variation) + attack timing (start delay, hold);
+  HIGH and GRAND are **paired** on the same seed (identical ICs, only defenses
+  differ). New per-trial measurements: **SIS safety-intervention** (did the SIS
+  trip?) and **recovery time** (s back to band after attack end). Metrics now
+  separated into Detection rate/latency, Prevention rate, Containment
+  (contained-below-spill + peak), Safety-intervention rate, Recovery time.
+  Added a **defense ABLATION** study (`--ablation`): HIGH:A4 across
+  none/ids/pd/sis/combos → `data/mvp11_ablation.csv` + `mvp11_ablation_results.json`.
+  **Regenerated committed data from REAL runs** (90 matrix + 70 ablation trials):
+  HIGH detection 100 % (A3 PD 90 %), 0 % FP; A1–3 capped ~90–91 % both dams; A4
+  GRAND spills 100 % / HIGH held 91 % (SIS 100 %). Ablation shows the lesson
+  quantified: **IDS/PD-only → attack detected but 100 % spill; SIS present →
+  0 % spill** (detection ≠ prevention). Navigator layer + `figures/mvp8_summary.png`
+  regenerated. Datasets: `data/mvp8_{trials,results}.{csv,json}`,
+  `data/mvp8_attack_ics_navigator.json`, `data/mvp11_ablation*`.
