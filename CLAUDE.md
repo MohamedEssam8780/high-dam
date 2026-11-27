@@ -401,3 +401,15 @@ REGION EAST style) — no real country, coordinates, cities or facilities.
   spoof + sensor faults. `tests/test_physics_detector.py` (6 cases) exercises all
   three + the transient-no-fire + relief-no-fire guards. Verified live on an
   isolated dam: real A2 → 11 T0832 alerts, **0** T0831 false positives.
+- **B3** — **IDS robustness** (`defense/modbus_ids.py`). Replaced the
+  one-ADU-per-packet `payload[7]` assumption with a **per-flow MBAP-framed stream
+  parser** (`ModbusIDS.feed`): buffers bytes per (src, sport) and extracts every
+  complete ADU, handling one ADU/segment, **multiple pipelined ADUs**, an ADU
+  **split across segments**, a **malformed MBAP** header (proto≠0/implausible len
+  → resync), and an **unsupported FC** (counted, not alerted). Added
+  `others_seen`/`malformed_seen` + reg names (5 reported_hmi, 6 safety_inhibit).
+  `tests/test_modbus_ids.py` (6 cases). Documented limitation honestly: in-order
+  per-flow reassembly only (no TCP reorder/retransmit, plain Modbus/TCP);
+  `metrics/ids_probe.py` keeps its simple loopback dedup probe. Verified live
+  under sudo: real A4 writes detected (reg 6 safety_inhibit), 0 read/other/
+  malformed false alerts.
