@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HIGH DAM — ICS Operations Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+  <script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
 </head>
 <body data-status="connecting">
 
@@ -277,25 +279,32 @@
     </div>
   </section>
 
-  <!-- ===================== GRID IMPACT VIEW (D5) ===================== -->
+  <!-- ===================== GRID IMPACT VIEW (E — Leaflet GIS) ===================== -->
   <section id="view-grid" class="view hidden">
     <div class="panel grid-panel">
-      <div class="panel-label">GRID IMPACT — cyber → physical → societal (fictional region)
+      <div class="panel-label">GRID IMPACT — interactive GIS map (fictional region)
         <span class="legend">
           <i class="dot g-pow"></i>powered
           <i class="dot g-risk"></i>at risk (unit tripped)
           <i class="dot g-out"></i>blackout (station lost)
+          <i class="dot g-flood"></i>flood hazard
         </span>
       </div>
-      <svg id="gridSvg" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid meet"></svg>
-      <div class="arch-note dim">Power state is a <b>Simplified Consequence Model</b> (threshold-derived, not power-flow): the generation MW is the real P=ρgQHη, but district state is <b>derived live, never scripted</b> — from each dam's real
-        true level (reg 0), generation (reg 11, MW) and spill state, using the MVP 7 consequence model:
-        unit available → <b>powered</b>; unit tripped at ≥ DANGER (90 %) → <b>at risk</b> (recoverable,
-        districts on reserve); reservoir SPILL (≥ 99 %) → station lost → <b>blackout</b>, terminal for the
-        session. Storage hydro: MW follows the scheduled release (0 MW while refilling is normal), so
-        availability — not instantaneous MW — sets district supply. After a real spill the red spreads
-        outward at an <i>illustrative</i> 2 s per ring (a visual assumption, not data). All places and
-        names are invented — generic, isolated educational testbed, not real infrastructure.</div>
+      <div class="grid-wrap">
+        <div id="gridMap" class="grid-map"></div>
+        <aside id="gridSide" class="grid-side">
+          <div class="grid-side-empty dim">Click a district to inspect its supply, feeding station, and the real signal driving its state.</div>
+        </aside>
+        <div class="grid-fic">FICTIONAL SIMULATION — not real infrastructure</div>
+      </div>
+      <div class="arch-note dim">Interactive Leaflet map on an <b>abstract, non-geographic plane</b>
+        (<span class="mono">L.CRS.Simple</span>, synthetic GeoJSON — no real coordinates, countries or
+        places). District power is a <b>Simplified Consequence Model derived live, never scripted</b>
+        from each dam's real true level (reg 0), generation (reg 11, MW) and spill state: unit available
+        → <b>powered</b>; unit tripped at ≥ DANGER (90 %) → <b>at risk</b>; reservoir SPILL (≥ 99 %) →
+        station lost → <b>blackout</b>, spreading outward at an <i>illustrative</i> 2 s/ring. REGION WEST
+        is served by GRAND DAM, REGION EAST by HIGH DAM. The <b>Flood-hazard</b> layer is separate from
+        the <b>Power-grid</b> layer (toggle top-right). All places and names are invented.</div>
     </div>
   </section>
 

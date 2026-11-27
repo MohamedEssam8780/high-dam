@@ -466,3 +466,37 @@ svg.trend { width: 100%; height: 120px; display: block; }
 .camp-on { color: var(--bg); background: var(--crit); border-color: var(--crit); }
 .camp-sep { color: var(--ink-mute); }
 @media (max-width: 900px) { .glance, .opsoc { grid-template-columns: 1fr; } }
+
+/* ---- E: Leaflet GIS grid-impact map ---- */
+.grid-wrap { position: relative; }
+.grid-map { height: 560px; background: #1b1e21; border: 1px solid var(--line); border-radius: 5px; }
+.leaflet-container { background: #1b1e21; font-family: var(--font); }
+.grid-side {
+  position: absolute; top: 10px; right: 10px; width: 260px; z-index: 500;
+  background: rgba(39,44,49,.96); border: 1px solid var(--line); border-radius: 5px;
+  padding: 10px 12px; font-size: 13px; max-height: 90%; overflow: auto;
+}
+.grid-side-empty { font-size: 12px; }
+.gs-name { font-size: 18px; font-weight: 700; }
+.gs-region { font-size: 11px; color: var(--ink-dim); letter-spacing: .06em; margin-bottom: 8px; }
+.gs-row { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-top: 1px solid var(--line); font-size: 12.5px; }
+.gs-row span { color: var(--ink-dim); }
+.gs-cause { margin-top: 8px; font-size: 12px; color: var(--ink); background: var(--panel2); border-radius: 4px; padding: 7px 9px; }
+.gs-k { font-size: 10px; letter-spacing: .08em; color: var(--ink-mute); margin-bottom: 3px; }
+.grid-fic {
+  position: absolute; left: 10px; bottom: 10px; z-index: 500;
+  background: rgba(217,72,74,.14); border: 1px solid var(--crit); color: var(--crit);
+  font: 700 11px var(--font); letter-spacing: .06em; padding: 4px 10px; border-radius: 3px;
+}
+.grid-tip, .grid-tip-sm, .grid-dtip, .grid-region {
+  background: rgba(32,36,39,.9) !important; border: 1px solid var(--line) !important;
+  color: var(--ink) !important; box-shadow: none !important;
+}
+.grid-tip { font-size: 11px; font-weight: 700; }
+.grid-tip-sm, .grid-dtip { font-size: 10px; color: var(--ink-dim) !important; }
+.grid-region { font-size: 11px; font-weight: 700; letter-spacing: .05em; color: var(--ink-dim) !important;
+  background: transparent !important; border: 0 !important; white-space: nowrap; }
+.leaflet-control-layers { background: rgba(39,44,49,.96) !important; color: var(--ink) !important;
+  border: 1px solid var(--line) !important; font-size: 12px; }
+.dot.g-pow { background: #5aa06a; } .dot.g-risk { background: #e0a233; }
+.dot.g-out { background: #d9484a; } .dot.g-flood { background: rgba(217,72,74,.5); border:1px solid #d9484a; }

@@ -481,3 +481,25 @@ REGION EAST style) — no real country, coordinates, cities or facilities.
   headless-browser *render capture* is unavailable in this sandbox (no X/GL/xvfb),
   so the UI was verified via the live `/api/*` endpoints, the served DOM/JS, and
   code review rather than a screenshot.
+
+- **E** — **fictional GIS grid-impact map (Leaflet)**. Rebuilt the Grid Impact
+  tab as an interactive **Leaflet** map (vendored locally,
+  `static/vendor/leaflet/`) on an **abstract, non-geographic plane**
+  (`L.CRS.Simple`) drawn from **synthetic GeoJSON** — no real coordinates,
+  countries or places. Two invented regions: **REGION WEST** (served by GRAND
+  DAM) and **REGION EAST** (served by HIGH DAM), each with a dam, a distribution
+  station, two invented substations, a transmission line, a meandering river and
+  12 invented districts. (E2) District power is **derived live** from the real
+  snapshot (Simplified Consequence Model: `gen_avail`/`region_impact`/`spill_t`):
+  powered(green)/at-risk(amber)/blackout(red), with the illustrative 2 s/ring
+  spread; the **Flood-hazard** layer is a SEPARATE Leaflet overlay (toggle
+  top-right) that highlights only on a real spill. (E3) Clicking a district opens
+  a side panel: district name, feeding station, fed-from dam, connection state,
+  impact level, and the **CAUSE** (the real signal — true level reg 0, reg-11 MW,
+  spill time). Persistent **"FICTIONAL SIMULATION — not real infrastructure"**
+  badge. Replaced the old `#gridSvg` block in `dashboard.js` (`buildGrid`/
+  `updateGrid` now Leaflet). Verified: leaflet.js/css serve, the new template
+  renders the map container, grid code is bracket-balanced and uses the Leaflet
+  1.9 API, and the live state fields flow. (Headless render capture remains
+  unavailable in this sandbox — no X/GL/xvfb — so visual confirmation is by
+  asset/DOM/code review, as for C/D.)
