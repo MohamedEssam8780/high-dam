@@ -445,3 +445,10 @@ REGION EAST style) — no real country, coordinates, cities or facilities.
   labelled a **"Simplified Consequence Model"** (not a power-flow / dispatch /
   flood-routing model) in `consequence.py`, README, REPORT, MODEL.md and the
   dashboard template.
+- **B7** — **tests/ suite + CI**. Added engine (`test_engine.py`), register-map
+  (`test_register_map.py`) and attack-regression (`test_attack_regression.py`)
+  tests to the suite that B1–B4 started (SIS, detectors, IDS, FP, dashboard
+  attribution). All run **in-process** (`listen=False`, no ports) so they work in
+  CI. Stdlib runner `tests/run_all.py` (no pytest needed) + `conftest.py`.
+  GitHub Actions workflow `.github/workflows/ci.yml` installs `requirements.txt`
+  and runs the suite on push/PR to main. **28/28 tests pass.**
