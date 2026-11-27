@@ -26,7 +26,7 @@
 html, body { margin: 0; height: 100%; }
 body {
   background: var(--bg); color: var(--ink);
-  font-family: var(--font); font-size: 13px; line-height: 1.3;
+  font-family: var(--font); font-size: 14px; line-height: 1.35;   /* C4 readability base */
   display: flex; flex-direction: column; min-height: 100vh;
 }
 .mono { font-family: var(--mono); }
@@ -390,3 +390,79 @@ svg.trend { width: 100%; height: 120px; display: block; }
 .ew-lead .r { color: var(--crit); }
 .ew-mark.ew-flip { flex-direction: row-reverse; transform: translateX(calc(-100% + 5px)); }
 .ew-mark.ew-flip::before { left: auto; right: 4px; }
+
+/* ===================================================================
+   MVP 11 — C (clarity) + D (attack console) components
+   =================================================================== */
+/* C4 readability: panel titles 12px, critical values 26–32px, alerts 12–14px */
+.panel-label { font-size: 12px; }
+.feed-line, .alert { font-size: 13px; }
+
+/* mode selector (C5) */
+.modesel { display: flex; align-items: center; gap: 4px; }
+.modesel-k { color: var(--ink-mute); font-size: 10px; letter-spacing: .1em; margin-right: 2px; }
+.modebtn {
+  font: 600 10.5px var(--font); letter-spacing: .06em; cursor: pointer;
+  background: var(--panel2); color: var(--ink-dim);
+  border: 1px solid var(--line); border-radius: 3px; padding: 3px 8px;
+}
+.modebtn:hover { color: var(--ink); }
+.modebtn.mode-on { color: var(--bg); background: var(--info); border-color: var(--info); font-weight: 700; }
+
+/* C2 — at a glance */
+.glance { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 12px 14px 0; }
+.glance-card { background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 11px 14px; }
+.glance-q { font-size: 11px; letter-spacing: .1em; color: var(--ink-mute); text-transform: uppercase; }
+.glance-a { font-size: 22px; font-weight: 700; margin: 6px 0 3px; line-height: 1.15; }
+.glance-a.crit { color: var(--crit); } .glance-a.ok { color: var(--normal); } .glance-a.warn { color: var(--warn); }
+.glance-a b { font-size: 26px; }
+.glance-sub { font-size: 12px; color: var(--ink-dim); }
+
+/* C3 — operator vs SOC */
+.opsoc { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 14px 0; }
+.opsoc-col { background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 10px 12px; }
+.opsoc-operator { border-left: 3px solid var(--ink-mute); }
+.opsoc-soc { border-left: 3px solid var(--info); }
+.opsoc-head { font-size: 12px; font-weight: 700; letter-spacing: .04em; margin-bottom: 8px; }
+.opsoc-head .opsoc-k { font-weight: 400; color: var(--ink-dim); letter-spacing: 0; }
+.opsoc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.opsoc-cell { background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; }
+.opsoc-cell.lie { border-color: var(--crit); background: rgba(217,72,74,.08); }
+.opsoc-dam { font-size: 11px; color: var(--ink-dim); letter-spacing: .05em; }
+.opsoc-val { font-size: 30px; font-weight: 700; line-height: 1.1; }   /* C4 critical value */
+.opsoc-val.ok { color: var(--normal); } .opsoc-val.warn { color: var(--warn); } .opsoc-val.crit { color: var(--crit); }
+.opsoc-stat { font-size: 12px; } .opsoc-stat.ok { color: var(--normal); } .opsoc-stat.warn { color: var(--warn); } .opsoc-stat.crit { color: var(--crit); }
+.opsoc-pair { display: flex; gap: 14px; align-items: baseline; }
+.opsoc-true { font-size: 28px; font-weight: 700; } .opsoc-true small, .opsoc-rep small { display: block; font-size: 9px; color: var(--ink-mute); letter-spacing: .08em; }
+.opsoc-rep { font-size: 20px; color: var(--ink-dim); }
+.opsoc-lie { margin-top: 4px; font-size: 12px; color: var(--crit); font-weight: 600; }
+
+/* D — attack console */
+.console { margin: 12px 14px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 10px 14px; }
+.console-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.console-title { font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--warn); }
+.console-mode { font-size: 11px; } .console-mode.crit { color: var(--crit); }
+.console-body { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+.console-ctl { display: flex; flex-direction: column; gap: 4px; }
+.console-k { font-size: 10px; letter-spacing: .1em; color: var(--ink-mute); }
+.seg { display: flex; }
+.segbtn { font: 600 12px var(--font); cursor: pointer; background: var(--panel2); color: var(--ink-dim); border: 1px solid var(--line); padding: 6px 12px; }
+.segbtn:first-child { border-radius: 3px 0 0 3px; } .segbtn:last-child { border-radius: 0 3px 3px 0; border-left: 0; }
+.segbtn.seg-on { background: var(--info); color: var(--bg); border-color: var(--info); font-weight: 700; }
+.console-sel { font: 13px var(--mono); background: var(--panel2); color: var(--ink); border: 1px solid var(--line); border-radius: 3px; padding: 6px 8px; min-width: 300px; }
+.console-btns { display: flex; gap: 8px; }
+.btn { font: 700 12px var(--font); letter-spacing: .05em; cursor: pointer; border-radius: 3px; padding: 7px 14px; border: 1px solid var(--line); background: var(--panel2); color: var(--ink); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn-launch { background: var(--crit); border-color: var(--crit); color: #fff; }
+.btn-stop { background: var(--panel2); border-color: var(--warn); color: var(--warn); }
+.btn-campaign { border-color: var(--info); color: var(--info); }
+.console-status { width: 100%; margin-top: 8px; font: 13px var(--mono); color: var(--ink-dim); }
+.console-status.run { color: var(--crit); font-weight: 700; }
+.console-timeline { margin-top: 8px; }
+.camp-k { font-size: 10px; letter-spacing: .08em; color: var(--ink-mute); margin-bottom: 4px; }
+.camp-row { display: flex; align-items: center; gap: 6px; }
+.camp-stage { font: 700 12px var(--mono); padding: 4px 9px; border-radius: 3px; border: 1px solid var(--line); }
+.camp-todo { color: var(--ink-mute); } .camp-done { color: var(--normal); border-color: var(--normal); }
+.camp-on { color: var(--bg); background: var(--crit); border-color: var(--crit); }
+.camp-sep { color: var(--ink-mute); }
+@media (max-width: 900px) { .glance, .opsoc { grid-template-columns: 1fr; } }

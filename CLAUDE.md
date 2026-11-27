@@ -452,3 +452,32 @@ REGION EAST style) — no real country, coordinates, cities or facilities.
   CI. Stdlib runner `tests/run_all.py` (no pytest needed) + `conftest.py`.
   GitHub Actions workflow `.github/workflows/ci.yml` installs `requirements.txt`
   and runs the suite on push/PR to main. **28/28 tests pass.**
+
+- **C** — **dashboard redesign for clarity & control** (`dashboard/`). (C1) 4-page
+  nav relabelled **Overview · Architecture · Grid Impact · Security Analysis**
+  (data-view ids kept). (C2) Overview opens with an **AT A GLANCE** strip
+  answering three questions live — what's happening now, is there danger, HIGH vs
+  GRAND. (C3) An **OPERATOR view** (reported HMI reg 5 only) sits beside a **SOC
+  view** (true reg 0 next to reported, with the gap flagged) so Manipulation of
+  View is obvious at a glance. (C4) Readability pass (base 14 px, titles 12 px,
+  critical values 28–30 px, alerts 13 px) + a **data-freshness** chip in the top
+  bar (age of the last live update; per-channel stale flags in its tooltip; red
+  when > 2 s). (C5) a **MODE** selector — **Demo** (auto scenario), **Manual**
+  (you trigger), **Monitoring** (never self-triggers); `app.py` holds the mode
+  and writes `mode.txt`, and `attack_scenario.py` only auto-fires in demo.
+  Backend: `app.py` snapshot gains `mode`, `console`, `freshness`; `/api/mode`.
+- **D** — **Attack Console** (on Overview). Target (HIGH/GRAND) + attack
+  (Recon, A1–A4, A5) selectors, **LAUNCH / STOP / CAMPAIGN**. `app.py` runs the
+  **real attacker scripts** with the chosen `--target` and logs FIRING/DONE to
+  `attack.log` (so the whole dashboard reacts exactly as to the demo scenario);
+  STOP kills the process and runs the allow-listed `127.0.0.2` restore; one
+  attack at a time (LAUNCH disabled while running, 409 otherwise; blocked in
+  Monitoring). (D2) the live response — true vs falsified, detector/SIS/honeypot
+  alerts — is the same real stream/logs. (D3) **CAMPAIGN** chains
+  Recon→A1→A2→A3→A4 with a real stage-by-stage ATT&CK timeline. Endpoint
+  `/api/attack {launch|stop|campaign}`. Verified live against the running
+  testbed: mode switches, manual launch + single-attack 409 guard, STOP+restore,
+  monitoring-block, and a real campaign (stage=recon, FIRING recon-GRAND). NOTE:
+  headless-browser *render capture* is unavailable in this sandbox (no X/GL/xvfb),
+  so the UI was verified via the live `/api/*` endpoints, the served DOM/JS, and
+  code review rather than a screenshot.

@@ -69,6 +69,27 @@ def log(logpath, msg):
     print(line, flush=True)
 
 
+def read_mode(logdir):
+    """C5: the dashboard writes the operating mode here. The auto-scenario runs
+    ONLY in 'demo'; in 'manual'/'monitoring' it idles so the user (attack console)
+    or nothing drives the plant."""
+    try:
+        with open(os.path.join(logdir, "mode.txt")) as f:
+            return f.read().strip() or "demo"
+    except OSError:
+        return "demo"
+
+
+def wait_for_demo(logdir, logpath):
+    """Block while the mode is not 'demo'; log the transition once."""
+    announced = False
+    while read_mode(logdir) != "demo":
+        if not announced:
+            log(logpath, "IDLE auto-scenario paused (mode=%s)" % read_mode(logdir))
+            announced = True
+        time.sleep(1.0)
+
+
 def route_source(host, port):
     """The local address the OS actually routes to host:port (the attack's real source)."""
     try:
@@ -126,6 +147,7 @@ def main():
 
     cycle = 0
     while True:
+        wait_for_demo(args.logdir, logpath)   # C5: only auto-fire in demo mode
         cycle += 1
         for tgt, port in (("high", args.high_port), ("grand", args.grand_port)):
             b, a = restore(args.host, port, args.ews)
@@ -134,6 +156,9 @@ def main():
         log(logpath, "IDLE cycle %d starting — calm" % cycle)
         time.sleep(args.calm)
         for name, script, target, techs, extra, cap in STEPS:
+            if read_mode(args.logdir) != "demo":   # mode switched mid-cycle: stop
+                log(logpath, "IDLE auto-scenario interrupted (mode changed)")
+                break
             port = args.grand_port if target == "grand" else args.high_port
             log(logpath, "FIRING %s target=%s techniques=%s src=%s t=%.3f"
                 % (name, target, ",".join(techs), route_source(args.host, port), time.time()))

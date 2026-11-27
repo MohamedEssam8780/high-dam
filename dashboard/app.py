@@ -32,7 +32,11 @@ import sys
 import threading
 import time
 
-from flask import Flask, Response, render_template, stream_with_context
+import json as _json
+import subprocess
+
+from flask import (Flask, Response, render_template, request,
+                   stream_with_context)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -83,6 +87,12 @@ STATE = {
     "events": collections.deque(maxlen=200),       # structured detection events (audit trail)
     "active_attack": None,
     "started": time.time(),
+    # C5 operating mode: demo (auto scenario) | manual (user triggers) | monitoring
+    "mode": os.environ.get("HD_MODE", "demo"),
+    # C4 data freshness: epoch of the last successful poll per channel
+    "last_poll": {"high": None, "grand": None, "safety": None},
+    # D attack console: the single user-launched attack/campaign, or None
+    "console": None,
     # D4 attack-state layer — built ONLY from the runner's real FIRING/DONE/RESTORE
     # lines and the real detector alert logs (nothing scripted here).
     "attack": None,                                # the live attack record, or None
@@ -224,18 +234,23 @@ def poller():
                 sis_trip = rs.registers[1] != 0
         except Exception:
             sis_trip = None
+        now_poll = time.time()
         with LOCK:
             if high:
                 high = _derive(high, STATE["high"], "high")
                 high["sis_trip"] = sis_trip
                 STATE["high"] = high
+                STATE["last_poll"]["high"] = now_poll
             else:
                 STATE["high"] = {**STATE["high"], "online": False}
             if grand:
                 grand = _derive(grand, STATE["grand"], "grand")
                 STATE["grand"] = grand
+                STATE["last_poll"]["grand"] = now_poll
             else:
                 STATE["grand"] = {**STATE["grand"], "online": False}
+            if sis_trip is not None:
+                STATE["last_poll"]["safety"] = now_poll
             # D6: real plant outcome during the live attack window (target dam)
             rec = _owning_attack(time.time())
             if rec is not None:
@@ -443,12 +458,252 @@ def snapshot():
             "restore": STATE["restore"],
             "pd_last": STATE["pd_last"],
             "detected_events": list(STATE["events"])[:40],   # A3 per-event audit trail
-
+            "mode": STATE["mode"],                           # C5
+            "console": _console_out(),                       # D attack console
+            "freshness": _freshness(),                       # C4 data freshness
             "thresholds": {"band_low": BAND_LOW, "band_high": BAND_HIGH,
                            "danger": DANGER_LEVEL, "spill": SPILL_LEVEL},
             "uptime": time.time() - STATE["started"],
             "t": time.time(),
         }
+
+
+STALE_AFTER = 2.0   # s without a successful poll before a channel reads "stale"
+
+
+def _console_out():
+    c = STATE["console"]
+    if c is None:
+        return None
+    return {k: v for k, v in c.items() if k != "proc"}
+
+
+def _freshness():
+    now = time.time()
+    lp = STATE["last_poll"]
+    out = {"now": now, "channels": {}}
+    newest = None
+    for ch in ("high", "grand", "safety"):
+        t = lp.get(ch)
+        age = (now - t) if t else None
+        out["channels"][ch] = {"last": t, "age": age,
+                               "stale": (t is None) or (age > STALE_AFTER)}
+        if t and (newest is None or t > newest):
+            newest = t
+    out["last_update"] = newest
+    out["age"] = (now - newest) if newest else None
+    return out
+
+
+# =====================================================================
+# C5 modes + D attack console. The console launches the REAL attacker
+# scripts and logs FIRING/DONE to the same attack.log the tailer reads,
+# so the whole dashboard reacts exactly as it does to the demo scenario
+# — nothing here fabricates state. STOP runs the allow-listed 127.0.0.2
+# engineering-workstation restore (logged RESTORE, never an attack).
+# =====================================================================
+PY = sys.executable
+HOST = "127.0.0.1"
+EWS = "127.0.0.2"
+MODES = ("demo", "manual", "monitoring")
+# type -> (log-name prefix, script, extra args, techniques)
+CONSOLE_ATTACKS = {
+    "recon": ("recon", "attacker/recon_read.py", [], ["T0846", "T0888", "T0801"]),
+    "a1": ("attack1-unauthorized-write", "attacker/attack1_unauthorized_write.py",
+           ["--hold", "9"], ["T0831", "T0836", "T0855"]),
+    "a2": ("attack2-manipulation-of-view", "attacker/attack2_manipulation_of_view.py",
+           ["--hold", "9"], ["T0832"]),
+    "a3": ("attack3-stealth-drift", "attacker/attack3_stealth_drift.py",
+           ["--drift", "3.0", "--hold", "16"], ["T0832"]),
+    "a4": ("attack4-inhibit-safety", "attacker/attack4_inhibit_safety.py",
+           ["--hold", "10"], ["T0836"]),
+    "a5": ("attack5-alarm-suppression", "attacker/attack5_alarm_suppression.py",
+           ["--hold", "12"], ["T0878"]),
+}
+CAMPAIGN_STAGES = ["recon", "a1", "a2", "a3", "a4"]
+CONSOLE_LOCK = threading.Lock()   # guards the single-attack-at-a-time slot
+PORT_FOR = {"high": HIGH_PORT, "grand": GRAND_PORT}
+
+
+def _attacklog(line):
+    path = os.path.join(LOGDIR, "attack.log")
+    with open(path, "a") as f:
+        f.write("[%s] %s\n" % (time.strftime("%H:%M:%S"), line))
+
+
+def write_mode_file(mode):
+    try:
+        with open(os.path.join(LOGDIR, "mode.txt"), "w") as f:
+            f.write(mode)
+    except OSError:
+        pass
+
+
+def _route_source(port):
+    try:
+        import socket
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect((HOST, port))
+            return s.getsockname()[0]
+    except OSError:
+        return "unknown"
+
+
+def _restore(target):
+    """Allow-listed engineering-workstation restore (same as attack_scenario)."""
+    port = PORT_FOR[target]
+    try:
+        from pymodbus.client import ModbusTcpClient
+    except Exception:  # pragma: no cover
+        return
+    c = ModbusTcpClient(HOST, port=port, source_address=(EWS, 0), timeout=1.0)
+    before = after = None
+    try:
+        if not c.connect():
+            return
+        before = c.read_holding_registers(address=0, count=1, device_id=1).registers[0] / 10.0
+        c.write_registers(address=3, values=[300, 800], device_id=1)
+        c.write_register(address=6, value=0, device_id=1)
+        end = time.time() + 20.0
+        while time.time() < end:
+            after = c.read_holding_registers(address=0, count=1, device_id=1).registers[0] / 10.0
+            if after < 60.0:
+                break
+            time.sleep(0.5)
+    except Exception:  # noqa: BLE001
+        pass
+    finally:
+        c.close()
+    _attacklog("RESTORE target=%s by=%s level=%s->%s t=%.3f"
+               % (target, EWS, before, after, time.time()))
+
+
+def _run_one(atype, target, cap):
+    """Run one real attacker script to completion (or `cap` s); log FIRING/DONE.
+    Returns the subprocess return code (or 'timeout')."""
+    name, script, extra, techs = CONSOLE_ATTACKS[atype]
+    full_name = "%s-%s" % (name, target.upper()) if atype != "recon" else \
+                ("recon" if target == "high" else "recon-GRAND")
+    port = PORT_FOR[target]
+    if not os.path.exists(os.path.join(ROOT, script)):
+        _attacklog("FIRING %s target=%s techniques=%s src=%s t=%.3f"
+                   % (full_name, target, ",".join(techs), "n/a", time.time()))
+        _attacklog("DONE %s t=%.3f rc=unavailable" % (full_name, time.time()))
+        return "unavailable"
+    src = _route_source(port)
+    _attacklog("FIRING %s target=%s techniques=%s src=%s t=%.3f"
+               % (full_name, target, ",".join(techs), src, time.time()))
+    cmd = [PY, script, HOST, "--port", str(port)] + extra
+    rc = "?"
+    proc = None
+    try:
+        proc = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL)
+        with LOCK:
+            if STATE["console"] is not None:
+                STATE["console"]["proc"] = proc
+        rc = proc.wait(timeout=cap)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        rc = "timeout"
+    except Exception as e:  # noqa: BLE001
+        rc = "error:%s" % e
+    _attacklog("DONE %s t=%.3f rc=%s" % (full_name, time.time(), rc))
+    if atype != "recon":
+        _restore(target)
+    return rc
+
+
+def _console_worker(kind, atype, target):
+    """Background worker for a manual launch or a campaign."""
+    try:
+        if kind == "campaign":
+            for stg in CAMPAIGN_STAGES:
+                with LOCK:
+                    c = STATE["console"]
+                    if c is None or c.get("stop"):
+                        break
+                    c["stage"] = stg
+                cap = 20 if stg == "a3" else 14
+                _run_one(stg, target, cap)
+                time.sleep(1.5)
+        else:
+            cap = 22 if atype == "a3" else 16
+            _run_one(atype, target, cap)
+    finally:
+        with LOCK:
+            STATE["console"] = None
+
+
+def _console_launch(kind, atype, target):
+    if target not in PORT_FOR:
+        return False, "bad target"
+    if kind == "attack" and atype not in CONSOLE_ATTACKS:
+        return False, "bad attack type"
+    with LOCK:
+        if STATE["console"] is not None:
+            return False, "an attack is already running"
+        STATE["console"] = {"kind": kind, "type": atype, "target": target,
+                            "started": time.time(), "stage": None, "stop": False,
+                            "proc": None}
+    threading.Thread(target=_console_worker, args=(kind, atype, target),
+                     daemon=True).start()
+    return True, "launched"
+
+
+def _console_stop():
+    with LOCK:
+        c = STATE["console"]
+        if c is None:
+            return False, "nothing running"
+        c["stop"] = True
+        proc, target = c.get("proc"), c.get("target")
+    if proc is not None and proc.poll() is None:
+        try:
+            proc.kill()
+        except OSError:
+            pass
+    if target:
+        threading.Thread(target=_restore, args=(target,), daemon=True).start()
+    return True, "stopping"
+
+
+@app.route("/api/mode", methods=["POST"])
+def api_mode():
+    mode = (request.get_json(silent=True) or {}).get("mode", "")
+    if mode not in MODES:
+        return app.response_class(_json.dumps({"ok": False, "error": "bad mode"}),
+                                  mimetype="application/json", status=400)
+    with LOCK:
+        STATE["mode"] = mode
+    write_mode_file(mode)
+    return app.response_class(_json.dumps({"ok": True, "mode": mode}),
+                              mimetype="application/json")
+
+
+@app.route("/api/attack", methods=["POST"])
+def api_attack():
+    body = request.get_json(silent=True) or {}
+    action = body.get("action")
+    with LOCK:
+        mode = STATE["mode"]
+    if action == "stop":
+        ok, msg = _console_stop()
+    elif action in ("launch", "campaign"):
+        if mode == "monitoring":
+            return app.response_class(
+                _json.dumps({"ok": False, "error": "monitoring mode never triggers attacks"}),
+                mimetype="application/json", status=409)
+        if action == "campaign":
+            ok, msg = _console_launch("campaign", "campaign", body.get("target", "grand"))
+        else:
+            ok, msg = _console_launch("attack", body.get("type", ""),
+                                      body.get("target", "high"))
+    else:
+        ok, msg = False, "bad action"
+    status = 200 if ok else 409
+    return app.response_class(_json.dumps({"ok": ok, "msg": msg}),
+                              mimetype="application/json", status=status)
 
 
 @app.route("/")
@@ -483,6 +738,7 @@ def stream():
 
 def start_threads():
     os.makedirs(LOGDIR, exist_ok=True)
+    write_mode_file(STATE["mode"])
     threading.Thread(target=poller, daemon=True).start()
     threading.Thread(target=_alert_tailer,
                      args=(os.path.join(LOGDIR, "ids.log"), "IDS", "warning", "ids_fired"),

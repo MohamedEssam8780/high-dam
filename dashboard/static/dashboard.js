@@ -315,6 +315,10 @@ function connect() {
     let st; try { st = JSON.parse(ev.data); } catch (e) { return; }
     if (st.thresholds) TH = st.thresholds;
     updateTop(st);
+    updateFreshness(st);
+    updateGlance(st);
+    updateOpSoc(st);
+    updateConsole(st);
     updateDam("high", st.high);
     updateDam("grand", st.grand);
     updateCoverage(st.coverage || []);
@@ -322,6 +326,205 @@ function connect() {
     updateAttackLayer(st);
   };
 }
+
+/* =====================================================================
+   C — OVERVIEW: freshness, at-a-glance (3 questions), operator/SOC split.
+   D — attack console. C5 — operating mode. All driven by /stream + the
+   /api/mode and /api/attack endpoints; nothing is scripted client-side.
+   ===================================================================== */
+function updateFreshness(st) {
+  const el = document.getElementById("fresh");
+  if (!el) return;
+  const f = st.freshness || {};
+  const age = f.age;
+  if (age === null || age === undefined) {
+    el.textContent = "● data —"; el.className = "chip chip-idle"; return;
+  }
+  const stale = age > 2.0;
+  el.textContent = "● data " + (age < 1 ? "live" : age.toFixed(1) + "s ago");
+  el.className = "chip " + (stale ? "chip-crit" : "chip-ok");
+  const ch = (f.channels || {});
+  const bits = ["high", "grand", "safety"].map(k => {
+    const c = ch[k] || {}; return k + (c.stale ? "✗" : "✓");
+  });
+  el.title = "last Modbus response — " + bits.join("  ");
+}
+
+function pctStatus(v) {                 // band/danger/spill classification of a level
+  if (v === undefined || v === null) return ["—", "dim"];
+  if (v >= TH.spill) return ["SPILL", "crit"];
+  if (v >= TH.danger) return ["DANGER", "crit"];
+  if (v > TH.band_high) return ["high", "warn"];
+  if (v < TH.band_low) return ["low", "warn"];
+  return ["in band", "ok"];
+}
+
+function updateGlance(st) {
+  const a = st.attack, hi = st.high || {}, gr = st.grand || {};
+  // Q1 — what's happening now
+  const nowA = document.getElementById("gNowA"), nowSub = document.getElementById("gNowSub");
+  if (a) {
+    const inf = atkInfo(a.name);
+    nowA.textContent = "⚠ ATTACK: " + inf.short + " → " + (DAMNAME[a.target] || a.target);
+    nowA.className = "glance-a mono crit";
+    nowSub.textContent = inf.label;
+  } else {
+    nowA.textContent = "✓ nominal — no active attack";
+    nowA.className = "glance-a mono ok";
+    const last = (st.history || [])[0];
+    nowSub.textContent = last ? ("last: " + atkInfo(last.name).short + " on " + (DAMNAME[last.target] || last.target)) : "";
+  }
+  // Q2 — is there danger (worst true level across the two dams)
+  const dA = document.getElementById("gDangerA"), dSub = document.getElementById("gDangerSub");
+  const worst = Math.max(hi.true ?? -1, gr.true ?? -1);
+  const spill = hi.true >= TH.spill || gr.true >= TH.spill;
+  const danger = worst >= TH.danger;
+  if (spill) { dA.textContent = "⚠ SPILL / OVERFLOW"; dA.className = "glance-a mono crit"; }
+  else if (danger) { dA.textContent = "⚠ DANGER — " + worst.toFixed(0) + "%"; dA.className = "glance-a mono crit"; }
+  else if (worst >= 0) { dA.textContent = "✓ safe — peak " + worst.toFixed(0) + "%"; dA.className = "glance-a mono ok"; }
+  else { dA.textContent = "—"; dA.className = "glance-a mono dim"; }
+  dSub.textContent = "danger ≥ " + TH.danger + "% · spill ≥ " + TH.spill + "%";
+  // Q3 — HIGH vs GRAND
+  const diffA = document.getElementById("gDiffA"), diffSub = document.getElementById("gDiffSub");
+  const hs = pctStatus(hi.true), gs = pctStatus(gr.true);
+  if (hi.online === false && gr.online === false) { diffA.textContent = "—"; diffA.className = "glance-a mono dim"; }
+  else {
+    diffA.innerHTML = "HIGH <b>" + (hi.true != null ? hi.true.toFixed(0) + "%" : "—") +
+      "</b> · GRAND <b>" + (gr.true != null ? gr.true.toFixed(0) + "%" : "—") + "</b>";
+    diffA.className = "glance-a mono";
+  }
+  const hSpill = hi.spilled_ever || hi.region_impact, gSpill = gr.region_impact;
+  diffSub.textContent = gSpill && !hSpill
+    ? "GRAND overflowed; HIGH's independent SIS held it — defense in depth works"
+    : "defended (IDS + Physics Det. + SIS) vs undefended twin";
+}
+
+function opsocCell(dam, s) {           // one dam's cell for the operator / SOC grids
+  const name = DAMNAME[dam] || dam;
+  if (!s || s.online === false) return `<div class="opsoc-cell"><div class="opsoc-dam">${name}</div><div class="opsoc-val dim">offline</div></div>`;
+  return { rep: s.reported, tru: s.true };
+}
+
+function updateOpSoc(st) {
+  const opEl = document.getElementById("opOperator"), socEl = document.getElementById("opSoc");
+  if (!opEl) return;
+  let op = "", soc = "";
+  for (const dam of ["high", "grand"]) {
+    const s = st[dam] || {};
+    const name = DAMNAME[dam] || dam;
+    if (s.online === false || s.reported == null) {
+      op += `<div class="opsoc-cell"><div class="opsoc-dam">${name}</div><div class="opsoc-val dim">offline</div></div>`;
+      soc += `<div class="opsoc-cell"><div class="opsoc-dam">${name}</div><div class="opsoc-val dim">offline</div></div>`;
+      continue;
+    }
+    const [rs, rc] = pctStatus(s.reported), [ts, tc] = pctStatus(s.true);
+    // OPERATOR: sees only the reported value — may look benign even mid-attack
+    op += `<div class="opsoc-cell"><div class="opsoc-dam">${name}</div>`
+        + `<div class="opsoc-val ${rc} mono">${s.reported.toFixed(1)}%</div>`
+        + `<div class="opsoc-stat ${rc}">${rs}</div></div>`;
+    // SOC: true beside reported; a gap is the lie
+    const gap = s.true - s.reported;
+    const lie = Math.abs(gap) >= 3.0;
+    soc += `<div class="opsoc-cell ${lie ? "lie" : ""}"><div class="opsoc-dam">${name}</div>`
+        + `<div class="opsoc-pair"><span class="opsoc-true ${tc} mono">${s.true.toFixed(1)}%<small>true</small></span>`
+        + `<span class="opsoc-rep mono">${s.reported.toFixed(1)}%<small>shown</small></span></div>`
+        + (lie ? `<div class="opsoc-lie">⚠ LIE ${gap > 0 ? "+" : ""}${gap.toFixed(1)}% — operator misled (T0832)</div>`
+               : `<div class="opsoc-stat ${tc}">${ts} · view truthful</div>`) + `</div>`;
+  }
+  setHTML("opOperator", op);
+  setHTML("opSoc", soc);
+}
+
+let CONSOLE_BUSY = false;
+function apiAttack(body) {
+  return fetch("/api/attack", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body) }).then(r => r.json().then(j => ({ status: r.status, j })));
+}
+function setMode(mode) {
+  fetch("/api/mode", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mode }) }).then(r => r.json()).catch(() => {});
+}
+function setupControls() {
+  for (const b of document.querySelectorAll("#modeSel .modebtn"))
+    b.addEventListener("click", () => setMode(b.dataset.mode));
+  for (const b of document.querySelectorAll("#consoleTarget .segbtn"))
+    b.addEventListener("click", () => {
+      for (const x of document.querySelectorAll("#consoleTarget .segbtn")) x.classList.toggle("seg-on", x === b);
+    });
+  const sel = () => ({
+    target: document.querySelector("#consoleTarget .seg-on").dataset.target,
+    type: document.getElementById("consoleType").value,
+  });
+  const st = document.getElementById("consoleStatus");
+  document.getElementById("btnLaunch").addEventListener("click", () => {
+    const { target, type } = sel();
+    apiAttack({ action: "launch", type, target }).then(({ status, j }) => {
+      st.textContent = j.ok ? ("launched " + type + " → " + target) : ("✗ " + (j.error || j.msg));
+    });
+  });
+  document.getElementById("btnCampaign").addEventListener("click", () => {
+    const { target } = sel();
+    apiAttack({ action: "campaign", target }).then(({ j }) => {
+      st.textContent = j.ok ? ("campaign vs " + target + " — Recon→A1→A2→A3→A4") : ("✗ " + (j.error || j.msg));
+    });
+  });
+  document.getElementById("btnStop").addEventListener("click", () => {
+    apiAttack({ action: "stop" }).then(({ j }) => { st.textContent = j.ok ? "stopping…" : ("✗ " + (j.msg)); });
+  });
+}
+
+const CAMP = ["recon", "a1", "a2", "a3", "a4"];
+function updateConsole(st) {
+  const mode = st.mode || "demo";
+  for (const b of document.querySelectorAll("#modeSel .modebtn"))
+    b.classList.toggle("mode-on", b.dataset.mode === mode);
+  const cm = document.getElementById("consoleMode");
+  const c = st.console;
+  const busy = !!c;
+  CONSOLE_BUSY = busy;
+  const monitoring = mode === "monitoring";
+  document.getElementById("btnLaunch").disabled = busy || monitoring;
+  document.getElementById("btnCampaign").disabled = busy || monitoring;
+  document.getElementById("btnStop").disabled = !busy;
+  cm.textContent = monitoring ? "MONITORING — attacks disabled" :
+    (mode === "manual" ? "MANUAL — you drive attacks" : "DEMO — auto scenario also running");
+  cm.className = "console-mode " + (monitoring ? "crit" : "dim");
+  const statusEl = document.getElementById("consoleStatus");
+  if (busy) {
+    const src = c.target ? (c.kind === "campaign" ? "CAMPAIGN" : atkInfo2(c.type)) : "";
+    const run = c.started ? " · " + Math.max(0, st.t - c.started).toFixed(0) + "s" : "";
+    statusEl.textContent = "▶ RUNNING " + src + " → " + (DAMNAME[c.target] || c.target) +
+      (c.kind === "campaign" && c.stage ? "  [stage " + c.stage.toUpperCase() + "]" : "") + run;
+    statusEl.className = "console-status run";
+  } else if (statusEl.className.indexOf("run") >= 0) {
+    statusEl.textContent = "idle";
+    statusEl.className = "console-status";
+  }
+  // D3 campaign stage timeline (from the real attack history this session)
+  const tl = document.getElementById("campaignTimeline");
+  if (c && c.kind === "campaign") {
+    const done = {};
+    for (const r of (st.history || [])) { const id = atkId(r.name); if (CAMP.includes(id)) done[id] = r; }
+    let html = '<div class="camp-k">CAMPAIGN STAGES (real ATT&CK timeline):</div><div class="camp-row">';
+    for (const id of CAMP) {
+      const active = c.stage === id;
+      const r = done[id];
+      const cls = active ? "camp-on" : (r ? "camp-done" : "camp-todo");
+      html += `<span class="camp-stage ${cls}">${id.toUpperCase()}</span>`;
+      if (id !== "a4") html += '<span class="camp-sep">→</span>';
+    }
+    setHTML("campaignTimeline", html + "</div>");
+    tl.classList.remove("hidden");
+  } else {
+    tl.classList.add("hidden");
+  }
+}
+function atkId(name) {
+  const m = { "recon": "recon", "attack1": "a1", "attack2": "a2", "attack3": "a3", "attack4": "a4", "attack5": "a5" };
+  for (const k in m) if (name && name.startsWith(k)) return m[k];
+  return name;
+}
+function atkInfo2(type) { return (type || "").toUpperCase(); }
 
 /* =====================================================================
    ARCHITECTURE VIEW (D3) — cyber-physical diagram of HIGH DAM by Purdue
@@ -1466,5 +1669,5 @@ function setupTabs() {
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  buildDams(); buildArch(); buildGrid(); setupTabs(); loadMvp8(); connect();
+  buildDams(); buildArch(); buildGrid(); setupTabs(); setupControls(); loadMvp8(); connect();
 });

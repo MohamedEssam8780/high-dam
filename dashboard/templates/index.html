@@ -17,7 +17,14 @@
     </div>
     <div class="topmeta">
       <span id="activeAttack" class="chip chip-idle">no active attack</span>
+      <div id="modeSel" class="modesel" title="Demo = auto scenario · Manual = you trigger · Monitoring = never self-triggers">
+        <span class="modesel-k">MODE</span>
+        <button class="modebtn" data-mode="demo">DEMO</button>
+        <button class="modebtn" data-mode="manual">MANUAL</button>
+        <button class="modebtn" data-mode="monitoring">MONITOR</button>
+      </div>
       <span class="tag">ISOLATED · EDUCATIONAL TESTBED · not real infrastructure</span>
+      <span id="fresh" class="chip chip-idle" title="data freshness: last live update">● data —</span>
       <span id="conn" class="chip chip-idle">● connecting</span>
       <span id="uptime" class="mono dim">00:00</span>
     </div>
@@ -43,14 +50,80 @@
 
   <!-- view tabs -->
   <nav id="tabs">
-    <button class="tab tab-active" data-view="ops">OPERATIONS</button>
+    <button class="tab tab-active" data-view="ops">OVERVIEW</button>
     <button class="tab" data-view="arch">ARCHITECTURE</button>
     <button class="tab" data-view="grid">GRID IMPACT</button>
-    <button class="tab" data-view="redblue">RED vs BLUE</button>
+    <button class="tab" data-view="redblue">SECURITY ANALYSIS</button>
   </nav>
 
-  <!-- ===================== OPERATIONS VIEW ===================== -->
+  <!-- ===================== OVERVIEW ===================== -->
   <div id="view-ops" class="view">
+
+  <!-- C2: AT A GLANCE — three questions answered immediately -->
+  <section id="glance" class="glance">
+    <div class="glance-card" id="gNow">
+      <div class="glance-q">WHAT'S HAPPENING NOW</div>
+      <div class="glance-a mono" id="gNowA">—</div>
+      <div class="glance-sub" id="gNowSub"></div>
+    </div>
+    <div class="glance-card" id="gDanger">
+      <div class="glance-q">IS THERE DANGER</div>
+      <div class="glance-a mono" id="gDangerA">—</div>
+      <div class="glance-sub" id="gDangerSub"></div>
+    </div>
+    <div class="glance-card" id="gDiff">
+      <div class="glance-q">HIGH vs GRAND</div>
+      <div class="glance-a mono" id="gDiffA">—</div>
+      <div class="glance-sub" id="gDiffSub"></div>
+    </div>
+  </section>
+
+  <!-- C3: OPERATOR view (reported HMI only) vs SOC view (true + falsified) -->
+  <section id="opsoc" class="opsoc">
+    <div class="opsoc-col opsoc-operator">
+      <div class="opsoc-head">OPERATOR VIEW <span class="opsoc-k">— what the control-room HMI shows (reg 5 only)</span></div>
+      <div class="opsoc-grid" id="opOperator"></div>
+    </div>
+    <div class="opsoc-col opsoc-soc">
+      <div class="opsoc-head">SOC VIEW <span class="opsoc-k">— ground truth (reg 0) beside the reported value; the gap IS Manipulation of View (T0832)</span></div>
+      <div class="opsoc-grid" id="opSoc"></div>
+    </div>
+  </section>
+
+  <!-- D: ATTACK CONSOLE (interactive; active in Manual/Demo, blocked in Monitoring) -->
+  <section id="console" class="console">
+    <div class="console-head">
+      <span class="console-title">ATTACK CONSOLE</span>
+      <span id="consoleMode" class="console-mode dim">—</span>
+    </div>
+    <div class="console-body">
+      <div class="console-ctl">
+        <label class="console-k">TARGET</label>
+        <div class="seg" id="consoleTarget">
+          <button class="segbtn seg-on" data-target="high">HIGH DAM</button>
+          <button class="segbtn" data-target="grand">GRAND DAM</button>
+        </div>
+      </div>
+      <div class="console-ctl">
+        <label class="console-k">ATTACK</label>
+        <select id="consoleType" class="console-sel">
+          <option value="recon">Recon — discovery (read-only)</option>
+          <option value="a1">A1 — Unauthorized Write (T0831/T0836/T0855)</option>
+          <option value="a2">A2 — Manipulation of View (T0832)</option>
+          <option value="a3">A3 — Stealth Drift (T0832)</option>
+          <option value="a4" selected>A4 — Disable Safety Trip (T0836→T0837/T0880)</option>
+          <option value="a5">A5 — Alarm Suppression (T0878)</option>
+        </select>
+      </div>
+      <div class="console-btns">
+        <button id="btnLaunch" class="btn btn-launch">▶ LAUNCH</button>
+        <button id="btnStop" class="btn btn-stop" disabled>■ STOP</button>
+        <button id="btnCampaign" class="btn btn-campaign" title="Chain Recon → A1 → A2 → A3 → A4 as one timed sequence">⚡ CAMPAIGN</button>
+      </div>
+      <div class="console-status" id="consoleStatus">idle</div>
+    </div>
+    <div class="console-timeline" id="campaignTimeline"></div>
+  </section>
 
   <!-- D4: deception / misdirection monitor (Manipulation of View, T0832) -->
   <section id="decep" class="decep quiet">
