@@ -344,37 +344,69 @@ miniature.
 
 ---
 
-## 8. Threat-informed context
+## 8. Real-world motivation (threat-informed context)
 
-The techniques modeled here are abstracted from publicly documented ICS
-incidents and intelligence. They are reproduced **only** on this isolated,
-fictional testbed, to study defenses — never against real systems.
+This is a **generic, fictional, isolated educational testbed**. It does **not**
+model, represent, or claim to reproduce any specific real facility, incident, or
+organization. But the *patterns* it studies — reaching a control network,
+issuing legitimate-looking commands, lying to the operator, and ultimately
+attacking the protection/safety layer — are drawn from publicly documented ICS
+incidents. Each is summarized below as a short case study and mapped to the lab's
+own attacks/defenses. The techniques are reproduced **only** on this isolated
+testbed, to study defenses — never against real systems.
 
-- **Triton / TRISIS (2017)** — malware that targeted Schneider Electric Triconex
-  *safety instrumented system* controllers at a petrochemical plant; the first
-  known malware aimed at a safety layer. Motivates this project's central
-  BPCS-vs-SIS separation result. (MITRE ATT&CK for ICS Software S1009; FireEye/
-  Mandiant, Dragos, CISA reporting.)
+- **Stuxnet (2010)** — sabotaged uranium-enrichment centrifuges by altering PLC
+  logic while **replaying normal values to operators** so the damage stayed
+  hidden. The archetype of *manipulation of view*. → lab **A2 / A3** (T0832).
+  (Symantec, Langner.)
+- **Ukraine power grid (2015, BlackEnergy)** — intruders used hijacked HMIs to
+  **issue legitimate operator commands**, opening breakers and cutting power to
+  ~230,000 people (with KillDisk and a telephone-DoS to slow recovery). The
+  archetype of *unauthorized command / loss of control*. → lab **A1** (T0831/
+  T0836/T0855). (E-ISAC/SANS.)
+- **Industroyer / CrashOverride (2016); Industroyer2 (2022)** — malware
+  frameworks that spoke grid protocols to operate breakers automatically and
+  included a module to **disable protective relays** — *loss of protection*. →
+  lab **A4** (T0836 → **T0837 Loss of Protection**). (ESET, Dragos.)
+- **Triton / TRISIS (2017)** — the first known malware aimed at a **safety
+  instrumented system** (Schneider Triconex) at a petrochemical plant; it tried
+  to reprogram the safety controllers themselves — *loss of safety*. The direct
+  motivation for this project's central **BPCS-vs-SIS separation** result and its
+  independent, un-inhibitable SIS. → lab **A4 impact T0880** + the **SIS**.
+  (Mandiant, Dragos, CISA; ATT&CK Software S1009.)
+- **Oldsmar, FL water treatment (2021)** — an intruder reached a plant HMI
+  remotely and raised the sodium-hydroxide (lye) **setpoint ~100×**; an operator
+  saw it and reverted it. Water-sector *setpoint/parameter tampering*. → lab
+  **A1** (setpoint writes, reg 3/4). (FBI/CISA reporting.)
+- **Pipedream / INCONTROLLER (2022)** — a modular, cross-vendor ICS attack
+  toolkit (Schneider, OMRON, OPC UA) able to **discover, command, and disable
+  safety** across devices — a full kill chain rather than one trick. → the lab's
+  whole chain **recon → A1–A5**. (CISA, Dragos, Mandiant.)
 - **FrostyGoop / BUSTLEBERM (2024)** — ICS malware that speaks **Modbus/TCP**
   directly to field devices; linked to a January 2024 heating outage affecting
-  hundreds of apartment buildings in Lviv, Ukraine. Directly relevant to this
-  lab's Modbus attack surface. (Dragos.)
-- **Industroyer / CrashOverride (2016)** and **Industroyer2 (2022)** — malware
-  frameworks that manipulated electricity-substation protocols to cause power
-  outages in Ukraine. Illustrate manipulation-of-control and protocol abuse at
-  scale. (ESET, Dragos.)
-- **Aliquippa, PA water authority (2023)** — an internet-exposed Unitronics
-  PLC/HMI at a water booster station was compromised and defaced. Illustrates the
-  real-world water-sector exposure and the weak-/default-credential entry vector
-  assumed by this testbed's threat model. (CISA advisory.)
-- **Frameworks & sources** — **MITRE ATT&CK for ICS** (technique taxonomy used
-  throughout); **CISA** ICS advisories; **Dragos** ICS threat intelligence.
+  hundreds of buildings in Lviv, Ukraine. Directly relevant to this lab's
+  **Modbus attack surface**. → every lab attack is raw Modbus/TCP. (Dragos.)
+
+| Incident (year) | Pattern | ATT&CK for ICS | Lab analogue |
+|---|---|---|---|
+| Stuxnet (2010) | hide the process from the operator | T0832 | A2 / A3 |
+| Ukraine 2015 | unauthorized operator commands | T0831/T0855 | A1 |
+| Industroyer (2016/22) | disable protection | T0836 → T0837 | A4 |
+| Triton (2017) | attack the safety system | T0880 | A4 impact + SIS |
+| Oldsmar (2021) | setpoint/parameter tampering | T0836 | A1 |
+| Pipedream (2022) | full discovery→command→safety toolkit | recon + T0831/36/78 | recon → A1–A5 |
+| FrostyGoop (2024) | raw Modbus/TCP manipulation | T0831/T0836 | all attacks |
 
 These incidents share the pattern this testbed exists to study: adversaries
 reaching the control network and issuing legitimate-looking commands — and, in
-the most serious cases, going after the *safety* layer. The defense that mattered
-most in our results is the one those incidents keep underscoring: **an
-independent safety system the attacker cannot reach.**
+the most serious cases, going after the *protection and safety* layers. The
+defense that mattered most in our results is the one those incidents keep
+underscoring: **an independent safety system the attacker cannot reach.**
+
+Sources: MITRE ATT&CK for ICS (technique taxonomy used throughout), CISA ICS
+advisories, and public vendor/industry reporting (Dragos, Mandiant/FireEye, ESET,
+SANS/E-ISAC, Symantec/Langner). Incident summaries are generic and paraphrased
+from public reporting; this lab makes no claim to replicate any of them.
 
 ---
 

@@ -526,3 +526,20 @@ REGION EAST style) — no real country, coordinates, cities or facilities.
   credited **T0878 detected → a5 via Alarm Monitor** (the IDS correctly credited
   only T0831/T0836/T0855 in the same window — per-event attribution intact).
   32 tests pass.
+- **F2** — **Real-World Motivation** section in README (concise table) and REPORT
+  (§8 expanded into full case studies + mapping table): **Stuxnet** (2010, hide
+  the process → A2/A3), **Ukraine 2015** (unauthorized commands → A1),
+  **Industroyer** (2016/22, disable protection → A4/T0837), **Triton/TRISIS**
+  (2017, attack the SIS → A4 impact T0880 + the SIS), **Oldsmar** (2021, setpoint
+  tampering → A1), **Pipedream/INCONTROLLER** (2022, full toolkit → recon→A1–A5),
+  **FrostyGoop** (2024, raw Modbus/TCP → every attack). Generic framing throughout:
+  explicit statement that the lab models no specific real facility/incident;
+  sources cited (MITRE ATT&CK for ICS, CISA, Dragos, Mandiant, ESET, SANS/E-ISAC,
+  Symantec/Langner).
+
+**MVP 11 status:** A1–A3, B1–B7, C, D, E, F1, F2 all done, committed and (to be)
+pushed. Dashboard render-capture was unavailable in this sandbox (no X/GL/xvfb);
+UI changes verified via live `/api/*` endpoints, served DOM, backend fields and
+code review. Launch: `./dashboard/run_dashboard.py` → http://127.0.0.1:8080
+(Overview · Architecture · Grid Impact · Security Analysis; MODE demo/manual/
+monitoring; Attack Console with Recon/A1–A5 + CAMPAIGN).

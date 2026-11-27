@@ -166,6 +166,32 @@ deliberate, honestly-reported gap. Layer JSON:
 
 ---
 
+## Why this matters — real-world motivation
+
+This is a **generic, fictional, isolated educational testbed**. It does **not**
+model any specific real facility or incident. But the *patterns* it studies are
+drawn from publicly documented ICS attacks — which is why the lab maps each one
+to a real case:
+
+| Incident (year) | Pattern | Lab analogue |
+|---|---|---|
+| **Stuxnet** (2010) | hide the process from the operator (manipulation of view) | A2 / A3 (T0832) |
+| **Ukraine grid** (2015) | unauthorized operator commands, breakers opened | A1 (T0831/T0855) |
+| **Industroyer** (2016/22) | disable protective relays — *loss of protection* | A4 (T0836→T0837) |
+| **Triton / TRISIS** (2017) | attack the *safety system* itself — *loss of safety* | A4 impact T0880 + the SIS |
+| **Oldsmar** water (2021) | setpoint tampering (lye setpoint ×100) | A1 (setpoint writes) |
+| **Pipedream** (2022) | full discovery→command→disable-safety toolkit | recon → A1–A5 |
+| **FrostyGoop** (2024) | raw **Modbus/TCP** manipulation of field devices | every attack here |
+
+The through-line: adversaries reach the control network, issue legitimate-looking
+commands, lie to the operator, and — in the worst cases — go after the protection
+and safety layers. That is exactly why this lab's headline result is an
+**independent safety layer the attacker cannot reach**. Full write-ups and
+sources are in [REPORT.md §8](REPORT.md). *(Summaries are generic, paraphrased
+from public reporting; no claim to replicate any specific incident.)*
+
+---
+
 ## Repository layout
 
 | Path | What |
