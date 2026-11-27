@@ -55,7 +55,7 @@ ATT&CK-for-ICS technique(s) the attack already carries in the lab.
 | A1 | `attacker/attack1_unauthorized_write.py` | T0831 Manipulation of Control · T0836 Modify Parameter · T0855 Unauthorized Command Message | **FR1 IAC** (no auth on the writer) · **FR2 UC** (unauthorized command/parameter write) · **FR3 SI** (alters control state) |
 | A2 | `attacker/attack2_manipulation_of_view.py` | T0832 Manipulation of View (+T0831) | **FR3 SI** (falsifies the reported level — integrity of operator data) · **FR2 UC** (unauthorized write to reg 5) · **FR1 IAC** |
 | A3 | `attacker/attack3_stealth_drift.py` | T0832 · T0831 | **FR3 SI** (falsified view) · **FR2 UC** · **FR6 TRE** (engineered to evade timely detection) |
-| A4 | `attacker/attack4_inhibit_safety.py` | **T0878 Inhibit Response Function** (+T0831/T0832) | **FR7 RA** (disables the safety/essential function — reg 6) · **FR2 UC** (unauthorized inhibit write) · **FR3 SI** |
+| A4 | `attacker/attack4_inhibit_safety.py` | **T0836 Modify Parameter** → impact **T0837 Loss of Protection / T0880 Loss of Safety** (+T0831/T0832) | **FR7 RA** (modifies the safety/essential function enable — reg 6) · **FR2 UC** (unauthorized write to reg 6) · **FR3 SI** |
 
 The chain climbs the FRs: from reading data it shouldn’t (FR4/FR5), to issuing
 commands it shouldn’t (FR1/FR2), to corrupting integrity (FR3), to removing the
@@ -114,7 +114,7 @@ into **zones**; the comms paths between them are **conduits**.
   and the emergency-relief final element — on the **Safety conduit**, the loopback
   channel `:5021`. This is the one place the lab enforces **FR5 Restricted Data
   Flow / SC-7 boundary isolation**: the control-network attacker has no route to
-  it, which is exactly why A4 (T0878) can disable the reg-6 BPCS trip but cannot
+  it, which is exactly why A4 (T0836 Modify Parameter) can disable the reg-6 BPCS trip but cannot
   defeat the SIS. It realizes the IEC 61511 / ISA 84 BPCS-vs-SIS independence
   principle in 62443 zone terms.
 - **Monitoring / SOC zone** (L3): the IDS, Physics Detector and dashboard observe

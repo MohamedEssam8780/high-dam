@@ -30,6 +30,7 @@ OUT = os.path.join(ROOT, "data", "mvp8_attack_ics_navigator.json")
 
 GREEN = "#2E7D32"
 RED = "#C62828"
+AMBER = "#F9A825"   # impact technique attempted but PREVENTED by the independent SIS
 
 
 def results_by_attack():
@@ -85,8 +86,10 @@ def build():
          "comment": "Attack 1 FC06/FC16 writes from a non-allow-listed source. "
                     "DETECTED by " + ids1 + "."},
         {"techniqueID": "T0836", "name": "Modify Parameter",
-         "detected": det(a1.get("ids_rate")),
-         "comment": "Attack 1 rewrites setpoints (reg 3/4). DETECTED by " + ids1 + "."},
+         "detected": det(a1.get("ids_rate")) and det(a4.get("ids_rate")),
+         "comment": "Attack 1 rewrites setpoints (reg 3/4); Attack 4 modifies the "
+                    "safety-trip ENABLE parameter (reg 6) to switch the PLC "
+                    "interlock off. DETECTED by " + ids1 + " / " + ids4 + "."},
         {"techniqueID": "T0831", "name": "Manipulation of Control",
          "detected": det(a1.get("ids_rate")),
          "comment": "Attack 1/4 force pump/gate. DETECTED by " + ids1 + "."},
@@ -95,28 +98,41 @@ def build():
          "detected": det(a2.get("pd_rate")) or det(a3.get("pd_rate")),
          "comment": "Attack 2 freezes HMI reg 5; Attack 3 does it slowly. "
                     "DETECTED by " + pd2 + "; stealth drift " + pd3 + "."},
-        # --- Attack 4: inhibit response function -> IDS + SIS prevention -------
-        {"techniqueID": "T0878", "name": "Inhibit Response Function",
-         "detected": det(a4.get("ids_rate")),
-         "comment": ("Attack 4 writes reg 6 to disable the PLC safety trip. "
-                     "DETECTED by %s; and the independent SIS PREVENTED the overflow "
-                     "in %d%% of trials (spill %d%% on HIGH vs %d%% on GRAND)."
-                     % (ids4, prevented4,
+        # --- Attack 4 IMPACT: disabling the trip (T0836, above) aims at these --
+        # impacts. They are not "detector targets" — they are averted by the
+        # INDEPENDENT SIS on HIGH (and suffered on GRAND). Coloured PREVENTED.
+        {"techniqueID": "T0837", "name": "Loss of Protection", "impact": True,
+         "prevented": (a4.get("overflow_prevented_rate") or 0) >= 0.8,
+         "comment": ("Attack 4's goal: with the BPCS trip modified off (T0836), the "
+                     "reservoir overtops. PREVENTED on HIGH by the independent SIS in "
+                     "%d%% of trials (spill %d%% on HIGH vs %d%% on undefended GRAND). "
+                     "Analogue: Industroyer."
+                     % (prevented4,
                         round((a4.get("spill_rate") or 0) * 100),
                         round((R.get(("grand", "a4"), {}).get("spill_rate") or 0) * 100)))},
+        {"techniqueID": "T0880", "name": "Loss of Safety", "impact": True,
+         "prevented": (a4.get("overflow_prevented_rate") or 0) >= 0.8,
+         "comment": ("The safety function itself is the target. On HIGH it survives "
+                     "because the SIS is independent of the control-layer trip the "
+                     "attacker modified; on GRAND there is no such layer. Analogue: "
+                     "Triton/TRISIS 2017, which attacked the SIS directly.")},
     ]
 
     layer_techniques = []
     for t in techniques:
-        detected = t["detected"]
+        if t.get("impact"):
+            prevented = t["prevented"]
+            color, score = (AMBER if prevented else RED), (50 if prevented else 0)
+            status = "PREVENTED by independent SIS" if prevented else "IMPACT (not averted)"
+        else:
+            detected = t["detected"]
+            color, score = (GREEN if detected else RED), (100 if detected else 0)
+            status = "DETECTED" if detected else "MISSED"
         layer_techniques.append({
             "techniqueID": t["techniqueID"],
-            "color": GREEN if detected else RED,
-            "score": 100 if detected else 0,
-            "comment": t["comment"],
+            "color": color, "score": score, "comment": t["comment"],
             "enabled": True,
-            "metadata": [{"name": "status",
-                          "value": "DETECTED" if detected else "MISSED"}],
+            "metadata": [{"name": "status", "value": status}],
         })
 
     layer = {
@@ -126,19 +142,23 @@ def build():
         "description": ("Techniques in the HIGH DAM attack chain, coloured by "
                         "whether the defended plant's deployed detectors caught "
                         "them in N real trials. Source: data/mvp8_results.json. "
-                        "Green=detected, red=missed (recon reads are a real gap). "
+                        "Green=detected, amber=impact prevented by the independent "
+                        "SIS, red=missed/not averted (recon reads are a real gap). "
                         "Two contrasts: T0831/T0836/T0855/T0832 = the DETECTION "
                         "story (HIGH sees the attack; impact capped on both dams by "
-                        "the PLC's control-layer software limit). T0878 = the "
-                        "PREVENTION story: the attacker inhibits that control-layer "
-                        "safety, so only HIGH's INDEPENDENT SIS stops the spill. "
-                        "Lesson: BPCS-vs-SIS separation (IEC 61511/ISA 84); cf. "
-                        "Triton/TRISIS 2017, which targeted the SIS directly."),
+                        "the PLC's control-layer software limit). T0836-on-reg-6 → "
+                        "T0837 Loss of Protection / T0880 Loss of Safety = the "
+                        "PREVENTION story: the attacker modifies that control-layer "
+                        "safety parameter off, so only HIGH's INDEPENDENT SIS stops "
+                        "the spill. Lesson: BPCS-vs-SIS separation (IEC 61511/ISA 84); "
+                        "cf. Industroyer (Loss of Protection) and Triton/TRISIS 2017, "
+                        "which targeted the SIS directly (Loss of Safety)."),
         "techniques": layer_techniques,
         "gradient": {"colors": [RED, GREEN], "minValue": 0, "maxValue": 100},
         "legendItems": [
             {"label": "DETECTED by a deployed defense", "color": GREEN},
-            {"label": "MISSED (no detector catches it)", "color": RED},
+            {"label": "PREVENTED by the independent SIS (impact averted)", "color": AMBER},
+            {"label": "MISSED / not averted", "color": RED},
         ],
         "sorting": 0, "hideDisabled": False,
         "showTacticRowBackground": True,
@@ -154,13 +174,17 @@ def main():
     layer, techs = build()
     with open(OUT, "w") as f:
         json.dump(layer, f, indent=2)
-    n_det = sum(1 for t in techs if t["detected"])
+    def stat(t):
+        if t.get("impact"):
+            return "PREVENTED" if t["prevented"] else "IMPACT"
+        return "DETECTED" if t["detected"] else "MISSED"
+    n_det = sum(1 for t in techs if not t.get("impact") and t["detected"])
+    n_prev = sum(1 for t in techs if t.get("impact") and t["prevented"])
     print("ATT&CK for ICS Navigator layer -> %s" % os.path.relpath(OUT, ROOT))
-    print(" %d techniques: %d detected (green), %d missed (red)"
-          % (len(techs), n_det, len(techs) - n_det))
+    print(" %d techniques: %d detected (green), %d prevented (amber), %d missed (red)"
+          % (len(techs), n_det, n_prev, len(techs) - n_det - n_prev))
     for t in techs:
-        print("  %-7s %-34s %s" % (t["techniqueID"], t["name"],
-                                   "DETECTED" if t["detected"] else "MISSED"))
+        print("  %-7s %-34s %s" % (t["techniqueID"], t["name"], stat(t)))
 
 
 if __name__ == "__main__":

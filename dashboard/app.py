@@ -59,7 +59,7 @@ TECHNIQUES = [
     ("T0836", "Modify Parameter", "command"),
     ("T0831", "Manipulation of Control", "command"),
     ("T0832", "Manipulation of View", "view"),
-    ("T0878", "Inhibit Response Function", "inhibit"),
+    ("T0878", "Alarm Suppression", "inhibit"),       # A5 (F1); A4 maps to T0836
 ]
 TS_RE = re.compile(r"\[(\d{2}:\d{2}:\d{2})\]")
 TECH_RE = re.compile(r"T\d{4}")
@@ -93,7 +93,7 @@ KV_RE = re.compile(r"(\w+)=(\S+)")
 # Which detector (if any) catches each technique — the fixed, measured mapping
 # from the MVP 8 evaluation. Recon (reads) is caught by nothing: honestly missed.
 DETECTOR_FOR = {
-    "T0855": "ids", "T0836": "ids", "T0831": "ids", "T0878": "ids",  # writes/inhibit
+    "T0855": "ids", "T0836": "ids", "T0831": "ids", "T0878": "ids",  # writes (T0878=A5 alarm-suppress write)
     "T0832": "pd",                                                    # forged view
 }
 RECON = {"T0846", "T0888", "T0801"}

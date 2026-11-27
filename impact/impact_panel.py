@@ -138,8 +138,8 @@ def render(grand, high, out_path):
         _flow_arrow(fig, x, 0.615, 0.595)
         _flow_arrow(fig, x, 0.325, 0.305)
 
-    fig.suptitle("Consequence cascade — Attack 4 (Inhibit Response Function, "
-                 "T0878):  Dam → Generation → Region",
+    fig.suptitle("Consequence cascade — Attack 4 (Modify Parameter T0836 → "
+                 "Loss of Protection):  Dam → Generation → Region",
                  fontsize=13.5, fontweight="bold", y=0.965)
     fig.text(0.5, 0.925,
              "Same attack, both dams.  Undefended: safety inhibited → "

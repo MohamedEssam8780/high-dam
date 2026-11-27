@@ -59,7 +59,7 @@ operate 30–80 %, DANGER 90 %, SPILL 99 %.
 | 1 | [`attack1_unauthorized_write.py`](attacker/attack1_unauthorized_write.py) | T0831, T0836, T0855 | FC16 rewrite setpoints + FC06 force pump on / gate shut → drive overflow |
 | 2 | [`attack2_manipulation_of_view.py`](attacker/attack2_manipulation_of_view.py) | T0832 (+T0831) | drive level up while continuously overwriting reg 5 with a safe value |
 | 3 | [`attack3_stealth_drift.py`](attacker/attack3_stealth_drift.py) | T0832, T0831 | crack the gate to a computed partial opening — slow creep under a frozen HMI |
-| 4 | [`attack4_inhibit_safety.py`](attacker/attack4_inhibit_safety.py) | **T0878** (+T0831/T0832) | write reg 6 = 1 to disable the PLC trip, then drive past the spill line |
+| 4 | [`attack4_inhibit_safety.py`](attacker/attack4_inhibit_safety.py) | **T0836** → impact **T0837/T0880** (+T0831/T0832) | write reg 6 = 1 to disable the PLC trip, then drive past the spill line |
 
 ### 1.5 The defenses — `defense/` (HIGH DAM only)
 1. **Modbus write IDS** — [`modbus_ids.py`](defense/modbus_ids.py). Scapy sniff;
@@ -107,8 +107,8 @@ Flask + SSE, ISA-101 high-performance-HMI style; one-command launcher
 tails the real IDS/physics/SIS + attack logs; [`attack_scenario.py`](dashboard/attack_scenario.py)
 loops the real attacks. Panels: SVG process mimic, analog gauge, TRUE-vs-reported,
 SOC alert feed with ATT&CK IDs, GRAND-vs-HIGH split, cascade, ATT&CK coverage
-mini-map. Honest attribution: T0878 is credited detected only when a real
-detector alert fires during the inhibit window.
+mini-map. Honest attribution: A4 is T0836 (reg-6 modify); a technique is credited
+detected only when a real detector alert tied to that attack fires in its window.
 
 ### 1.9 Packaging & dataset
 [`REPORT.md`](REPORT.md) (thesis-style), [`README.md`](README.md),
@@ -248,7 +248,7 @@ high-value control and re-measured."
 > detection from real sniffed/polled traffic, nothing fabricated; if no one
 > touches the decoys it stays silent. The recon script already reads broadly;
 > show it tripping the decoy. Credit T0846/T0888/T0801 as detected ONLY from a
-> real decoy-read alert (same honesty rule as MVP 10's T0878). Add an N=10
+> real decoy-read alert (same honesty rule as MVP 10's T0836 attribution). Add an N=10
 > metrics cell for recon detection + its own false-positive check (legit polling
 > must NOT trip it), regenerate the ATT&CK Navigator layer (now up to 8/8 with
 > provenance), and wire a "DECEPTION" source into the dashboard SOC feed +

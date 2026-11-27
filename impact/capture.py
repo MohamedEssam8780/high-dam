@@ -11,7 +11,7 @@ exactly the kind of real data the lab commits to.
 
 For one scenario it orchestrates the whole stand:
     dam process  (+ independent SIS, on HIGH DAM only)
-    + the live Attack 4 (T0878 inhibit safety + drive overflow)
+    + the live Attack 4 (T0836 Modify Parameter: disable safety trip + drive overflow)
     + this observer recording reg 0..6 to a timestamped CSV under data/
 
 Each run appends a new file to data/ so captures accumulate into a dataset the

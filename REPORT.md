@@ -30,7 +30,8 @@ DAM catches every attack (IDS 100 %, physics detector 100 %, 0 % false positives
 on normal operation) while GRAND DAM is blind — but the *physical* impact is
 capped on **both** dams by the PLC's own control-layer software limit, so
 neither overflows. For attack 4 the story is **prevention**: the attacker first
-*disables* that control-layer safety (ATT&CK T0878), after which only HIGH DAM's
+*disables* that control-layer safety (ATT&CK **T0836 Modify Parameter**,
+achieving **T0837 Loss of Protection / T0880 Loss of Safety**), after which only HIGH DAM's
 **independent** SIS prevents the spill (overflow 0 % vs 100 % on GRAND DAM). This
 is the **BPCS-versus-SIS separation** principle of IEC 61511 / ISA 84 shown in
 miniature — the same principle the 2017 Triton/TRISIS malware had to defeat by
@@ -129,7 +130,7 @@ Each stage maps to **MITRE ATT&CK for ICS**:
 | 1 | **Unauthorized write** (`attack1`) — rewrite setpoints (FC16) + force pump on / gate shut (FC06) to drive an overflow | T0836 Modify Parameter · T0831 Manipulation of Control · T0855 Unauthorized Command Message |
 | 2 | **Manipulation of view** (`attack2`) — drive the level up while continuously overwriting the HMI register with a frozen safe value | T0832 Manipulation of View (+ T0831) |
 | 3 | **Stealthy slow drift** (`attack3`) — crack the gate to a computed partial opening so the level creeps up slowly under a frozen HMI (a cumulative lie a rate check may miss) | T0832 · T0831 |
-| 4 | **Inhibit response function** (`attack4`) — write reg 6 = 1 to disable the PLC's own safety trip, *then* drive the level past the spill line | **T0878 Inhibit Response Function** (+ T0831/T0832) |
+| 4 | **Disable the safety trip** (`attack4`) — write reg 6 = 1 to modify the PLC safety-trip *enable* parameter off, *then* drive the level past the spill line | **T0836 Modify Parameter** → impact **T0837 Loss of Protection / T0880 Loss of Safety** (+ T0831/T0832) |
 
 The chain escalates deliberately: from *being noisy* (1), to *lying to the
 operator* (2–3), to *removing the safety that was silently saving the plant* (4).
@@ -141,7 +142,7 @@ operator* (2–3), to *removing the safety that was silently saving the plant* (
 1. **Modbus write IDS** (`defense/modbus_ids.py`) — passively sniffs Modbus/TCP
    and alerts on any *write* function code from a source not on the allow-list.
    Reads are benign and ignored. Catches the unauthorized writes that every
-   active attack must send (T0831/T0836/T0855/T0878). It is *detection only*.
+   active attack must send (T0831/T0836/T0855). It is *detection only*.
 
 2. **Physics detector** (`defense/physics_detector.py`) — does not trust the
    reported level. It independently predicts how the reservoir *must* be moving
@@ -226,9 +227,11 @@ river inflow, so the dataset was regenerated — see MODEL.md §6.)
 | T0836 Modify Parameter | 🟢 detected | Modbus IDS |
 | T0831 Manipulation of Control | 🟢 detected | Modbus IDS |
 | T0832 Manipulation of View | 🟢 detected | Physics Detector |
-| T0878 Inhibit Response Function | 🟢 detected | Modbus IDS (+ SIS prevents the consequence) |
+| T0836 Modify Parameter (reg 6, disable trip) | 🟢 detected | Modbus IDS |
+| T0837 Loss of Protection *(impact)* | 🟡 prevented | Independent SIS (impact averted, not a detector) |
+| T0880 Loss of Safety *(impact)* | 🟡 prevented | Independent SIS (safety survives on an isolated layer) |
 
-**5 of 8 detected.** The three missed are the **passive reconnaissance**
+**4 active techniques detected; the two Attack-4 impacts (T0837/T0880) prevented by the independent SIS.** The three missed are the **passive reconnaissance**
 techniques — a deliberate, honestly-reported gap: a write-oriented IDS does not
 flag reads (see §6, future work).
 
@@ -262,7 +265,7 @@ knowing you are under attack — not stopping the overflow, which the controller
 already does.
 
 **Attack 4 — the prevention story.** The adversary's decisive move is to
-*disable the control-layer safety itself* (T0878, writing reg 6). Now the BPCS
+*disable the control-layer safety itself* (T0836 Modify Parameter, writing reg 6). Now the BPCS
 interlock no longer protects anything: GRAND DAM overflows every time (100 %).
 Only HIGH DAM's **independent SIS** — on a channel the attacker cannot reach or
 inhibit — prevents the spill (0 %). The IDS still *detects* the inhibit write,

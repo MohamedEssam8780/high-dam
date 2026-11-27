@@ -65,7 +65,7 @@ python3 attacker/recon_read.py            127.0.0.1    # recon (T0846/T0888/T080
 python3 attacker/attack1_unauthorized_write.py 127.0.0.1   # T0831/T0836/T0855
 python3 attacker/attack2_manipulation_of_view.py 127.0.0.1 # T0832
 python3 attacker/attack3_stealth_drift.py 127.0.0.1 --drift 3.0
-python3 attacker/attack4_inhibit_safety.py 127.0.0.1       # T0878 + overflow
+python3 attacker/attack4_inhibit_safety.py 127.0.0.1       # T0836 (disable trip) + overflow
 
 # 4) Metrics (N=10 real trials/cell) and the ATT&CK for ICS layer
 sudo venv/bin/python metrics/run_trials.py --trials 10 --fresh
@@ -102,11 +102,16 @@ Generation → Region cascade, and an ATT&CK coverage mini-map. `Ctrl+C` tears
 everything down. Nothing is fabricated: if a dam or log is absent, that panel
 simply shows no data.
 
-> **ATT&CK coverage, honestly attributed.** The write-IDS tags the Attack-4
-> inhibit write (reg 6) with its generic write set (T0831/T0836/T0855), not
-> T0878. The coverage map therefore credits **T0878 as detected only when a real
-> detector alert actually fires during the inhibit-safety window** — the same
-> genuine detection reported in the metrics, never a fabricated one.
+> **ATT&CK coverage, honestly attributed.** Attack 4 is **T0836 Modify
+> Parameter** — it writes reg 6 to switch the PLC's safety-trip *enable* off —
+> aiming at the impacts **T0837 Loss of Protection** / **T0880 Loss of Safety**.
+> The write-IDS detects that reg-6 write directly (its generic write set is
+> T0831/T0836/T0855). A technique is credited **detected only from a real
+> detector alert tied to that attack inside its own window** (per-event
+> attribution — see `dashboard/app.py`), never a global ever-fired flag, so the
+> IDS firing for A1 can never credit A4. The impacts T0837/T0880 are shown
+> **prevented** (not "detected") because the independent SIS averts them.
+> (**T0878 Alarm Suppression** is a separate technique, realised by Attack 5.)
 
 ---
 
@@ -120,7 +125,7 @@ positives on normal operation** (N = 10 trials/cell, mean ± sd; real runs):
 | A1 unauthorized write | 100 % / 1.0 s | 100 % / 2.8 s | 91.1 → 90.8 % | both (PLC trip) |
 | A2 manipulation of view | 100 % / 0.7 s | 100 % / 1.6 s | 90.5 → 90.5 % | both (PLC trip) |
 | A3 stealth drift | 100 % / 0.7 s | 100 % / 3.8 s | 90.2 → 90.0 % | both (PLC trip) |
-| **A4 inhibit safety** | 100 % / 0.7 s | 100 % / 2.8 s | **100.0 → 90.9 %** | **HIGH only (SIS)** |
+| **A4 disable safety trip** | 100 % / 0.7 s | 100 % / 2.8 s | **100.0 → 90.9 %** | **HIGH only (SIS)** |
 | normal (baseline) | 0 % | 0 % | 80.7 % | — |
 
 Two complementary findings:
@@ -129,7 +134,8 @@ Two complementary findings:
   *physical* impact is capped on **both** by the PLC's control-layer software
   limit — realistic, and it means 1–3 are about *seeing* the attack.
 - **Attack 4 = prevention.** The attacker disables that control-layer safety
-  (ATT&CK **T0878**), so only HIGH DAM's **independent SIS** prevents the spill
+  (ATT&CK **T0836 Modify Parameter**, aiming at **T0837 Loss of Protection /
+  T0880 Loss of Safety**), so only HIGH DAM's **independent SIS** prevents the spill
   (**0 % vs 100 %** overflow). Detection ≠ prevention — the lesson of
   **BPCS-vs-SIS separation** (IEC 61511 / ISA 84; cf. Triton/TRISIS, 2017).
 
@@ -141,9 +147,11 @@ regional impact (red); defended → contained (green).
 
 ![Consequence cascade](figures/impact_cascade.png)
 
-**MITRE ATT&CK for ICS coverage:** 5 of 8 techniques detected
-(T0831/T0832/T0836/T0855/T0878); the 3 missed are passive reconnaissance
-(T0846/T0888/T0801) — a deliberate, honestly-reported gap. Layer JSON:
+**MITRE ATT&CK for ICS coverage:** 4 of the 4 active techniques detected
+(T0831/T0832/T0836/T0855); the 2 impact techniques of Attack 4 (T0837 Loss of
+Protection / T0880 Loss of Safety) are **prevented** by the independent SIS; the
+3 passive-reconnaissance techniques (T0846/T0888/T0801) are missed by design — a
+deliberate, honestly-reported gap. Layer JSON:
 [`data/mvp8_attack_ics_navigator.json`](data/mvp8_attack_ics_navigator.json).
 
 ---

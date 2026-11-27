@@ -474,7 +474,7 @@ function buildArch() {
   g = abox(svg, 332, 240, 170, 56, "OUTPUTS", { target: true, tags: ["T0831", "T0836"], id: "outputs" });
   txt(g, 340, 271, "reg 1 pump · reg 2 gate cmd");
   R.out = lv(g, 340, 289, "out");
-  g = abox(svg, 512, 240, 170, 56, "SAFETY TRIP reg 6", { target: true, tags: ["T0878"], id: "trip" });
+  g = abox(svg, 512, 240, 170, 56, "SAFETY TRIP reg 6", { target: true, tags: ["T0836"], id: "trip" });
   txt(g, 520, 271, "BPCS interlock · defeatable");
   R.trip = lv(g, 520, 289, "trip", { "font-weight": 700 });
 
@@ -488,7 +488,7 @@ function buildArch() {
   txt(g, 738, 190, "state:", { fill: AC.mute });
   R.sis = lv(g, 772, 191, "sis", { "font-weight": 700, "font-size": 12 });
   txt(g, 738, 222, "unreachable from :5020 (FR5)", { fill: AC.mute, "font-size": 8.5 });
-  txt(g, 738, 236, "so reg-6 inhibit (T0878) can't", { fill: AC.mute, "font-size": 8.5 });
+  txt(g, 738, 236, "so reg-6 modify (T0836) can't", { fill: AC.mute, "font-size": 8.5 });
   txt(g, 738, 250, "disable it — BPCS ≠ SIS", { fill: AC.mute, "font-size": 8.5 });
   txt(g, 738, 264, "(IEC 61511 / ISA 84)", { fill: AC.mute, "font-size": 8.5 });
 
@@ -674,7 +674,7 @@ const ATK = {
     targets: ["hmi", "outputs", "gate", "conduit"] },
   "attack3-stealth-drift": { short: "A3", label: "Stealth Drift — slow rise behind a frozen HMI",
     targets: ["hmi", "outputs", "gate", "conduit"] },
-  "attack4-inhibit-safety": { short: "A4", label: "Inhibit Response Function — PLC safety trip disabled",
+  "attack4-inhibit-safety": { short: "A4", label: "Modify Parameter (T0836) — PLC safety trip disabled → Loss of Protection",
     targets: ["trip", "outputs", "gate", "conduit"] },
 };
 const DAMNAME = { high: "HIGH DAM", grand: "GRAND DAM" };
@@ -1204,8 +1204,8 @@ const RB_ATTACKS = [
     tech: ["T0832", "+T0831"], target: "HMI feed reg 5 (frozen) + pump/gate reg 1/2" },
   { key: "a3", prefix: "attack3-stealth-drift", name: "A3 · Stealth Drift",
     tech: ["T0832", "T0831"], target: "HMI feed reg 5 + gate reg 2 cracked for a slow rise" },
-  { key: "a4", prefix: "attack4-inhibit-safety", name: "A4 · Inhibit Safety",
-    tech: ["T0878", "+T0831"], target: "PLC safety trip reg 6 (inhibit) + pump/gate reg 1/2" },
+  { key: "a4", prefix: "attack4-inhibit-safety", name: "A4 · Disable Safety Trip",
+    tech: ["T0836", "→T0837/T0880", "+T0831"], target: "PLC safety-trip enable reg 6 (modify param) + pump/gate reg 1/2" },
 ];
 const RB_RECON = { key: "recon", prefix: "recon", name: "R0 · Recon / discovery",
   tech: ["T0846", "T0888", "T0801"],

@@ -175,7 +175,7 @@ def print_framing(recs):
     print("    Realistic: a BPCS has its own interlocks -> 1-3 are about SEEING the")
     print("    attack, not stopping the overflow.")
     print(" 2) Attack 4     = the PREVENTION story.")
-    print("    The attacker DISABLES the PLC's own safety (T0878, writes reg 6), so")
+    print("    The attacker DISABLES the PLC's own safety (T0836 Modify Parameter, reg 6), so")
     print("    the control-layer limit no longer helps: GRAND SPILLS (%d%% of trials,"
           % pct(ga4.get("spill_rate")))
     print("    peak %.0f%%). Only HIGH's INDEPENDENT SIS prevents it (spill %d%%, peak"
@@ -275,7 +275,7 @@ def plot(recs):
     fig.text(0.5, 0.945,
              "Attacks 1-3 = DETECTION story (HIGH sees it, GRAND blind; impact "
              "capped on both by the PLC's control-layer software limit).   "
-             "Attack 4 = PREVENTION story (attacker inhibits that limit, T0878; "
+             "Attack 4 = PREVENTION story (attacker modifies that limit off, T0836; "
              "only HIGH's independent SIS stops the spill).",
              ha="center", fontsize=8, color="0.3")
     fig.tight_layout(rect=(0, 0, 1, 0.93))

@@ -96,7 +96,7 @@ safety network.
 | 1 | [`attack1_unauthorized_write.py`](attacker/attack1_unauthorized_write.py) | T0831 Manipulation of Control · T0836 Modify Parameter · T0855 Unauthorized Command Message | FC16 rewrite setpoints + FC06 force pump on / gate shut → drive the reservoir out of band |
 | 2 | [`attack2_manipulation_of_view.py`](attacker/attack2_manipulation_of_view.py) | T0832 Manipulation of View (+T0831) | drive the true level up while continuously overwriting reg 5 with a frozen "safe" value — the operator sees normal |
 | 3 | [`attack3_stealth_drift.py`](attacker/attack3_stealth_drift.py) | T0832 · T0831 | crack the gate to a computed partial opening so the level **creeps up slowly** under a frozen HMI — a cumulative lie a rate check may miss |
-| 4 | [`attack4_inhibit_safety.py`](attacker/attack4_inhibit_safety.py) | **T0878 Inhibit Response Function** (+T0831/T0832) | write reg 6 = 1 to **disable the PLC's safety trip**, then drive the level past the spill line |
+| 4 | [`attack4_inhibit_safety.py`](attacker/attack4_inhibit_safety.py) | **T0836 Modify Parameter** → impact **T0837 Loss of Protection / T0880 Loss of Safety** (+T0831/T0832) | write reg 6 = 1 to **disable the PLC's safety trip**, then drive the level past the spill line |
 
 The chain escalates deliberately: from *being noisy* (1) → *lying to the
 operator* (2–3) → *removing the safety that was silently saving the plant* (4).
@@ -110,7 +110,7 @@ operator* (2–3) → *removing the safety that was silently saving the plant* (
    **alerts on any write FC** (5/6/15/16/22/23) from a source **not on the
    allow-list** (known HMI / engineering stations). Reads (FC 1/2/3/4) are benign
    by design and ignored — which is *why* passive recon is not detected. Catches
-   the writes every active attack must send (T0831/T0836/T0855, and the T0878
+   the writes every active attack must send (T0831/T0836/T0855, incl. the reg-6
    inhibit write). **Detection only.** Needs root (raw sockets).
 
 2. **Physics detector** — [`physics_detector.py`](defense/physics_detector.py).
@@ -189,7 +189,8 @@ whole point of the results.
 | T0836 Modify Parameter | detected | Modbus IDS |
 | T0831 Manipulation of Control | detected | Modbus IDS |
 | T0832 Manipulation of View | detected | Physics Detector |
-| T0878 Inhibit Response Function | detected | Modbus IDS (+ SIS prevents the consequence) |
+| T0836 Modify Parameter (reg 6) | detected | Modbus IDS |
+| T0837 Loss of Protection / T0880 Loss of Safety *(impacts)* | prevented | Independent SIS (impact averted, not a detector) |
 
 The three missed techniques are **passive reconnaissance** — a deliberate,
 honestly-reported gap (a write-oriented IDS does not flag reads).
@@ -241,7 +242,8 @@ style (muted base; saturated color reserved for alarms). **One launch command:**
   ATT&CK coverage mini-map.
 - **Honest attribution (built into the coverage map):** the write-IDS tags the
   Attack-4 reg-6 inhibit write with its generic write set (T0831/T0836/T0855),
-  not T0878. The coverage map therefore credits **T0878 as detected only when a
+  not T0878. A4 is T0836 (reg-6 modify), so the IDS detects it directly; per-event
+  attribution credits **a technique only when a real
   real detector alert fires during the inhibit-safety window** — the same genuine
   detection reported in the metrics, never fabricated.
 
@@ -276,11 +278,11 @@ style (muted base; saturated color reserved for alarms). **One launch command:**
 | **3** | `39e5e56` | Attack 1 + Modbus IDS | Unauthorized-write attack (T0831/T0836/T0855); the Scapy write-IDS that catches it | `attacker/attack1_*.py`, `defense/modbus_ids.py` |
 | **4** | `7026ef9` | Attack 2 + Physics Detector | Manipulation of view (T0832) that lies to the HMI; the physics detector that distrusts the reported level | `attacker/attack2_*.py`, `defense/physics_detector.py` |
 | **5** | `ba97338` | Attack 3 + detection boundary | Stealthy slow-drift attack; an honest discrete-event sweep locating where the rate-based detector is blinded (~3.33 %/s) | `attacker/attack3_*.py`, `defense/sweep_drift.py` |
-| **6** | `9e627c0` | Attack 4 + independent SIS | Inhibit Response Function (T0878) that disables the PLC trip; the isolated SIS on :5021 that prevents the spill anyway — closing the MVP 5 gap. Verified: GRAND spilled 100 %, HIGH held 91 % | `attacker/attack4_*.py`, `defense/sis.py` |
+| **6** | `9e627c0` | Attack 4 + independent SIS | Modify Parameter (T0836) that disables the PLC trip (impact T0837/T0880); the isolated SIS on :5021 that prevents the spill anyway — closing the MVP 5 gap. Verified: GRAND spilled 100 %, HIGH held 91 % | `attacker/attack4_*.py`, `defense/sis.py` |
 | **7** | `bbc4b7d` | Impact / cascade layer | Derived Dam → Generation → Region consequence from real captured traces (not a new attack) | `impact/capture.py`, `impact/consequence.py`, `impact/impact_panel.py` |
 | **8** | `ea0138b` | Metrics & evaluation | 90 real trials (4 attacks × 2 dams × N=10 + a normal cell); mean ± sd detection/latency/peak/spill; 0 % FP; ATT&CK Navigator layer | `metrics/*.py`, `data/mvp8_*` |
 | **9** | `d334c63` / `97e92f1` | Final packaging | Thesis-style `REPORT.md`, front-page `README.md`, one-command `demo.py`, committed `figures/` | `REPORT.md`, `README.md`, `demo.py`, `figures/` |
-| **10** | `5610f56` / `dc740cf` / `042bde6` | Live web dashboard | Flask + SSE ISA-101 dashboard on real data; robust one-command launcher; honest T0878 coverage attribution; `requirements.txt` | `dashboard/*` |
+| **10** | `5610f56` / `dc740cf` / `042bde6` | Live web dashboard | Flask + SSE ISA-101 dashboard on real data; robust one-command launcher; honest T0836/impact coverage attribution; `requirements.txt` | `dashboard/*` |
 
 (Review/planning docs added after MVP 10: `ROADMAP.md` at `87fd357`, and this
 `OVERVIEW.md` — neither changes behaviour.)
@@ -296,7 +298,7 @@ style (muted base; saturated color reserved for alarms). **One launch command:**
   line. So for 1–3 the defenses' value is **visibility**, not stopping the
   overflow (the controller already does that).
 - **Attack 4 = prevention.** The attacker disables that control-layer safety
-  (T0878). GRAND DAM then overflows every time (100 %); only HIGH DAM's
+  (T0836 Modify Parameter). GRAND DAM then overflows every time (100 %); only HIGH DAM's
   **independent SIS** prevents the spill (0 %). The IDS still *detects* the
   inhibit write, but **detection is not prevention** — by the time an analyst
   reads the alert, only an automatic, independent safety layer can save the

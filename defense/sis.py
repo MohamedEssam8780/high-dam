@@ -17,7 +17,7 @@ detects) an overflow. It is deliberately simple, independent, and isolated:
     or the attacker command on pump/gate.
   * It is isolated from the control network: the attacker on the PLC's Modbus
     port has no route to this loopback channel and no register that inhibits it.
-    Attack 4 (T0878) can switch off the PLC's own trip (reg 6) but cannot reach
+    Attack 4 (T0836 Modify Parameter) can switch off the PLC's own trip (reg 6) but cannot reach
     this SIS.
 
 Latching with hysteresis: trips at DANGER_LEVEL, resets below --reset.

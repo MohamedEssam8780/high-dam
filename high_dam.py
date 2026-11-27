@@ -65,7 +65,7 @@ R_LEVEL_HMI = 5    # REPORTED level x10 — the value the operator HMI polls.
                    # operator sees "normal" while the true level (reg 0) rises.
 R_SAFETY_INHIBIT = 6  # PLC/BPCS software safety enable: 0 = safety active,
                    # 1 = inhibited. Writable over the control network, so Attack 4
-                   # (Inhibit Response Function, T0878) sets it to 1 to disable the
+                   # (Modify Parameter, T0836) sets it to 1 to disable the
                    # PLC's own high-level trip. The INDEPENDENT SIS ignores it.
 # ---- D1 realism: additive field/engineering signals (regs 0..6 UNCHANGED) ----
 # These are READ-ONLY measured field signals + engineering units a real gated

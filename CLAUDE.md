@@ -33,7 +33,7 @@ stage is caught or contained. Every attack maps to MITRE ATT&CK for ICS.
 | 3 | setpoint_low ×10 | default 30.0% |
 | 4 | setpoint_high ×10 | default 80.0% |
 | 5 | reported/HMI level ×10 | what the operator sees; Attack 2/3 falsify this |
-| 6 | safety_inhibit 0/1 | Attack 4 (T0878) sets 1 to disable the **PLC** trip |
+| 6 | safety_inhibit 0/1 | Attack 4 (T0836 Modify Parameter) sets 1 to disable the **PLC** trip |
 | 7 | river inflow m³/s ×10 | **D1** measured catchment inflow (variable); read-only field |
 | 8 | gate position feedback % | **D1** actual spillway position (vs reg 2 command); field |
 | 9 | gate limit switches | **D1** bit0 = fully-closed, bit1 = fully-open |
@@ -89,7 +89,7 @@ venv/bin/python impact/impact_panel.py data/grand_attack4_*.csv data/high_attack
 ```
 Attacks (from the ControlThings VM, target = the dam host IP):
 ```bash
-python3 attacker/attack4_inhibit_safety.py <dam-ip>            # T0878 + overflow
+python3 attacker/attack4_inhibit_safety.py <dam-ip>            # T0836 (disable trip) + overflow
 python3 attacker/attack4_inhibit_safety.py <dam-ip> --drift 1.0 --spoof  # stealthy
 ```
 
@@ -104,7 +104,8 @@ python3 attacker/attack4_inhibit_safety.py <dam-ip> --drift 1.0 --spoof  # steal
 - **MVP 5** — Attack 3 stealthy slow drift: found the detection boundary
   (~3.33%/s). The rate-based detector is robust in-lab, blinded only when the
   attacker also silences the PLC and owns the data path.
-- **MVP 6** — Attack 4 Inhibit Response Function (T0878) + **independent SIS**
+- **MVP 6** — Attack 4 disable-safety-trip (T0836 Modify Parameter → impact
+  T0837 Loss of Protection / T0880 Loss of Safety) + **independent SIS**
   (`defense/sis.py`) on isolated loopback :5021. Trips at absolute ≥90%,
   prevented overflow even against stealth — closing the MVP 5 gap. Verified:
   GRAND DAM spilled to 100%; HIGH DAM held peak 91.0%, no spill.
@@ -122,7 +123,7 @@ python3 attacker/attack4_inhibit_safety.py <dam-ip> --drift 1.0 --spoof  # steal
   Detector 100% (1.3–4.0 s); 0% false positives on 10 normal trials. Two
   framed contrasts: **attacks 1–3 = detection** (HIGH sees it, GRAND blind;
   impact capped ~90–91% on *both* by the PLC's control-layer software limit);
-  **attack 4 = prevention** (attacker inhibits that limit via T0878 → GRAND
+  **attack 4 = prevention** (attacker modifies that limit off via T0836 → GRAND
   spills 100%, only HIGH's independent SIS holds, spill 0%). Lesson: BPCS-vs-SIS
   separation (IEC 61511/ISA 84; cf. Triton/TRISIS 2017). Navigator layer: 5
   techniques detected, 3 recon techniques missed by design (write-IDS silent on
@@ -149,13 +150,14 @@ python3 attacker/attack4_inhibit_safety.py <dam-ip> --drift 1.0 --spoof  # steal
   (sensor) vs HMI-reported level, live SOC alert feed with ATT&CK-for-ICS IDs,
   GRAND-vs-HIGH split, Dam→Generation→Region cascade, ATT&CK coverage mini-map.
   **Honest attribution fix:** the write-IDS tags the Attack-4 reg-6 inhibit write
-  with its generic write set (T0831/T0836/T0855), not T0878 — so the coverage map
-  credits T0878 detected *only when a real detector alert fires during the
-  inhibit-safety window* (matches the MVP 8 result; no fabricated detection).
+  with its generic write set (T0831/T0836/T0855); A4 is **T0836 Modify Parameter**,
+  so the IDS detects that reg-6 write directly. Per-event attribution (A3) credits a
+  technique *only when a real detector alert tied to that attack fires inside its
+  window* (no fabricated detection; impacts T0837/T0880 are shown prevented).
   One launch command: `./dashboard/run_dashboard.py` → **http://127.0.0.1:8080**
   (`--no-ids` to skip the sudo Scapy IDS; `--port` to move it). Verified live
   end-to-end: real IDS alert on the reg-6 inhibit write (e.g. `ALERT ... reg 6
-  <- 1 [T0831/T0836/T0855]`) credits T0878; GRAND spilled to 100%, HIGH held
+  <- 1 [T0831/T0836/T0855]`) credits T0836; GRAND spilled to 100%, HIGH held
   peak 91.0% with the independent SIS tripping at ≥90%; recon techniques stay
   missed by design. Runtime logs under `dashboard/_run/` are gitignored scratch.
 
@@ -200,7 +202,7 @@ python3 attacker/attack4_inhibit_safety.py <dam-ip> --drift 1.0 --spoof  # steal
   on the **safety conduit :5021**, with a "no route" mark between them. Attack
   targets are outlined in red and tagged with their ATT&CK-for-ICS ids
   (STANDARDS.md §1): HMI reg 5 → **T0832**; setpoints, outputs and spillway gate →
-  **T0831/T0836**; reg-6 trip → **T0878**. Live values (level, elevation, setpoints,
+  **T0831/T0836**; reg-6 trip → **T0836** (→ impact T0837/T0880). Live values (level, elevation, setpoints,
   gate cmd/feedback/limits, river, turbine/MW, outflow, reg-6 state, SIS trip,
   relief) come only from `/stream`; missing data shows "—". Backend change:
   `app.py` polls regs **0–13** (was 0–6) and adds `sp_low/sp_high/river/gate_fb/
@@ -333,3 +335,27 @@ python3 attacker/attack4_inhibit_safety.py <dam-ip> --drift 1.0 --spoof  # steal
 **Project complete (MVP 1–10).** Repo is ready to publish; see REPORT.md + README.md.
 Optional future work (REPORT.md §7): deception/honeytoken layer for recon
 detection; executed two-VM validation; authenticated Modbus / segmentation.
+
+## MVP 11 — consolidation pass (in progress)
+Foundation fixes, stronger evidence, dashboard redesign, Attack Console, fictional
+GIS grid map, a new attack (A5) + motivation docs. One commit per task; REAL DATA
+ONLY. Hard scope reaffirmed: HIGH DAM / GRAND DAM are **fictional** dams; all
+geography (rivers, regions, districts, stations) is **invented** (REGION WEST /
+REGION EAST style) — no real country, coordinates, cities or facilities.
+
+- **A1** — confirmed D1–D7 committed and **pushed** to `origin/main` (through
+  `3f48929`). Main contains MVP 1–10 + realism track D1–D7.
+- **A2** — fixed the **Attack-4 MITRE mapping everywhere**. "Inhibit Response
+  Function" is a *tactic* and T0878 is *Alarm Suppression* — neither is A4's
+  technique. A4 (writing reg 6 to switch the PLC safety-trip *enable* off) is now
+  **T0836 Modify Parameter** achieving impact **T0837 Loss of Protection /
+  T0880 Loss of Safety**. Analogues: A4 ~ Industroyer (Loss of Protection); the
+  independent-SIS lesson ~ Triton (Loss of Safety). T0878 is freed for **A5**
+  (Alarm Suppression, added in F1). Changed consistently across `attacker/
+  attack4_*.py`, `dashboard/{app.py,attack_scenario.py,static/dashboard.js}`,
+  `defense/sis.py`, `high_dam.py`, `impact/*`, `metrics/{navigator_layer.py,
+  aggregate.py}`, and docs (README, REPORT, STANDARDS, OVERVIEW, ROADMAP, MODEL,
+  this file). Navigator layer regenerated: T0836 detected; T0837/T0880 shown
+  **prevented** (amber) by the SIS, not "detected". Verified live: the remapped
+  `attack4` ran against the live HIGH DAM, disabled reg 6, and the independent
+  SIS held the reservoir (peak 87.4 %, no spill) — new T0836 text printed.

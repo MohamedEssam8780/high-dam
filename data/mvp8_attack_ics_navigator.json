@@ -6,7 +6,7 @@
     "layer": "4.5"
   },
   "domain": "ics-attack",
-  "description": "Techniques in the HIGH DAM attack chain, coloured by whether the defended plant's deployed detectors caught them in N real trials. Source: data/mvp8_results.json. Green=detected, red=missed (recon reads are a real gap). Two contrasts: T0831/T0836/T0855/T0832 = the DETECTION story (HIGH sees the attack; impact capped on both dams by the PLC's control-layer software limit). T0878 = the PREVENTION story: the attacker inhibits that control-layer safety, so only HIGH's INDEPENDENT SIS stops the spill. Lesson: BPCS-vs-SIS separation (IEC 61511/ISA 84); cf. Triton/TRISIS 2017, which targeted the SIS directly.",
+  "description": "Techniques in the HIGH DAM attack chain, coloured by whether the defended plant's deployed detectors caught them in N real trials. Source: data/mvp8_results.json. Green=detected, amber=impact prevented by the independent SIS, red=missed/not averted (recon reads are a real gap). Two contrasts: T0831/T0836/T0855/T0832 = the DETECTION story (HIGH sees the attack; impact capped on both dams by the PLC's control-layer software limit). T0836-on-reg-6 \u2192 T0837 Loss of Protection / T0880 Loss of Safety = the PREVENTION story: the attacker modifies that control-layer safety parameter off, so only HIGH's INDEPENDENT SIS stops the spill. Lesson: BPCS-vs-SIS separation (IEC 61511/ISA 84); cf. Industroyer (Loss of Protection) and Triton/TRISIS 2017, which targeted the SIS directly (Loss of Safety).",
   "techniques": [
     {
       "techniqueID": "T0846",
@@ -64,7 +64,7 @@
       "techniqueID": "T0836",
       "color": "#2E7D32",
       "score": 100,
-      "comment": "Attack 1 rewrites setpoints (reg 3/4). DETECTED by Modbus IDS 100% (lat 1.0\u00b10.1s).",
+      "comment": "Attack 1 rewrites setpoints (reg 3/4); Attack 4 modifies the safety-trip ENABLE parameter (reg 6) to switch the PLC interlock off. DETECTED by Modbus IDS 100% (lat 1.0\u00b10.1s) / Modbus IDS 100% (lat 0.7\u00b10.1s).",
       "enabled": true,
       "metadata": [
         {
@@ -100,15 +100,28 @@
       ]
     },
     {
-      "techniqueID": "T0878",
-      "color": "#2E7D32",
-      "score": 100,
-      "comment": "Attack 4 writes reg 6 to disable the PLC safety trip. DETECTED by Modbus IDS 100% (lat 0.7\u00b10.1s); and the independent SIS PREVENTED the overflow in 100% of trials (spill 0% on HIGH vs 100% on GRAND).",
+      "techniqueID": "T0837",
+      "color": "#F9A825",
+      "score": 50,
+      "comment": "Attack 4's goal: with the BPCS trip modified off (T0836), the reservoir overtops. PREVENTED on HIGH by the independent SIS in 100% of trials (spill 0% on HIGH vs 100% on undefended GRAND). Analogue: Industroyer.",
       "enabled": true,
       "metadata": [
         {
           "name": "status",
-          "value": "DETECTED"
+          "value": "PREVENTED by independent SIS"
+        }
+      ]
+    },
+    {
+      "techniqueID": "T0880",
+      "color": "#F9A825",
+      "score": 50,
+      "comment": "The safety function itself is the target. On HIGH it survives because the SIS is independent of the control-layer trip the attacker modified; on GRAND there is no such layer. Analogue: Triton/TRISIS 2017, which attacked the SIS directly.",
+      "enabled": true,
+      "metadata": [
+        {
+          "name": "status",
+          "value": "PREVENTED by independent SIS"
         }
       ]
     }
@@ -127,7 +140,11 @@
       "color": "#2E7D32"
     },
     {
-      "label": "MISSED (no detector catches it)",
+      "label": "PREVENTED by the independent SIS (impact averted)",
+      "color": "#F9A825"
+    },
+    {
+      "label": "MISSED / not averted",
       "color": "#C62828"
     }
   ],

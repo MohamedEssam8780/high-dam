@@ -56,9 +56,9 @@ STEPS = [
     ("attack3-stealth-drift", "attacker/attack3_stealth_drift.py", "high",
      ["T0832"], ["--drift", "3.0", "--hold", "16"], 18),
     ("attack4-inhibit-safety-GRAND", "attacker/attack4_inhibit_safety.py", "grand",
-     ["T0878"], ["--hold", "10"], 12),
+     ["T0836"], ["--hold", "10"], 12),      # T0836 Modify Parameter -> impact T0837/T0880
     ("attack4-inhibit-safety-HIGH", "attacker/attack4_inhibit_safety.py", "high",
-     ["T0878"], ["--hold", "10"], 12),
+     ["T0836"], ["--hold", "10"], 12),
 ]
 
 
