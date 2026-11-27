@@ -189,6 +189,14 @@ whole point of the results.
   plus a **normal-operation** cell (no attack) for the false-positive baseline —
   **90 real runs**. Per trial we measure detection (yes/no), detection latency,
   peak level, and whether the overflow was prevented.
+- **Strengthened false-positive test (B4).** The normal-operation cell measures
+  FP against an empty allow-list with no network writes, which is a weak test.
+  `metrics/fp_test.py` therefore drives *genuine authorised writes* from an
+  **allow-listed engineering workstation** (`127.0.0.2`) — an authorised setpoint
+  change (FC16 regs 3/4), maintenance ops (pump off, re-arm trip) and normal gate
+  commands — past the real Scapy IDS, alongside a rogue source issuing the same
+  writes. Measured (real run, `data/mvp11_fp.json`): **0 false-positive alerts on
+  the allow-listed writes (FP rate 0.0)**, while the rogue source is detected.
 - **Honest signal handling.** Local runs cross the loopback interface, which
   delivers each TCP segment twice; the IDS probe de-duplicates on
   (source port, TCP sequence, length) so each Modbus request counts once. On a

@@ -1,0 +1,11 @@
+{
+  "test": "real IDS false-positive (allow-listed legitimate writes)",
+  "ews_source": "127.0.0.2",
+  "legit_writes_sent": 5,
+  "false_positive_alerts": 0,
+  "fp_rate": 0.0,
+  "rogue_writes_sent": 5,
+  "rogue_alerts_raw": 10,
+  "rogue_detected": true,
+  "note": "Loopback sniffing double-counts and the IDS alerts per write, so rogue_alerts_raw is not 1:1 with writes; the FP verdict is that ZERO alerts were attributed to the allow-listed source."
+}

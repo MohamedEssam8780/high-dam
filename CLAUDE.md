@@ -413,3 +413,11 @@ REGION EAST style) — no real country, coordinates, cities or facilities.
   `metrics/ids_probe.py` keeps its simple loopback dedup probe. Verified live
   under sudo: real A4 writes detected (reg 6 safety_inhibit), 0 read/other/
   malformed false alerts.
+- **B4** — **real false-positive test**. The MVP 8 "normal" cell measured 0 % FP
+  but against an empty allow-list with no network writes (weak). New
+  `metrics/fp_test.py` drives genuine authorised writes from an **allow-listed
+  engineering workstation** (127.0.0.2) — setpoint change (FC16 3/4), maintenance
+  (pump off, re-arm trip), normal gate commands — past the real sudo Scapy IDS,
+  plus a rogue source doing the same. Real result `data/mvp11_fp.json`: **0 FP
+  alerts on allow-listed writes (fp_rate 0.0)**, rogue detected. Unit counterpart
+  `tests/test_fp.py` (allow-listed→0, rogue→5/5). Verified live under sudo.
