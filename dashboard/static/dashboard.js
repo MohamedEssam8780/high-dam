@@ -546,9 +546,9 @@ function atkInfo2(type) { return (type || "").toUpperCase(); }
    with no data shows "—".
    ===================================================================== */
 const AC = {
-  box: "#2d333a", ink: "#ccd2d8", dim: "#8b949c", mute: "#5c656d", line: "#454d55",
-  ctrl: "#8b949c", safe: "#3fb0c4", tgt: "#d9484a", warn: "#e0a233", ok: "#5aa06a",
-  water: "#5a7d8c",
+  box: "#232e36", ink: "#e2e9ee", dim: "#aab7c0", mute: "#82919b", line: "#3a4a55",
+  ctrl: "#aab7c0", safe: "#49b9cd", tgt: "#e16c72", warn: "#e7ae4d", ok: "#65b985",
+  water: "#587f91",
 };
 const ARCH = { refs: {} };
 const RES = { x: 262, y: 352, w: 170, h: 204 };          // reservoir body
@@ -566,7 +566,7 @@ function attackTags(g, xr, y, ids) {      // right-aligned ATT&CK chips
   for (let i = ids.length - 1; i >= 0; i--) {
     const w = ids[i].length * 6 + 10;
     x -= w;
-    mk("rect", { x, y, width: w, height: 14, rx: 2, fill: "rgba(217,72,74,.14)",
+    mk("rect", { x, y, width: w, height: 14, rx: 4, fill: "rgba(225,108,114,.14)",
       stroke: AC.tgt, "stroke-width": 1 }, g);
     txt(g, x + w / 2, y + 10.5, ids[i], { fill: AC.tgt, "font-size": 9.5,
       "text-anchor": "middle", class: "mono", "font-weight": 700 });
@@ -577,9 +577,9 @@ function attackTags(g, xr, y, ids) {      // right-aligned ATT&CK chips
 function abox(svg, x, y, w, h, title, opt) {
   opt = opt || {};
   const g = mk("g", {}, svg);
-  mk("rect", { x, y, width: w, height: h, rx: 3, fill: opt.fill || AC.box,
+  mk("rect", { x, y, width: w, height: h, rx: 6, fill: opt.fill || AC.box,
     stroke: opt.target ? AC.tgt : (opt.stroke || AC.mute),
-    "stroke-width": opt.target ? 1.6 : 1,
+    "stroke-width": opt.target ? 1.6 : 1, filter: "url(#arch-card-shadow)",
     "stroke-dasharray": opt.target ? "5 3" : (opt.dash || "") }, g);
   if (title) txt(g, x + 8, y + 15, title, { fill: opt.titleFill || AC.ink, "font-size": 10,
     "font-weight": 700, "letter-spacing": ".05em" });
@@ -601,26 +601,32 @@ function buildArch() {
     stroke: AC.mute, "stroke-width": 1.2 }, o || {}), svg);
 
   const defs = mk("defs", {}, svg);
+  const shadow = mk("filter", { id: "arch-card-shadow", x: "-15%", y: "-15%",
+    width: "130%", height: "140%" }, defs);
+  mk("feDropShadow", { dx: 0, dy: 2, stdDeviation: 2, "flood-color": "#000",
+    "flood-opacity": ".22" }, shadow);
   const mkr = mk("marker", { id: "arrW", viewBox: "0 0 8 8", refX: 7, refY: 4,
     markerWidth: 7, markerHeight: 7, orient: "auto" }, defs);
   mk("path", { d: "M0 0 L8 4 L0 8 z", fill: AC.water }, mkr);
 
   /* --- Purdue bands --- */
-  const bands = [["L3", "MONITORING / SOC", 8, 78], ["L2", "SUPERVISORY", 86, 186],
-                 ["L1", "CONTROL", 214, 308], ["L0", "FIELD / PROCESS", 322, 634]];
-  for (const [lvl, name, y0, y1] of bands) {
-    mk("rect", { x: 4, y: y0, width: 952, height: y1 - y0, fill: "rgba(255,255,255,.018)",
-      stroke: "#30373e" }, svg);
+  const bands = [["L3", "MONITORING / SOC", 8, 78, "rgba(73,185,205,.035)"],
+    ["L2", "SUPERVISORY", 86, 186, "rgba(255,255,255,.018)"],
+    ["L1", "CONTROL", 214, 308, "rgba(231,174,77,.025)"],
+    ["L0", "FIELD / PROCESS", 322, 634, "rgba(88,127,145,.045)"]];
+  for (const [lvl, name, y0, y1, fill] of bands) {
+    mk("rect", { x: 4, y: y0, width: 952, height: y1 - y0, fill,
+      stroke: AC.line }, svg);
     txt(svg, 14, y0 + 22, lvl, { fill: AC.ink, "font-size": 16, "font-weight": 700 });
     txt(svg, 14, y0 + 36, name, { fill: AC.mute, "font-size": 8, "letter-spacing": ".06em" });
   }
 
   /* --- IEC 62443 zones --- */
-  mk("rect", { x: 104, y: 84, width: 600, height: 552, fill: "none", stroke: "#4a525a",
+  mk("rect", { x: 104, y: 84, width: 600, height: 552, fill: "none", stroke: AC.line,
     "stroke-dasharray": "2 4" }, svg);
   txt(svg, 110, 96, "CONTROL ZONE (L0–L2)", { fill: AC.mute, "font-size": 8,
     "letter-spacing": ".1em" });
-  mk("rect", { x: 716, y: 84, width: 236, height: 552, fill: "rgba(63,176,196,.035)",
+  mk("rect", { x: 716, y: 84, width: 236, height: 552, fill: "rgba(73,185,205,.045)",
     stroke: AC.safe, "stroke-dasharray": "6 4", opacity: .8 }, svg);
   txt(svg, 724, 96, "SAFETY ZONE · ISOLATED", { fill: AC.safe, "font-size": 8,
     "letter-spacing": ".1em" });
