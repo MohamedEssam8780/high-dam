@@ -1268,7 +1268,7 @@ function buildGrid() {
   const flood = L.layerGroup();      // separate hazard layer, off by default (E2)
   GRID.map = map; GRID.infrastructure = infrastructure; GRID.power = power; GRID.flood = flood;
   const R = GRID.refs = { districts: { grand: [], high: [] }, station: {}, line: {},
-    flood: {}, dam: {}, label: {} };
+    flood: {}, dam: {}, workgroup: {}, label: {} };
   const bounds = [[0, 0], [780, 1200]];
   GRID.bounds = bounds;
 
@@ -1291,6 +1291,18 @@ function buildGrid() {
     R.dam[k] = L.circleMarker([damXY[1], damXY[0]], { radius: 9, color: "#49b9cd",
       fillColor: "#1c252c", fillOpacity: 1, weight: 2.5 }).addTo(infrastructure)
       .bindTooltip(g.dam, { permanent: true, direction: "top", className: "grid-tip" });
+    R.workgroup[k] = L.marker([600, cx + 135], {
+      title: g.dam + " fictional Energy Workstations; aggregate simulation state only",
+      icon: L.divIcon({ className: "grid-workgroup",
+        html: '<span class="grid-workgroup-glyph" aria-hidden="true">GEN</span>' +
+          '<span class="grid-workgroup-copy"><b>ENERGY WORKSTATIONS</b>' +
+          '<small class="grid-workgroup-status">NO DATA</small></span>',
+        iconSize: [152, 38], iconAnchor: [76, 19] }),
+    }).addTo(infrastructure);
+    R.workgroup[k].on("click", () => {
+      GRID.sel = { dam: k, kind: "workgroup" };
+      renderGridSide();
+    });
     // two invented substations between dam and station
     for (let i = 0; i < 2; i++) {
       const sy = 540 - i * 90, sx = cx + (i ? 70 : -70);
@@ -1353,16 +1365,41 @@ function regionState(d) {
   if (!d || d.true === undefined || d.online === false) return "unk";
   if (d.region_impact) return "out";
   if (d.gen_avail === false) return "risk";
-  return "pow";
+  return d.gen_avail === true ? "pow" : "unk";
 }
 
 function renderGridSide() {
   const el = document.getElementById("gridSide");
   if (!el) return;
   const sel = GRID.sel, st = GRID.lastSt || {};
-  if (!sel) { el.innerHTML = '<div class="grid-side-empty dim">Click a district to inspect its supply, feeding station, and the real signal driving its state.</div>'; return; }
-  const d = st[sel.dam] || {}, S = GRID.stateOf ? GRID.stateOf(sel) : regionState(d);
+  if (!sel) { el.innerHTML = '<div class="grid-side-empty dim">Select a district or fictional workstation group to inspect the aggregate status and the live signal behind it. No individual workstation telemetry is modeled.</div>'; return; }
+  const d = st[sel.dam] || {}, S = sel.kind === "workgroup"
+    ? regionState(d) : (GRID.stateOf ? GRID.stateOf(sel) : regionState(d));
   const g = REGIONS[sel.dam];
+  if (sel.kind === "workgroup") {
+    const state = {
+      pow: ["UNIT AVAILABLE", "#65b985"],
+      risk: ["AT RISK", "#e7ae4d"],
+      out: ["SPILL-RELATED IMPACT", "#e16c72"],
+      unk: ["NO DATA", "#82919b"],
+    }[S];
+    let cause = "No current dam telemetry; aggregate status is unknown.";
+    if (S === "out") cause = "Derived from the live reservoir spill / region-impact signal" +
+      (d.spill_t ? " at " + hms(d.spill_t) : "") + ".";
+    else if (S === "risk") cause = "Derived from the live generation-availability trip signal (gen_avail = false).";
+    else if (S === "pow") cause = "Derived from the live generation-availability signal (gen_avail = true).";
+    const level = d.true != null ? d.true.toFixed(1) + " %" : "—";
+    const mw = d.gen_mw != null ? d.gen_mw.toFixed(1) + " MW" : "—";
+    el.innerHTML =
+      '<div class="gs-name">' + g.dam + ' ENERGY WORKSTATIONS</div>' +
+      '<div class="gs-region">' + g.name + ' · FICTIONAL AGGREGATE GROUP</div>' +
+      '<div class="gs-row"><span>Aggregate status</span><b class="gs-state" style="color:' + state[1] + '">' + state[0] + '</b></div>' +
+      '<div class="gs-row"><span>True level · reg 0</span><b>' + level + '</b></div>' +
+      '<div class="gs-row"><span>Generation · reg 11</span><b>' + mw + '</b></div>' +
+      '<div class="gs-row"><span>Per-workstation readings</span><b>not modeled</b></div>' +
+      '<div class="gs-cause"><div class="gs-k">DERIVED FROM LIVE SIMULATION SIGNALS</div>' + cause + '</div>';
+    return;
+  }
   const label = { pow: ["POWERED", "#65b985"], risk: ["AT RISK (on reserve)", "#e7ae4d"],
     out: ["BLACKOUT", "#e16c72"], unk: ["NO DATA", "#82919b"] }[S];
   let cause;
@@ -1396,6 +1433,17 @@ function updateGrid(st, now) {
   for (const k of ["grand", "high"]) {
     const d = st[k], R = GRID.refs, S = regionState(d);
     const since = d && d.spill_t ? now - d.spill_t : 0;
+    const groupStatus = { pow: "UNIT AVAILABLE", risk: "AT RISK",
+      out: "SPILL-RELATED IMPACT", unk: "NO DATA" }[S];
+    if (R.workgroup[k]) {
+      const marker = R.workgroup[k].getElement();
+      const status = marker && marker.querySelector(".grid-workgroup-status");
+      if (status) status.textContent = groupStatus;
+      if (marker) for (const state of ["pow", "risk", "out", "unk"])
+        marker.classList.toggle("state-" + state, state === S);
+      if (marker) marker.classList.toggle("is-selected",
+        !!GRID.sel && GRID.sel.dam === k && GRID.sel.kind === "workgroup");
+    }
     for (const z of R.districts[k]) {
       let s = S;
       if (S === "out" && since < RING_DELAY[Math.min(z.ring, 3)]) s = "risk";

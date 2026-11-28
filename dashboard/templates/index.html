@@ -295,10 +295,11 @@
       <div class="grid-wrap">
         <div id="gridMap" class="grid-map"></div>
         <aside id="gridSide" class="grid-side">
-          <div class="grid-side-empty dim">Click a district to inspect its supply, feeding station, and the real signal driving its state.</div>
+          <div class="grid-side-empty dim">Select a district or fictional workstation group to inspect the aggregate status and the live signal behind it. No individual workstation telemetry is modeled.</div>
         </aside>
         <div class="grid-map-legend" aria-label="Map feature key">
           <span><i class="grid-key-mark grid-key-dam"></i>dam</span>
+          <span><i class="grid-key-mark grid-key-workstations"></i>energy workstations (group)</span>
           <span><i class="grid-key-mark grid-key-substation"></i>substation</span>
           <span><i class="grid-key-mark grid-key-station"></i>distribution station</span>
           <span><i class="grid-key-mark grid-key-line"></i>transmission route</span>
@@ -315,8 +316,9 @@
         layers, both enabled for the combined view; Flood Hazard is independently toggleable and highlights
         only on a real spill. The simplified model can derive both impacts from that spill signal, but one
         layer does not trigger the other. The synthetic river is hydrology context, not an electrical
-        connection; no cross-region grid connection is modeled. Attacks target dam-control registers;
-        individual workstation telemetry is not available. All places and names are invented.</div>
+        connection; no cross-region grid connection is modeled. Fictional Energy Workstation groups show
+        only an aggregate state derived from live generation/impact signals; individual workstation
+        telemetry is not available. Attacks target dam-control registers. All places and names are invented.</div>
     </div>
   </section>
 

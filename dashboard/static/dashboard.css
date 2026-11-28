@@ -1030,6 +1030,12 @@ svg.trend { width: 100%; height: 120px; display: block; }
   background: var(--panel2);
 }
 
+.grid-key-workstations {
+  border: 1px solid var(--info);
+  border-radius: 3px;
+  background: var(--panel2);
+}
+
 .grid-key-line {
   width: 16px;
   height: 0;
@@ -1043,6 +1049,70 @@ svg.trend { width: 100%; height: 120px; display: block; }
   border-radius: 50%;
   transform: rotate(-12deg);
 }
+
+.grid-workgroup {
+  display: flex;
+  box-sizing: border-box;
+  width: 152px !important;
+  height: 38px !important;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--ink-mute);
+  border-radius: var(--radius-sm);
+  background: rgba(21,27,32,.96);
+  color: var(--ink);
+  box-shadow: 0 3px 12px rgba(0,0,0,.3);
+  font-family: var(--font);
+  cursor: pointer;
+}
+
+.grid-workgroup:hover,
+.grid-workgroup:focus-visible,
+.grid-workgroup.is-selected {
+  outline: 2px solid var(--info);
+  outline-offset: 2px;
+}
+
+.grid-workgroup-glyph {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--ink-mute);
+  border-radius: 3px;
+  color: var(--ink-dim);
+  font: 700 8px var(--mono);
+}
+
+.grid-workgroup-copy {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  line-height: 1.1;
+}
+
+.grid-workgroup-copy b {
+  font-size: 8px;
+  letter-spacing: .035em;
+  white-space: nowrap;
+}
+
+.grid-workgroup-status {
+  color: var(--ink-mute);
+  font: 700 8px var(--mono);
+  letter-spacing: .035em;
+}
+
+.grid-workgroup.state-pow { border-left-color: var(--normal); }
+.grid-workgroup.state-pow .grid-workgroup-status { color: var(--normal); }
+.grid-workgroup.state-risk { border-left-color: var(--warn); }
+.grid-workgroup.state-risk .grid-workgroup-status { color: var(--warn); }
+.grid-workgroup.state-out { border-left-color: var(--crit); }
+.grid-workgroup.state-out .grid-workgroup-status { color: var(--crit); }
+.grid-workgroup.state-unk { border-left-color: var(--ink-mute); }
 
 .grid-tip,
 .grid-tip-sm,
