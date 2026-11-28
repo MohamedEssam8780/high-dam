@@ -4,9 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HIGH DAM — ICS Operations Dashboard</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
-  <script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
 </head>
 <body data-status="connecting">
 
@@ -280,10 +278,10 @@
     </div>
   </section>
 
-  <!-- ===================== GRID IMPACT VIEW (E — Leaflet GIS) ===================== -->
+  <!-- ===================== GRID IMPACT VIEW (fictional SVG map) ===================== -->
   <section id="view-grid" class="view hidden">
     <div class="panel grid-panel">
-      <div class="panel-label">GRID IMPACT — interactive GIS map (fictional region)
+      <div class="panel-label">GRID IMPACT — fictional regional energy system
         <span class="legend">
           <i class="dot g-pow"></i>powered
           <i class="dot g-risk"></i>at risk (unit tripped)
@@ -293,32 +291,39 @@
       </div>
       <div class="grid-fic">FICTIONAL SIMULATION — not real infrastructure</div>
       <div class="grid-wrap">
-        <div id="gridMap" class="grid-map"></div>
-        <aside id="gridSide" class="grid-side">
-          <div class="grid-side-empty dim">Select a district or fictional workstation group to inspect the aggregate status and the live signal behind it. No individual workstation telemetry is modeled.</div>
-        </aside>
-        <div class="grid-map-legend" aria-label="Map feature key">
-          <span><i class="grid-key-mark grid-key-dam"></i>dam</span>
-          <span><i class="grid-key-mark grid-key-workstations"></i>energy workstations (group)</span>
-          <span><i class="grid-key-mark grid-key-substation"></i>substation</span>
-          <span><i class="grid-key-mark grid-key-station"></i>distribution station</span>
-          <span><i class="grid-key-mark grid-key-line"></i>transmission route</span>
-          <span><i class="grid-key-mark grid-key-river"></i>river</span>
+        <div id="gridMap" class="grid-map">
+          <details class="grid-map-controls">
+            <summary>MAP LAYERS</summary>
+            <div class="grid-layer-options" role="group" aria-label="Map layers">
+              <label><input type="checkbox" data-grid-layer="territories" checked> Territories</label>
+              <label><input type="checkbox" data-grid-layer="water" checked> Water system</label>
+              <label><input type="checkbox" data-grid-layer="infrastructure" checked> Infrastructure</label>
+              <label><input type="checkbox" data-grid-layer="regions" checked> Service regions</label>
+              <label><input type="checkbox" data-grid-layer="workstations" checked> Workstation clusters</label>
+              <label><input type="checkbox" data-grid-layer="impact" checked> Power impact</label>
+              <label><input type="checkbox" data-grid-layer="flood"> Flood hazard</label>
+            </div>
+          </details>
+          <svg id="gridSvg" class="grid-svg" viewBox="0 0 1400 1220" role="img"
+            aria-labelledby="gridSvgTitle gridSvgDesc" preserveAspectRatio="xMidYMid meet">
+            <title id="gridSvgTitle">Fictional two-territory hydroelectric network</title>
+            <desc id="gridSvgDesc">A continuous river flows from the upper territory through HIGH DAM to the lower territory and GRAND DAM. Four service regions, eight static workstation clusters, substations, and transmission routes are shown. Status is derived only from each serving dam's live aggregate signals.</desc>
+          </svg>
+          <div class="grid-map-caption">76 MODELED WORKSTATIONS · STATIC TOPOLOGY · NO INDIVIDUAL TELEMETRY</div>
+          <div class="grid-map-legend" aria-label="Map feature key">
+            <span><i class="grid-key-mark grid-key-dam"></i>hydroelectric dam</span>
+            <span><i class="grid-key-mark grid-key-workstations"></i>modeled workstations</span>
+            <span><i class="grid-key-mark grid-key-substation"></i>substation</span>
+            <span><i class="grid-key-mark grid-key-station"></i>distribution station</span>
+            <span><i class="grid-key-mark grid-key-line"></i>transmission route</span>
+            <span><i class="grid-key-mark grid-key-river"></i>river / reservoir</span>
+          </div>
         </div>
+        <aside id="gridSide" class="grid-side">
+          <div class="grid-side-empty dim">Select a dam, workstation cluster, service region, or district for its context and the live signal behind it. Workstation counts describe static topology only.</div>
+        </aside>
       </div>
-      <div class="arch-note dim">Interactive Leaflet map on an <b>abstract, non-geographic plane</b>
-        (<span class="mono">L.CRS.Simple</span>, synthetic GeoJSON — no real coordinates, countries or
-        places). District power is a <b>Simplified Consequence Model derived live, never scripted</b>
-        from each dam's real true level (reg 0), generation (reg 11, MW) and spill state: unit available
-        → <b>powered</b>; unit tripped at ≥ DANGER (90 %) → <b>at risk</b>; reservoir SPILL (≥ 99 %) →
-        station lost → <b>blackout</b>, spreading outward at an <i>illustrative</i> 2 s/ring. REGION WEST
-        is served by GRAND DAM, REGION EAST by HIGH DAM. Infrastructure and Power Impact are separate
-        layers, both enabled for the combined view; Flood Hazard is independently toggleable and highlights
-        only on a real spill. The simplified model can derive both impacts from that spill signal, but one
-        layer does not trigger the other. The synthetic river is hydrology context, not an electrical
-        connection; no cross-region grid connection is modeled. Fictional Energy Workstation groups show
-        only an aggregate state derived from live generation/impact signals; individual workstation
-        telemetry is not available. Attacks target dam-control registers. All places and names are invented.</div>
+      <div class="arch-note dim">All geography and network topology are fictional. Four service-region and district states are derived from their serving dam's live aggregate signals, not measured independently; the 76 workstation symbols are static modeled topology with no individual telemetry. Power Impact and Flood Hazard are independent display layers; the flood overlay appears only on a real spill and is illustrative, not flood routing. Blackout spread retains the existing illustrative 2 s/ring consequence model. No cross-territory grid connection is modeled.</div>
     </div>
   </section>
 

@@ -1,5 +1,5 @@
-/* HIGH DAM live dashboard — renders real state pushed over SSE.
-   No value here is invented; everything comes from the /stream payload. */
+/* HIGH DAM live dashboard — live plant values come from /stream.
+   Fictional map topology is static metadata, never per-asset telemetry. */
 "use strict";
 
 const SVGNS = "http://www.w3.org/2000/svg";
@@ -1219,146 +1219,316 @@ function updateDeception(st, now) {
 }
 
 /* =====================================================================
-   E — GRID IMPACT (Leaflet GIS). An interactive map on an ABSTRACT,
-   non-geographic plane (L.CRS.Simple) drawn from SYNTHETIC GeoJSON — no
-   real coordinates, countries or places. Two invented regions: REGION
-   WEST (served by GRAND DAM), REGION EAST (served by HIGH DAM). District
-   power is DERIVED live from the snapshot (Simplified Consequence Model
-   in app.py): gen_avail / region_impact / spill_t. The only non-data
-   element is the illustrative per-ring blackout-spread delay.
+   E — GRID IMPACT. Fictional SVG topology; live colors and labels are
+   derived only from each dam's real aggregate SSE snapshot.
    ===================================================================== */
-const GRID = { refs: {}, sel: null };
-const RING_DELAY = [0, 2, 4, 6];        // s after the REAL spill before ring k darkens (visual)
-const GSTYLE = {
-  pow:  { color: "#65b985", fillColor: "#65b985", fillOpacity: .28, weight: 1, className: "grid-district" },
-  risk: { color: "#e7ae4d", fillColor: "#e7ae4d", fillOpacity: .38, weight: 1, className: "grid-district" },
-  out:  { color: "#e16c72", fillColor: "#e16c72", fillOpacity: .52, weight: 1.2, className: "grid-district" },
-  unk:  { color: "#82919b", fillColor: "#82919b", fillOpacity: .12, weight: 1, className: "grid-district" },
-};
-const REGIONS = {
-  grand: { cx: 300, name: "REGION WEST", dam: "GRAND DAM", station: "West Distribution",
-    towns: ["Varrow", "Kestelby", "Ombrin", "Talvane", "Drevik", "Saelmoor",
-            "Quenlow", "Brisel", "Ardune", "Fennick", "Orrowby", "Caldeth"] },
-  high:  { cx: 900, name: "REGION EAST", dam: "HIGH DAM", station: "East Distribution",
+const GRID = { refs: {}, sel: null, lastSt: null, ready: false };
+const RING_DELAY = [0, 2, 4, 6];
+const GRID_DAMS = {
+  high: {
+    name: "HIGH DAM", territory: "UPPER TERRITORY",
+    role: "defended · IDS + Physics Detector + independent SIS",
+    wallY: 470, powerhouseX: 754,
     towns: ["Morrask", "Ilvane", "Tessering", "Corvalle", "Hethmoor", "Ynwick",
-            "Pellavar", "Durnholt", "Sablecrof", "Wenlow", "Ostravel", "Kirrin"] },
+      "Pellavar", "Durnholt", "Sablecrof", "Wenlow", "Ostravel", "Kirrin"],
+  },
+  grand: {
+    name: "GRAND DAM", territory: "LOWER TERRITORY",
+    role: "undefended twin · no defenses",
+    wallY: 820, powerhouseX: 754,
+    towns: ["Varrow", "Kestelby", "Ombrin", "Talvane", "Drevik", "Saelmoor",
+      "Quenlow", "Brisel", "Ardune", "Fennick", "Orrowby", "Caldeth"],
+  },
 };
-// GeoJSON uses [x, y]; L.CRS.Simple maps that to LatLng(y, x). y grows upward.
+const GRID_SERVICES = [
+  { id: "high-west", dam: "high", name: "UPPER WEST SERVICE", territory: "UPPER TERRITORY",
+    station: "Upper West Distribution Station", x: [260, 500], y: [280, 350, 420], cx: 370, cy: 335,
+    bounds: "M112 140 C220 104 425 112 648 148 L636 540 C478 566 251 555 112 520 Z", townStart: 0 },
+  { id: "high-east", dam: "high", name: "UPPER EAST SERVICE", territory: "UPPER TERRITORY",
+    station: "Upper East Distribution Station", x: [900, 1140], y: [280, 350, 420], cx: 1030, cy: 335,
+    bounds: "M752 148 C960 110 1178 108 1290 148 L1290 522 C1140 560 914 565 752 540 Z", townStart: 6 },
+  { id: "grand-west", dam: "grand", name: "LOWER WEST SERVICE", territory: "LOWER TERRITORY",
+    station: "Lower West Distribution Station", x: [260, 500], y: [930, 1000, 1070], cx: 370, cy: 1000,
+    bounds: "M118 688 C250 650 456 658 646 693 L635 1140 C452 1172 250 1160 118 1128 Z", townStart: 0 },
+  { id: "grand-east", dam: "grand", name: "LOWER EAST SERVICE", territory: "LOWER TERRITORY",
+    station: "Lower East Distribution Station", x: [900, 1140], y: [930, 1000, 1070], cx: 1030, cy: 1000,
+    bounds: "M754 693 C946 658 1154 653 1282 690 L1282 1128 C1142 1160 944 1170 754 1140 Z", townStart: 6 },
+];
+const GRID_CLUSTERS = [
+  { id: "high-west-1", dam: "high", region: "high-west", name: "UPPER WEST · CLUSTER 01", count: 10, x: 250, y: 205 },
+  { id: "high-west-2", dam: "high", region: "high-west", name: "UPPER WEST · CLUSTER 02", count: 10, x: 505, y: 205 },
+  { id: "high-east-1", dam: "high", region: "high-east", name: "UPPER EAST · CLUSTER 03", count: 10, x: 895, y: 205 },
+  { id: "high-east-2", dam: "high", region: "high-east", name: "UPPER EAST · CLUSTER 04", count: 10, x: 1150, y: 205 },
+  { id: "grand-west-1", dam: "grand", region: "grand-west", name: "LOWER WEST · CLUSTER 05", count: 9, x: 250, y: 730 },
+  { id: "grand-west-2", dam: "grand", region: "grand-west", name: "LOWER WEST · CLUSTER 06", count: 9, x: 505, y: 730 },
+  { id: "grand-east-1", dam: "grand", region: "grand-east", name: "LOWER EAST · CLUSTER 07", count: 9, x: 895, y: 730 },
+  { id: "grand-east-2", dam: "grand", region: "grand-east", name: "LOWER EAST · CLUSTER 08", count: 9, x: 1150, y: 730 },
+];
 
-function districtFeature(cx, cy, w, h, props, seed) {
+function gridPointString(cx, cy, width, height, seed) {
   const points = [];
-  for (let i = 0; i < 10; i++) {
-    const angle = -Math.PI / 2 + i * Math.PI * 2 / 10;
-    const radius = .91 + .07 * Math.sin((seed + 1) * 1.7 + i * 2.4);
-    points.push([cx + Math.cos(angle) * w * .5 * radius,
-      cy + Math.sin(angle) * h * .5 * radius]);
+  for (let i = 0; i < 8; i++) {
+    const angle = -Math.PI / 2 + i * Math.PI / 4;
+    const radius = .9 + .08 * Math.sin((seed + 1) * 1.3 + i * 1.8);
+    points.push((cx + Math.cos(angle) * width * .5 * radius).toFixed(1) + "," +
+      (cy + Math.sin(angle) * height * .5 * radius).toFixed(1));
   }
-  points.push(points[0]);
-  return { type: "Feature", properties: props,
-    geometry: { type: "Polygon", coordinates: [points] } };
+  return points.join(" ");
+}
+
+function gridDistrictMarkup(service, name, localIndex, globalIndex) {
+  const col = localIndex % 2, row = Math.floor(localIndex / 2);
+  const x = service.x[col], y = service.y[row];
+  const id = service.dam + ":" + globalIndex;
+  const aria = name + ", " + service.name + " district; select for live impact details";
+  return '<polygon class="grid-district grid-selectable" data-grid-select="district" data-grid-dam="' +
+    service.dam + '" data-grid-id="' + id + '" data-grid-region="' + service.id +
+    '" data-grid-ring="' + row + '" points="' + gridPointString(x, y, 208, 58, globalIndex) +
+    '" tabindex="0" role="button" aria-label="' + escapeHtml(aria) + '"><title>' +
+    escapeHtml(name + " · " + service.name + " · ring " + row + " (illustrative)") +
+    "</title></polygon><text class=\"grid-district-label\" x=\"" + x + "\" y=\"" + (y + 4) +
+    "\" pointer-events=\"none\">" + escapeHtml(name) + "</text>";
+}
+
+function gridClusterMarkup(cluster) {
+  const x = cluster.x, y = cluster.y, startX = x - 47, startY = y - 2;
+  let symbols = "";
+  for (let i = 0; i < cluster.count; i++) {
+    const gx = startX + (i % 5) * 19, gy = startY + Math.floor(i / 5) * 12;
+    symbols += '<g class="grid-workstation-glyph" transform="translate(' + gx + " " + gy +
+      ')"><rect x="0" y="0" width="10" height="7" rx="1"/><path d="M3 9h4M5 7v2"/></g>';
+  }
+  return '<g class="grid-cluster grid-selectable" data-grid-select="cluster" data-grid-dam="' +
+    cluster.dam + '" data-grid-id="' + cluster.id + '" data-grid-region="' + cluster.region +
+    '" tabindex="0" role="button" aria-label="' + escapeHtml(cluster.name + ", " + cluster.count +
+      " static modeled workstations; individual telemetry is not available") + '">' +
+    '<title>' + escapeHtml(cluster.name + " · " + cluster.count +
+      " static workstation symbols · no individual telemetry") + '</title>' +
+    '<rect class="grid-cluster-card" x="' + (x - 69) + '" y="' + (y - 24) +
+      '" width="138" height="64" rx="9"/>' +
+    '<text class="grid-cluster-name" x="' + x + '" y="' + (y - 10) + '">' +
+      escapeHtml(cluster.name.replace(/^.*· /, "")) + ' · ' + cluster.count + '</text>' +
+    symbols +
+    '<text class="grid-cluster-live" data-grid-cluster-status="' + cluster.id +
+      '" x="' + x + '" y="' + (y + 32) + '">DAM AGG · NO DATA</text></g>';
+}
+
+function gridDamMarkup(key) {
+  const dam = GRID_DAMS[key], y = dam.wallY;
+  const reservoir = '<g data-grid-layer="water" aria-hidden="true">' +
+    '<path class="grid-reservoir" d="M648 ' + (y - 105) + ' C675 ' + (y - 128) +
+    ' 727 ' + (y - 128) + ' 752 ' + (y - 105) + ' L752 ' + (y - 12) +
+    ' C725 ' + (y - 1) + ' 674 ' + (y - 1) + ' 648 ' + (y - 12) + ' Z"/>' +
+    '<text class="grid-water-label" x="700" y="' + (y - 79) + '">RESERVOIR</text></g>';
+  const damGroup = '<g class="grid-dam grid-selectable" data-grid-layer="infrastructure" ' +
+    'data-grid-select="dam" data-grid-dam="' + key + '" tabindex="0" role="button" ' +
+    'aria-label="' + escapeHtml(dam.name + ", " + dam.territory + "; select for live status") + '">' +
+    '<title>' + escapeHtml(dam.name + " · reservoir, spillway, powerhouse · select for live signals") + '</title>' +
+    '<rect class="grid-dam-hit-area" x="606" y="' + (y - 152) +
+      '" width="220" height="196" fill="transparent"/>' +
+    '<text class="grid-dam-name" x="700" y="' + (y - 142) + '">' + dam.name + '</text>' +
+    '<text class="grid-dam-role" x="700" y="' + (y - 126) + '">' +
+      (key === "high" ? "DEFENDED PLANT" : "UNDEFENDED TWIN") + '</text>' +
+    '<path class="grid-dam-wall-shadow" d="M638 ' + y + 'H762"/>' +
+    '<path class="grid-dam-wall" d="M638 ' + y + 'H762"/>' +
+    '<path class="grid-spillway" d="M660 ' + (y - 7) + 'v14m14-14v14m14-14v14m14-14v14m14-14v14m14-14v14"/>' +
+    '<rect class="grid-powerhouse" x="' + dam.powerhouseX + '" y="' + (y - 12) +
+      '" width="58" height="25" rx="3"/>' +
+    '<path class="grid-powerhouse-roof" d="M' + (dam.powerhouseX - 2) + " " + (y - 12) +
+      "l10-9h42l10 9Z\"/>" +
+    '<circle class="grid-turbine" cx="' + (dam.powerhouseX + 18) + '" cy="' + y + '" r="6"/>' +
+    '<circle class="grid-turbine" cx="' + (dam.powerhouseX + 39) + '" cy="' + y + '" r="6"/>' +
+    '<text class="grid-engineering-label" x="700" y="' + (y + 26) + '">SPILLWAY · CONTROLLED RELEASE</text>' +
+    '<text class="grid-engineering-label" x="' + (dam.powerhouseX + 29) + '" y="' + (y + 26) + '">POWERHOUSE</text>' +
+    '<circle class="grid-dam-state" data-grid-dam-state="' + key + '" cx="700" cy="' + (y - 6) + '" r="4"/>' +
+    '</g>';
+  return reservoir + damGroup;
+}
+
+function gridNetworkMarkup(key) {
+  const dam = GRID_DAMS[key], y = dam.wallY;
+  const switchX = 860, switchY = y + 20, stationY = y + 44;
+  const services = GRID_SERVICES.filter(service => service.dam === key);
+  let markup = '<g class="grid-network" data-grid-layer="infrastructure" data-grid-network="' + key + '">' +
+    '<path class="grid-transmission" d="M' + (dam.powerhouseX + 58) + " " + y +
+    " C824 " + y + " 830 " + switchY + " " + switchX + " " + switchY +
+    ' M' + switchX + " " + switchY + " C700 " + (switchY + 12) + " 440 " + (stationY - 5) +
+    " 196 " + stationY + " M" + switchX + " " + switchY + " C1000 " + (switchY + 12) +
+    " 1090 " + (stationY - 5) + " 1204 " + stationY + '"/>' +
+    '<rect class="grid-substation" x="' + (switchX - 8) + '" y="' + (switchY - 8) +
+      '" width="16" height="16" rx="2"/>' +
+    '<text class="grid-network-label" x="' + switchX + '" y="' + (switchY + 26) + '">SWITCHYARD S-' +
+      (key === "high" ? "H" : "G") + '</text>';
+  for (let i = 0; i < services.length; i++) {
+    const service = services[i], stationX = i === 0 ? 196 : 1204;
+    const side = i === 0 ? -1 : 1;
+    markup += '<g class="grid-service-station grid-selectable" data-grid-select="region" ' +
+      'data-grid-dam="' + key + '" data-grid-id="' + service.id + '" tabindex="0" role="button" ' +
+      'aria-label="' + escapeHtml(service.station + ", select service region") + '">' +
+      '<title>' + escapeHtml(service.station + " · serving " + service.name) + '</title>' +
+      '<circle class="grid-station" data-grid-station="' + service.id + '" cx="' + stationX +
+      '" cy="' + stationY + '" r="10"/>' +
+      '<path class="grid-station-mark" d="M' + stationX + " " + (stationY - 5) + "v10m-5-5h10\"/>" +
+      '<text class="grid-network-label" x="' + (stationX + side * 15) + '" y="' + (stationY + 24) +
+      '" text-anchor="' + (i === 0 ? "start" : "end") + '">' +
+      escapeHtml(service.station.toUpperCase()) + '</text></g>';
+  }
+  markup += '</g>';
+  return markup;
 }
 
 function buildGrid() {
-  const el = document.getElementById("gridMap");
-  if (!el || typeof L === "undefined") return;
-  const map = L.map(el, { crs: L.CRS.Simple, minZoom: -2, maxZoom: 2,
-    zoomControl: true, attributionControl: false, zoomSnap: 0.25 });
-  const infrastructure = L.layerGroup().addTo(map);
-  const power = L.layerGroup().addTo(map);
-  const flood = L.layerGroup();      // separate hazard layer, off by default (E2)
-  GRID.map = map; GRID.infrastructure = infrastructure; GRID.power = power; GRID.flood = flood;
-  const R = GRID.refs = { districts: { grand: [], high: [] }, station: {}, line: {},
-    flood: {}, dam: {}, workgroup: {}, label: {} };
-  const bounds = [[0, 0], [780, 1200]];
-  GRID.bounds = bounds;
+  const mount = document.getElementById("gridMap");
+  const svg = document.getElementById("gridSvg");
+  if (!mount || !svg) return;
+  GRID.svg = svg;
+  GRID.refs = { districts: {}, regions: {}, clusters: {}, dams: {}, networks: {}, flood: {}, selectables: [] };
 
-  for (const k of ["grand", "high"]) {
-    const g = REGIONS[k], cx = g.cx;
-    const damXY = [cx, 650], stXY = [cx, 360];
-    // Abstract region boundary: synthetic geometry, not a geographic outline.
-    L.polygon([[112, cx - 210], [86, cx - 92], [106, cx + 82], [92, cx + 198],
-      [184, cx + 216], [314, cx + 184], [492, cx + 208], [632, cx + 186],
-      [692, cx + 72], [674, cx - 86], [698, cx - 204], [552, cx - 216],
-      [398, cx - 184], [236, cx - 220]],
-      { color: "#3a4a55", weight: 1, fillColor: "#1c252c", fillOpacity: .38,
-        interactive: false, className: "grid-land" }).addTo(infrastructure);
-    // river: a meandering polyline down the region (synthetic)
-    const river = [];
-    for (let y = 700; y >= 90; y -= 40) river.push([y, cx - 196 + 12 * Math.sin(y / 55)]);
-    L.polyline(river, { color: "#587f91", weight: 2.5, opacity: .72,
-      interactive: false, className: "grid-river" }).addTo(infrastructure);
-    // dam (marker) — top of the region
-    R.dam[k] = L.circleMarker([damXY[1], damXY[0]], { radius: 9, color: "#49b9cd",
-      fillColor: "#1c252c", fillOpacity: 1, weight: 2.5 }).addTo(infrastructure)
-      .bindTooltip(g.dam, { permanent: true, direction: "top", className: "grid-tip" });
-    R.workgroup[k] = L.marker([600, cx + 135], {
-      title: g.dam + " fictional Energy Workstations; aggregate simulation state only",
-      icon: L.divIcon({ className: "grid-workgroup",
-        html: '<span class="grid-workgroup-glyph" aria-hidden="true">GEN</span>' +
-          '<span class="grid-workgroup-copy"><b>ENERGY WORKSTATIONS</b>' +
-          '<small class="grid-workgroup-status">NO DATA</small></span>',
-        iconSize: [152, 38], iconAnchor: [76, 19] }),
-    }).addTo(infrastructure);
-    R.workgroup[k].on("click", () => {
-      GRID.sel = { dam: k, kind: "workgroup" };
-      renderGridSide();
-    });
-    // two invented substations between dam and station
-    for (let i = 0; i < 2; i++) {
-      const sy = 540 - i * 90, sx = cx + (i ? 70 : -70);
-      L.circleMarker([sy, sx], { radius: 5, color: "#aab7c0", fillColor: "#1c252c",
-        fillOpacity: 1, weight: 1.5 }).addTo(infrastructure)
-        .bindTooltip("Substation S" + (i + 1), { direction: "right", className: "grid-tip-sm" });
-    }
-    // distribution station
-    R.station[k] = L.circleMarker([stXY[1], stXY[0]], { radius: 8, color: "#65b985",
-      fillColor: "#1c252c", fillOpacity: 1, weight: 2.5 }).addTo(infrastructure)
-      .bindTooltip(g.station, { permanent: true, direction: "bottom", className: "grid-tip" });
-    // transmission line dam -> station (styled live)
-    R.line[k] = L.polyline([[damXY[1], damXY[0]], [540, cx - 70], [450, cx + 70],
-      [stXY[1], stXY[0]]], { color: "#65b985", weight: 2.5, opacity: .82,
-        dashArray: "10 8", className: "grid-transmission" }).addTo(infrastructure);
-    // districts: 4 cols x 3 rows around/below the station
-    const cols = [cx - 150, cx - 50, cx + 50, cx + 150], rows = [300, 210, 120];
-    g.towns.forEach((town, idx) => {
-      const col = idx % 4, row = Math.floor(idx / 4);
-      const dx = cols[col], dy = rows[row], ring = row;   // row 0 nearest station = ring 0
-      const feat = districtFeature(dx, dy, 84, 74,
-        { dam: k, id: k + ":" + idx, name: town, ring, station: g.station }, idx);
-      const layer = L.geoJSON(feat, { style: GSTYLE.unk }).addTo(power);
-      layer.eachLayer(ly => {
-        ly.bindTooltip(town, { direction: "center", className: "grid-dtip" });
-        ly.on("click", () => { GRID.sel = { dam: k, id: feat.properties.id, props: feat.properties }; renderGridSide(); });
-      });
-      R.districts[k].push({ layer, props: feat.properties, ring });
-    });
-    // flood-hazard band downstream of the dam (separate layer)
-    R.flood[k] = L.polygon([[700, cx - 180], [700, cx + 180], [610, cx + 120], [610, cx - 120]],
-      { color: "#e16c72", weight: 1, fillColor: "#e16c72", fillOpacity: 0, interactive: false })
-      .addTo(flood);
+  const upperPath = "M95 144 C108 82 206 48 298 55 C400 22 510 74 606 55 C704 36 781 61 862 47 C977 30 1045 82 1147 67 C1250 50 1312 101 1300 178 L1317 362 C1296 453 1334 502 1286 552 C1190 580 1095 540 997 563 C885 579 791 543 700 558 C594 578 488 543 390 563 C282 579 181 548 111 532 C77 453 106 384 84 310 C67 240 74 187 95 144 Z";
+  const lowerPath = "M117 700 C165 643 259 650 346 664 C444 636 526 685 622 664 C703 643 775 664 858 651 C952 630 1044 679 1133 657 C1221 639 1301 673 1291 752 L1312 912 C1292 1008 1321 1075 1276 1134 C1173 1177 1087 1139 987 1164 C886 1184 789 1147 701 1163 C600 1180 507 1141 407 1161 C307 1181 207 1145 124 1136 C82 1064 112 990 89 911 C71 835 84 756 117 700 Z";
+  const river = "M691 -24 C650 67 749 129 696 216 C647 296 735 355 694 440 C661 505 745 565 705 647 C663 731 750 770 704 851 C664 924 746 987 702 1062 C667 1125 716 1178 708 1194";
+
+  let markup = '<defs>' +
+    '<pattern id="gridTerrain" width="54" height="42" patternUnits="userSpaceOnUse">' +
+      '<path d="M0 21Q14 8 28 21T56 21M-20 42Q-6 29 8 42T36 42" fill="none" stroke="#92a09c" stroke-opacity=".065" stroke-width="1"/>' +
+    '</pattern>' +
+    '<marker id="gridFlowArrow" markerWidth="8" markerHeight="8" refX="5" refY="4" orient="auto">' +
+      '<path d="M0 0L8 4L0 8Z" fill="#789aaa"/></marker>' +
+    '</defs>' +
+    '<g data-grid-layer="territories">' +
+      '<path class="grid-territory" d="' + upperPath + '"/>' +
+      '<path class="grid-terrain" d="' + upperPath + '"/>' +
+      '<path class="grid-contour" d="M142 112Q260 73 370 95T620 91T880 92T1137 108T1276 143"/>' +
+      '<path class="grid-contour" d="M128 510Q288 478 418 501T685 510T935 500T1219 512"/>' +
+      '<path class="grid-territory" d="' + lowerPath + '"/>' +
+      '<path class="grid-terrain" d="' + lowerPath + '"/>' +
+      '<path class="grid-contour" d="M150 694Q271 669 390 693T645 697T900 692T1165 688T1271 710"/>' +
+      '<path class="grid-contour" d="M128 1120Q285 1093 416 1115T684 1124T944 1111T1218 1124"/>' +
+      '<text class="grid-territory-title" x="142" y="91">UPPER TERRITORY</text>' +
+      '<text class="grid-territory-subtitle" x="142" y="108">CATCHMENT · HIGH DAM SERVICE AREA</text>' +
+      '<text class="grid-territory-title" x="142" y="676">LOWER TERRITORY</text>' +
+      '<text class="grid-territory-subtitle" x="142" y="693">DOWNSTREAM · GRAND DAM SERVICE AREA</text>' +
+    '</g>' +
+    '<g data-grid-layer="water" aria-label="Continuous fictional river">' +
+      '<path class="grid-river-bank" d="' + river + '"/>' +
+      '<path class="grid-river" d="' + river + '" marker-end="url(#gridFlowArrow)"/>' +
+      '<text class="grid-river-label" x="756" y="610" transform="rotate(90 756 610)">RIVER FLOW · UPPER TO LOWER</text>' +
+    '</g>';
+
+  for (const service of GRID_SERVICES) {
+    const regionAria = service.name + ", served by " + GRID_DAMS[service.dam].name +
+      "; status is derived from dam aggregate signals";
+    markup += '<g class="grid-region-group grid-selectable" data-grid-layer="regions" ' +
+      'data-grid-select="region" data-grid-dam="' + service.dam + '" data-grid-id="' +
+      service.id + '" tabindex="0" role="button" aria-label="' + escapeHtml(regionAria) + '">' +
+      '<title>' + escapeHtml(regionAria) + '</title>' +
+      '<path class="grid-region-area" d="' + service.bounds + '"/>' +
+      '<text class="grid-region-name" x="' + service.cx + '" y="' +
+        (service.dam === "high" ? 160 : 708) + '">' + service.name + '</text>' +
+      '<text class="grid-region-status" data-grid-region-status="' + service.id +
+        '" x="' + service.cx + '" y="' + (service.dam === "high" ? 176 : 724) +
+        '">SERVING-DAM AGGREGATE · NO DATA</text></g>';
   }
-  // region titles
-  L.marker([742, REGIONS.grand.cx], { icon: L.divIcon({ className: "grid-region", html: "REGION WEST · GRAND DAM (undefended)", iconSize: [360, 18] }), interactive: false }).addTo(infrastructure);
-  L.marker([742, REGIONS.high.cx], { icon: L.divIcon({ className: "grid-region", html: "REGION EAST · HIGH DAM (defended)", iconSize: [360, 18] }), interactive: false }).addTo(infrastructure);
 
-  map.fitBounds(bounds, { animate: false, padding: [24, 24] });
-  L.control.layers(null, { "Infrastructure": infrastructure, "Power impact": power,
-    "Flood hazard": flood },
-    { collapsed: false, position: "topright" }).addTo(map);
-  setTimeout(refreshGrid, 200);
+  markup += '<g data-grid-layer="impact">';
+  GRID.refs.districts = {};
+  for (const service of GRID_SERVICES) {
+    const towns = GRID_DAMS[service.dam].towns.slice(service.townStart, service.townStart + 6);
+    for (let local = 0; local < towns.length; local++) {
+      const index = service.townStart + local;
+      const id = service.dam + ":" + index;
+      markup += gridDistrictMarkup(service, towns[local], local, index);
+      GRID.refs.districts[id] = { id, dam: service.dam, region: service.id, name: towns[local],
+        station: service.station, ring: Math.floor(local / 2) };
+    }
+  }
+  markup += '</g>';
+
+  markup += '<g data-grid-layer="flood" class="grid-flood-layer">';
+  for (const key of ["high", "grand"]) {
+    const y = GRID_DAMS[key].wallY;
+    markup += '<path class="grid-flood" data-grid-flood="' + key + '" d="M654 ' + (y + 18) +
+      ' C610 ' + (y + 76) + ' 640 ' + (y + 115) + ' 690 ' + (y + 150) +
+      ' C742 ' + (y + 116) + ' 773 ' + (y + 73) + ' 746 ' + (y + 18) +
+      ' C723 ' + (y + 40) + ' 680 ' + (y + 40) + ' 654 ' + (y + 18) + ' Z"/>';
+  }
+  markup += '</g>';
+
+  markup += '<g data-grid-layer="infrastructure">';
+  for (const key of ["high", "grand"]) markup += gridNetworkMarkup(key);
+  markup += '</g>';
+  markup += '<g data-grid-layer="workstations">';
+  for (const cluster of GRID_CLUSTERS) markup += gridClusterMarkup(cluster);
+  markup += '</g>';
+  for (const key of ["high", "grand"]) markup += gridDamMarkup(key);
+
+  svg.insertAdjacentHTML("beforeend", markup);
+  GRID.refs.selectables = Array.from(svg.querySelectorAll("[data-grid-select]"));
+  for (const el of GRID.refs.selectables) {
+    const kind = el.dataset.gridSelect, dam = el.dataset.gridDam, id = el.dataset.gridId;
+    if (kind === "region" && el.classList.contains("grid-region-group")) GRID.refs.regions[id] = el;
+    else if (kind === "cluster") GRID.refs.clusters[id] = el;
+    else if (kind === "dam") GRID.refs.dams[dam] = el;
+  }
+  GRID.refs.networks = Object.fromEntries(["high", "grand"].map(key =>
+    [key, svg.querySelector('[data-grid-network="' + key + '"]')]));
+  GRID.refs.flood = Object.fromEntries(["high", "grand"].map(key =>
+    [key, svg.querySelector('[data-grid-flood="' + key + '"]')]));
+
+  svg.addEventListener("click", event => {
+    const target = event.target.closest("[data-grid-select]");
+    if (target) selectGridItem(target);
+  });
+  svg.addEventListener("keydown", event => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const target = event.target.closest("[data-grid-select]");
+    if (!target) return;
+    event.preventDefault();
+    selectGridItem(target);
+  });
+  const reset = document.getElementById("gridSide");
+  if (reset) reset.addEventListener("click", event => {
+    if (!event.target.closest("[data-grid-reset]")) return;
+    GRID.sel = null;
+    renderGridSide();
+    refreshGridSelection();
+  });
+  const controls = mount.querySelector(".grid-map-controls");
+  if (controls) controls.addEventListener("change", event => {
+    const input = event.target.closest("[data-grid-layer]");
+    if (!input) return;
+    const layer = svg.querySelectorAll('[data-grid-layer="' + input.dataset.gridLayer + '"]');
+    for (const node of layer) node.classList.toggle("grid-layer-hidden", !input.checked);
+  });
   GRID.ready = true;
+  renderGridSide();
+}
+
+function selectGridItem(element) {
+  GRID.sel = {
+    kind: element.dataset.gridSelect,
+    dam: element.dataset.gridDam,
+    id: element.dataset.gridId || "",
+    region: element.dataset.gridRegion || "",
+  };
+  refreshGridSelection();
+  renderGridSide();
+}
+
+function refreshGridSelection() {
+  for (const el of GRID.refs.selectables || []) {
+    const selected = !!GRID.sel && el.dataset.gridSelect === GRID.sel.kind &&
+      el.dataset.gridDam === GRID.sel.dam &&
+      (el.dataset.gridId || "") === (GRID.sel.id || "");
+    el.classList.toggle("is-selected", selected);
+    if (selected) el.setAttribute("aria-pressed", "true");
+    else el.removeAttribute("aria-pressed");
+  }
 }
 
 function refreshGrid() {
-  if (!GRID.ready || !GRID.map || !GRID.bounds) return;
-  const el = document.getElementById("gridMap");
-  if (!el) return;
-  requestAnimationFrame(() => requestAnimationFrame(() => {
-    const rect = el.getBoundingClientRect();
-    if (rect.width < 10 || rect.height < 10) return;
-    GRID.map.invalidateSize({ pan: false });
-    GRID.map.fitBounds(GRID.bounds, { animate: false, padding: [24, 24] });
-  }));
+  if (!GRID.ready || !GRID.svg) return;
+  GRID.svg.setAttribute("viewBox", "0 0 1400 1220");
 }
 
 function regionState(d) {
@@ -1368,98 +1538,193 @@ function regionState(d) {
   return d.gen_avail === true ? "pow" : "unk";
 }
 
+function gridStateLabel(state) {
+  return {
+    pow: "UNIT AVAILABLE",
+    risk: "AT RISK",
+    out: "SPILL-RELATED IMPACT",
+    unk: "NO DATA",
+  }[state] || "NO DATA";
+}
+
+function gridClusterStatus(state) {
+  return {
+    pow: "UNIT AVAILABLE",
+    risk: "AT RISK",
+    out: "SPILL IMPACT",
+    unk: "NO DATA",
+  }[state] || "NO DATA";
+}
+
+function gridCause(d, state) {
+  if (state === "out") return "Derived from the real spill / region-impact signal" +
+    (d.spill_t ? " at " + hms(d.spill_t) : "") + ". This is a simplified consequence, not flood routing.";
+  if (state === "risk") return "Derived from the live generation-availability trip signal (gen_avail = false).";
+  if (state === "pow") return "Derived from the live generation-availability signal (gen_avail = true).";
+  return "No current dam telemetry; aggregate status is unknown.";
+}
+
+function gridFormat(value, suffix) {
+  return typeof value === "number" && Number.isFinite(value) ? value.toFixed(1) + suffix : "—";
+}
+
+function gridResetButton() {
+  return '<button class="grid-reset" type="button" data-grid-reset>RESET SELECTION</button>';
+}
+
+function gridStatusMarkup(state) {
+  return '<span class="gs-status state-' + state + '">' + gridStateLabel(state) + '</span>';
+}
+
+function renderGridSummary(el, st) {
+  let rows = "";
+  for (const key of ["high", "grand"]) {
+    const dam = GRID_DAMS[key], data = st[key] || {}, state = regionState(data);
+    rows += '<div class="gs-dam-summary"><div class="gs-summary-heading">' +
+      escapeHtml(dam.name) + '<span>' + gridStatusMarkup(state) + '</span></div>' +
+      '<div class="gs-row"><span>True level · reg 0</span><b>' + gridFormat(data.true, " %") + '</b></div>' +
+      '<div class="gs-row"><span>Generation · reg 11</span><b>' + gridFormat(data.gen_mw, " MW") + '</b></div></div>';
+  }
+  el.innerHTML = '<div class="gs-panel-head"><div><div class="gs-k">LIVE NETWORK OVERVIEW</div>' +
+    '<div class="gs-name">Two-territory grid</div></div>' + gridResetButton() + '</div>' +
+    '<div class="gs-region">4 SERVICE REGIONS · 8 STATIC CLUSTERS</div>' + rows +
+    '<div class="gs-cause"><div class="gs-k">DATA HONESTY</div>' +
+    'Regions inherit their serving dam’s aggregate state. Workstation counts are static topology; ' +
+    'per-region and per-workstation telemetry are not modeled.</div>';
+}
+
 function renderGridSide() {
   const el = document.getElementById("gridSide");
-  if (!el) return;
-  const sel = GRID.sel, st = GRID.lastSt || {};
-  if (!sel) { el.innerHTML = '<div class="grid-side-empty dim">Select a district or fictional workstation group to inspect the aggregate status and the live signal behind it. No individual workstation telemetry is modeled.</div>'; return; }
-  const d = st[sel.dam] || {}, S = sel.kind === "workgroup"
-    ? regionState(d) : (GRID.stateOf ? GRID.stateOf(sel) : regionState(d));
-  const g = REGIONS[sel.dam];
-  if (sel.kind === "workgroup") {
-    const state = {
-      pow: ["UNIT AVAILABLE", "#65b985"],
-      risk: ["AT RISK", "#e7ae4d"],
-      out: ["SPILL-RELATED IMPACT", "#e16c72"],
-      unk: ["NO DATA", "#82919b"],
-    }[S];
-    let cause = "No current dam telemetry; aggregate status is unknown.";
-    if (S === "out") cause = "Derived from the live reservoir spill / region-impact signal" +
-      (d.spill_t ? " at " + hms(d.spill_t) : "") + ".";
-    else if (S === "risk") cause = "Derived from the live generation-availability trip signal (gen_avail = false).";
-    else if (S === "pow") cause = "Derived from the live generation-availability signal (gen_avail = true).";
-    const level = d.true != null ? d.true.toFixed(1) + " %" : "—";
-    const mw = d.gen_mw != null ? d.gen_mw.toFixed(1) + " MW" : "—";
-    el.innerHTML =
-      '<div class="gs-name">' + g.dam + ' ENERGY WORKSTATIONS</div>' +
-      '<div class="gs-region">' + g.name + ' · FICTIONAL AGGREGATE GROUP</div>' +
-      '<div class="gs-row"><span>Aggregate status</span><b class="gs-state" style="color:' + state[1] + '">' + state[0] + '</b></div>' +
-      '<div class="gs-row"><span>True level · reg 0</span><b>' + level + '</b></div>' +
-      '<div class="gs-row"><span>Generation · reg 11</span><b>' + mw + '</b></div>' +
-      '<div class="gs-row"><span>Per-workstation readings</span><b>not modeled</b></div>' +
-      '<div class="gs-cause"><div class="gs-k">DERIVED FROM LIVE SIMULATION SIGNALS</div>' + cause + '</div>';
+  if (!el || !GRID.ready) return;
+  const st = GRID.lastSt || {};
+  const sel = GRID.sel;
+  if (!sel) {
+    renderGridSummary(el, st);
     return;
   }
-  const label = { pow: ["POWERED", "#65b985"], risk: ["AT RISK (on reserve)", "#e7ae4d"],
-    out: ["BLACKOUT", "#e16c72"], unk: ["NO DATA", "#82919b"] }[S];
-  let cause;
-  if (S === "unk") cause = "dam offline / no telemetry";
-  else if (S === "out") cause = "reservoir SPILL" + (d.spill_t ? " at " + hms(d.spill_t) : "") +
-    " — true level (reg 0) reached ≥ " + TH.spill + "%, station lost (terminal)";
-  else if (S === "risk") cause = "generation unit TRIPPED — true level (reg 0) reached ≥ DANGER " +
-    TH.danger + "%; reg 11 = 0 MW; districts on reserve (recoverable)";
-  else cause = "generation unit AVAILABLE — true level " + (d.true != null ? d.true.toFixed(1) + "%" : "—") +
-    " in band; reg 11 = " + (d.gen_mw != null ? d.gen_mw.toFixed(1) : "—") + " MW";
-  el.innerHTML =
-    '<div class="gs-name">' + sel.props.name + '</div>' +
-    '<div class="gs-region">' + g.name + '</div>' +
-    '<div class="gs-row"><span>Feeding station</span><b>' + sel.props.station + '</b></div>' +
-    '<div class="gs-row"><span>Fed from</span><b>' + g.dam + '</b></div>' +
-    '<div class="gs-row"><span>Connection</span><b style="color:' + label[1] + '">' + label[0] + '</b></div>' +
-    '<div class="gs-row"><span>Impact level</span><b>' + (S === "out" ? "severe (dark)" : S === "risk" ? "elevated" : S === "pow" ? "none" : "unknown") + '</b></div>' +
-    '<div class="gs-cause"><div class="gs-k">CAUSE (real signal)</div>' + cause + '</div>';
+  const data = st[sel.dam] || {};
+  const dam = GRID_DAMS[sel.dam];
+  const damState = regionState(data);
+  const reset = gridResetButton();
+  let heading = "", eyebrow = "", rows = "", cause = gridCause(data, damState), state = damState;
+
+  if (sel.kind === "dam") {
+    eyebrow = dam.territory + " · SIMULATED HYDROELECTRIC ASSET";
+    heading = dam.name;
+    rows = '<div class="gs-row"><span>Plant role</span><b>' + escapeHtml(dam.role) + '</b></div>' +
+      '<div class="gs-row"><span>Aggregate power state</span><b>' + gridStatusMarkup(state) + '</b></div>' +
+      '<div class="gs-row"><span>True reservoir level · reg 0</span><b>' + gridFormat(data.true, " %") + '</b></div>' +
+      '<div class="gs-row"><span>Generation · reg 11</span><b>' + gridFormat(data.gen_mw, " MW") + '</b></div>' +
+      '<div class="gs-row"><span>Service regions</span><b>2 · derived from this dam</b></div>';
+  } else if (sel.kind === "cluster") {
+    const cluster = GRID_CLUSTERS.find(item => item.id === sel.id);
+    const service = GRID_SERVICES.find(item => item.id === (cluster && cluster.region));
+    if (!cluster || !service) {
+      GRID.sel = null;
+      renderGridSummary(el, st);
+      return;
+    }
+    eyebrow = service.name + " · STATIC TOPOLOGY";
+    heading = cluster.name;
+    rows = '<div class="gs-row"><span>Modeled workstation symbols</span><b>' + cluster.count + ' · static</b></div>' +
+      '<div class="gs-row"><span>Service region</span><b>' + escapeHtml(service.name) + '</b></div>' +
+      '<div class="gs-row"><span>Serving dam</span><b>' + escapeHtml(dam.name) + '</b></div>' +
+      '<div class="gs-row"><span>Serving-dam aggregate</span><b>' + gridStatusMarkup(state) + '</b></div>' +
+      '<div class="gs-row"><span>Individual readings</span><b>not modeled</b></div>';
+    cause = "This cluster’s status is not measured independently. The displayed aggregate is inherited from " +
+      dam.name + " using the live generation / spill signals.";
+  } else if (sel.kind === "region") {
+    const service = GRID_SERVICES.find(item => item.id === sel.id);
+    if (!service) {
+      GRID.sel = null;
+      renderGridSummary(el, st);
+      return;
+    }
+    eyebrow = service.territory + " · FICTIONAL SERVICE AREA";
+    heading = service.name;
+    rows = '<div class="gs-row"><span>Feeding station</span><b>' + escapeHtml(service.station) + '</b></div>' +
+      '<div class="gs-row"><span>Fed from</span><b>' + escapeHtml(dam.name) + '</b></div>' +
+      '<div class="gs-row"><span>Modeled districts</span><b>6 · static topology</b></div>' +
+      '<div class="gs-row"><span>Workstation clusters</span><b>2 · static topology</b></div>' +
+      '<div class="gs-row"><span>Serving-dam aggregate</span><b>' + gridStatusMarkup(state) + '</b></div>';
+    cause = "Regional status is derived from " + dam.name +
+      " aggregate signals; no independent service-region measurement is available.";
+  } else {
+    const district = GRID.refs.districts[sel.id];
+    if (!district) {
+      GRID.sel = null;
+      renderGridSummary(el, st);
+      return;
+    }
+    const elapsed = data.spill_t ? (GRID.now || Date.now() / 1000) - data.spill_t : 0;
+    state = damState === "out" && elapsed < RING_DELAY[district.ring] ? "risk" : damState;
+    eyebrow = GRID_SERVICES.find(item => item.id === district.region).name + " · DISTRICT";
+    heading = district.name;
+    rows = '<div class="gs-row"><span>Feeding station</span><b>' + escapeHtml(district.station) + '</b></div>' +
+      '<div class="gs-row"><span>Fed from</span><b>' + escapeHtml(dam.name) + '</b></div>' +
+      '<div class="gs-row"><span>Connection</span><b>' + gridStatusMarkup(state) + '</b></div>' +
+      '<div class="gs-row"><span>Impact level</span><b>' +
+        (state === "out" ? "severe (modeled)" : state === "risk" ? "elevated" :
+          state === "pow" ? "none" : "unknown") + '</b></div>';
+    cause = gridCause(data, damState) +
+      (damState === "out" && state === "risk" ?
+        " This district remains in the illustrative reserve ring until the modeled 2 s/ring delay elapses." : "");
+  }
+
+  el.innerHTML = '<div class="gs-panel-head"><div><div class="gs-k">' + escapeHtml(eyebrow) +
+    '</div><div class="gs-name">' + escapeHtml(heading) + '</div></div>' + reset + '</div>' +
+    '<div class="gs-rows">' + rows + '</div>' +
+    '<div class="gs-cause"><div class="gs-k">LIVE SIGNAL / MODEL BASIS</div>' + escapeHtml(cause) + '</div>';
 }
 
 function updateGrid(st, now) {
   if (!GRID.ready) return;
   GRID.lastSt = st;
-  GRID.stateOf = (sel) => {   // live per-district state (with ring spread) for the side panel
-    const d = st[sel.dam] || {}; const S = regionState(d);
-    const rec = (GRID.refs.districts[sel.dam] || []).find(z => z.props.id === sel.id);
-    const ring = rec ? rec.ring : 0;
-    const since = d && d.spill_t ? now - d.spill_t : 0;
-    return (S === "out" && since < RING_DELAY[Math.min(ring, 3)]) ? "risk" : S;
-  };
-  for (const k of ["grand", "high"]) {
-    const d = st[k], R = GRID.refs, S = regionState(d);
-    const since = d && d.spill_t ? now - d.spill_t : 0;
-    const groupStatus = { pow: "UNIT AVAILABLE", risk: "AT RISK",
-      out: "SPILL-RELATED IMPACT", unk: "NO DATA" }[S];
-    if (R.workgroup[k]) {
-      const marker = R.workgroup[k].getElement();
-      const status = marker && marker.querySelector(".grid-workgroup-status");
-      if (status) status.textContent = groupStatus;
-      if (marker) for (const state of ["pow", "risk", "out", "unk"])
-        marker.classList.toggle("state-" + state, state === S);
-      if (marker) marker.classList.toggle("is-selected",
-        !!GRID.sel && GRID.sel.dam === k && GRID.sel.kind === "workgroup");
+  GRID.now = now;
+  for (const key of ["high", "grand"]) {
+    const data = st[key], state = regionState(data);
+    const elapsed = data && data.spill_t ? now - data.spill_t : 0;
+    for (const service of GRID_SERVICES.filter(item => item.dam === key)) {
+      const region = GRID.refs.regions[service.id];
+      if (region) {
+        region.classList.remove("state-pow", "state-risk", "state-out", "state-unk");
+        region.classList.add("state-" + state);
+        const label = region.querySelector("[data-grid-region-status]");
+        if (label) label.textContent = "SERVING-DAM AGGREGATE · " + gridStateLabel(state);
+      }
     }
-    for (const z of R.districts[k]) {
-      let s = S;
-      if (S === "out" && since < RING_DELAY[Math.min(z.ring, 3)]) s = "risk";
-      const selected = GRID.sel && GRID.sel.dam === k && GRID.sel.id === z.props.id;
-      z.layer.setStyle(Object.assign({}, GSTYLE[s], {
-        color: selected ? "#e2e9ee" : GSTYLE[s].color,
-        weight: selected ? 2 : GSTYLE[s].weight,
-      }));
+    const damElement = GRID.refs.dams[key];
+    if (damElement) {
+      damElement.classList.remove("state-pow", "state-risk", "state-out", "state-unk");
+      damElement.classList.add("state-" + state);
     }
-    if (R.dam[k]) R.dam[k].setStyle({ color: GSTYLE[S].color });
-    if (R.station[k]) R.station[k].setStyle({ color: GSTYLE[S].color });
-    if (R.line[k]) R.line[k].setStyle({ color: GSTYLE[S].color,
-      dashArray: S === "out" ? "2 10" : "10 8" });
-    if (R.flood[k]) R.flood[k].setStyle({ fillOpacity: S === "out" ? .5 : 0,
-      color: S === "out" ? "#e16c72" : "#6a2a2a" });
+    const network = GRID.refs.networks[key];
+    if (network) {
+      network.classList.remove("state-pow", "state-risk", "state-out", "state-unk");
+      network.classList.add("state-" + state);
+    }
+    for (const cluster of GRID_CLUSTERS.filter(item => item.dam === key)) {
+      const element = GRID.refs.clusters[cluster.id];
+      if (!element) continue;
+      element.classList.remove("state-pow", "state-risk", "state-out", "state-unk");
+      element.classList.add("state-" + state);
+      const label = element.querySelector("[data-grid-cluster-status]");
+      if (label) label.textContent = "DAM AGG · " + gridClusterStatus(state);
+    }
+    for (const district of Object.values(GRID.refs.districts)) {
+      if (district.dam !== key) continue;
+      let districtState = state;
+      if (state === "out" && elapsed < RING_DELAY[district.ring]) districtState = "risk";
+      const element = GRID.svg.querySelector('[data-grid-id="' + district.id + '"][data-grid-select="district"]');
+      if (element) {
+        element.classList.remove("state-pow", "state-risk", "state-out", "state-unk");
+        element.classList.add("state-" + districtState);
+      }
+    }
+    const flood = GRID.refs.flood[key];
+    if (flood) flood.classList.toggle("is-active", state === "out");
   }
+  refreshGridSelection();
   renderGridSide();
 }
 
