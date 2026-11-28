@@ -1175,10 +1175,10 @@ function updateDeception(st, now) {
 const GRID = { refs: {}, sel: null };
 const RING_DELAY = [0, 2, 4, 6];        // s after the REAL spill before ring k darkens (visual)
 const GSTYLE = {
-  pow:  { color: "#5aa06a", fillColor: "#5aa06a", fillOpacity: .30, weight: 1 },
-  risk: { color: "#e0a233", fillColor: "#e0a233", fillOpacity: .45, weight: 1 },
-  out:  { color: "#d9484a", fillColor: "#d9484a", fillOpacity: .65, weight: 1.2 },
-  unk:  { color: "#5c656d", fillColor: "#5c656d", fillOpacity: .15, weight: 1 },
+  pow:  { color: "#65b985", fillColor: "#65b985", fillOpacity: .28, weight: 1, className: "grid-district" },
+  risk: { color: "#e7ae4d", fillColor: "#e7ae4d", fillOpacity: .38, weight: 1, className: "grid-district" },
+  out:  { color: "#e16c72", fillColor: "#e16c72", fillOpacity: .52, weight: 1.2, className: "grid-district" },
+  unk:  { color: "#82919b", fillColor: "#82919b", fillOpacity: .12, weight: 1, className: "grid-district" },
 };
 const REGIONS = {
   grand: { cx: 300, name: "REGION WEST", dam: "GRAND DAM", station: "West Distribution",
@@ -1190,10 +1190,17 @@ const REGIONS = {
 };
 // GeoJSON uses [x, y]; L.CRS.Simple maps that to LatLng(y, x). y grows upward.
 
-function squareFeature(cx, cy, w, h, props) {
-  const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2;
+function districtFeature(cx, cy, w, h, props, seed) {
+  const points = [];
+  for (let i = 0; i < 10; i++) {
+    const angle = -Math.PI / 2 + i * Math.PI * 2 / 10;
+    const radius = .91 + .07 * Math.sin((seed + 1) * 1.7 + i * 2.4);
+    points.push([cx + Math.cos(angle) * w * .5 * radius,
+      cy + Math.sin(angle) * h * .5 * radius]);
+  }
+  points.push(points[0]);
   return { type: "Feature", properties: props,
-    geometry: { type: "Polygon", coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] } };
+    geometry: { type: "Polygon", coordinates: [points] } };
 }
 
 function buildGrid() {
@@ -1206,45 +1213,50 @@ function buildGrid() {
   GRID.map = map; GRID.power = power; GRID.flood = flood;
   const R = GRID.refs = { districts: { grand: [], high: [] }, station: {}, line: {},
     flood: {}, dam: {}, label: {} };
-  const bounds = [[0, 0], [740, 1200]];
+  const bounds = [[0, 0], [780, 1200]];
   GRID.bounds = bounds;
 
   for (const k of ["grand", "high"]) {
     const g = REGIONS[k], cx = g.cx;
     const damXY = [cx, 650], stXY = [cx, 360];
-    // region land panel (faint)
-    L.polygon([[80, cx - 220], [80, cx + 220], [700, cx + 220], [700, cx - 220]],
-      { color: "#3a424a", weight: 1, fillColor: "#272c31", fillOpacity: .5,
-        interactive: false }).addTo(power);
+    // Abstract region boundary: synthetic geometry, not a geographic outline.
+    L.polygon([[112, cx - 210], [86, cx - 92], [106, cx + 82], [92, cx + 198],
+      [184, cx + 216], [314, cx + 184], [492, cx + 208], [632, cx + 186],
+      [692, cx + 72], [674, cx - 86], [698, cx - 204], [552, cx - 216],
+      [398, cx - 184], [236, cx - 220]],
+      { color: "#3a4a55", weight: 1, fillColor: "#1c252c", fillOpacity: .38,
+        interactive: false, className: "grid-land" }).addTo(power);
     // river: a meandering polyline down the region (synthetic)
     const river = [];
-    for (let y = 700; y >= 90; y -= 40) river.push([y, cx + 150 + 24 * Math.sin(y / 55)]);
-    L.polyline(river, { color: "#5a7d8c", weight: 3, opacity: .5, interactive: false }).addTo(power);
+    for (let y = 700; y >= 90; y -= 40) river.push([y, cx - 196 + 12 * Math.sin(y / 55)]);
+    L.polyline(river, { color: "#587f91", weight: 2.5, opacity: .72,
+      interactive: false, className: "grid-river" }).addTo(power);
     // dam (marker) — top of the region
-    R.dam[k] = L.circleMarker([damXY[1], damXY[0]], { radius: 9, color: "#3fb0c4",
-      fillColor: "#2d333a", fillOpacity: 1, weight: 2 }).addTo(power)
+    R.dam[k] = L.circleMarker([damXY[1], damXY[0]], { radius: 9, color: "#49b9cd",
+      fillColor: "#1c252c", fillOpacity: 1, weight: 2.5 }).addTo(power)
       .bindTooltip(g.dam, { permanent: true, direction: "top", className: "grid-tip" });
     // two invented substations between dam and station
     for (let i = 0; i < 2; i++) {
       const sy = 540 - i * 90, sx = cx + (i ? 70 : -70);
-      L.circleMarker([sy, sx], { radius: 5, color: "#8b949c", fillColor: "#2d333a",
+      L.circleMarker([sy, sx], { radius: 5, color: "#aab7c0", fillColor: "#1c252c",
         fillOpacity: 1, weight: 1.5 }).addTo(power)
         .bindTooltip("Substation S" + (i + 1), { direction: "right", className: "grid-tip-sm" });
     }
     // distribution station
-    R.station[k] = L.circleMarker([stXY[1], stXY[0]], { radius: 8, color: "#5aa06a",
-      fillColor: "#2d333a", fillOpacity: 1, weight: 2 }).addTo(power)
+    R.station[k] = L.circleMarker([stXY[1], stXY[0]], { radius: 8, color: "#65b985",
+      fillColor: "#1c252c", fillOpacity: 1, weight: 2.5 }).addTo(power)
       .bindTooltip(g.station, { permanent: true, direction: "bottom", className: "grid-tip" });
     // transmission line dam -> station (styled live)
     R.line[k] = L.polyline([[damXY[1], damXY[0]], [540, cx - 70], [450, cx + 70],
-      [stXY[1], stXY[0]]], { color: "#5aa06a", weight: 2, dashArray: "10 8" }).addTo(power);
+      [stXY[1], stXY[0]]], { color: "#65b985", weight: 2.5, opacity: .82,
+        dashArray: "10 8", className: "grid-transmission" }).addTo(power);
     // districts: 4 cols x 3 rows around/below the station
     const cols = [cx - 150, cx - 50, cx + 50, cx + 150], rows = [300, 210, 120];
     g.towns.forEach((town, idx) => {
       const col = idx % 4, row = Math.floor(idx / 4);
       const dx = cols[col], dy = rows[row], ring = row;   // row 0 nearest station = ring 0
-      const feat = squareFeature(dx, dy, 84, 74,
-        { dam: k, id: k + ":" + idx, name: town, ring, station: g.station });
+      const feat = districtFeature(dx, dy, 84, 74,
+        { dam: k, id: k + ":" + idx, name: town, ring, station: g.station }, idx);
       const layer = L.geoJSON(feat, { style: GSTYLE.unk }).addTo(power);
       layer.eachLayer(ly => {
         ly.bindTooltip(town, { direction: "center", className: "grid-dtip" });
@@ -1254,12 +1266,12 @@ function buildGrid() {
     });
     // flood-hazard band downstream of the dam (separate layer)
     R.flood[k] = L.polygon([[700, cx - 180], [700, cx + 180], [610, cx + 120], [610, cx - 120]],
-      { color: "#d9484a", weight: 1, fillColor: "#d9484a", fillOpacity: 0, interactive: false })
+      { color: "#e16c72", weight: 1, fillColor: "#e16c72", fillOpacity: 0, interactive: false })
       .addTo(flood);
   }
   // region titles
-  L.marker([715, REGIONS.grand.cx], { icon: L.divIcon({ className: "grid-region", html: "REGION WEST · GRAND DAM (undefended)", iconSize: [360, 18] }), interactive: false }).addTo(power);
-  L.marker([715, REGIONS.high.cx], { icon: L.divIcon({ className: "grid-region", html: "REGION EAST · HIGH DAM (defended)", iconSize: [360, 18] }), interactive: false }).addTo(power);
+  L.marker([742, REGIONS.grand.cx], { icon: L.divIcon({ className: "grid-region", html: "REGION WEST · GRAND DAM (undefended)", iconSize: [360, 18] }), interactive: false }).addTo(power);
+  L.marker([742, REGIONS.high.cx], { icon: L.divIcon({ className: "grid-region", html: "REGION EAST · HIGH DAM (defended)", iconSize: [360, 18] }), interactive: false }).addTo(power);
 
   map.fitBounds(bounds, { animate: false, padding: [24, 24] });
   L.control.layers(null, { "Power grid": power, "Flood hazard": flood },
@@ -1294,8 +1306,8 @@ function renderGridSide() {
   if (!sel) { el.innerHTML = '<div class="grid-side-empty dim">Click a district to inspect its supply, feeding station, and the real signal driving its state.</div>'; return; }
   const d = st[sel.dam] || {}, S = GRID.stateOf ? GRID.stateOf(sel) : regionState(d);
   const g = REGIONS[sel.dam];
-  const label = { pow: ["POWERED", "#5aa06a"], risk: ["AT RISK (on reserve)", "#e0a233"],
-    out: ["BLACKOUT", "#d9484a"], unk: ["NO DATA", "#5c656d"] }[S];
+  const label = { pow: ["POWERED", "#65b985"], risk: ["AT RISK (on reserve)", "#e7ae4d"],
+    out: ["BLACKOUT", "#e16c72"], unk: ["NO DATA", "#82919b"] }[S];
   let cause;
   if (S === "unk") cause = "dam offline / no telemetry";
   else if (S === "out") cause = "reservoir SPILL" + (d.spill_t ? " at " + hms(d.spill_t) : "") +
@@ -1330,13 +1342,18 @@ function updateGrid(st, now) {
     for (const z of R.districts[k]) {
       let s = S;
       if (S === "out" && since < RING_DELAY[Math.min(z.ring, 3)]) s = "risk";
-      z.layer.setStyle(GSTYLE[s]);
+      const selected = GRID.sel && GRID.sel.dam === k && GRID.sel.id === z.props.id;
+      z.layer.setStyle(Object.assign({}, GSTYLE[s], {
+        color: selected ? "#e2e9ee" : GSTYLE[s].color,
+        weight: selected ? 2 : GSTYLE[s].weight,
+      }));
     }
+    if (R.dam[k]) R.dam[k].setStyle({ color: GSTYLE[S].color });
     if (R.station[k]) R.station[k].setStyle({ color: GSTYLE[S].color });
     if (R.line[k]) R.line[k].setStyle({ color: GSTYLE[S].color,
       dashArray: S === "out" ? "2 10" : "10 8" });
     if (R.flood[k]) R.flood[k].setStyle({ fillOpacity: S === "out" ? .5 : 0,
-      color: S === "out" ? "#d9484a" : "#6a2a2a" });
+      color: S === "out" ? "#e16c72" : "#6a2a2a" });
   }
   renderGridSide();
 }

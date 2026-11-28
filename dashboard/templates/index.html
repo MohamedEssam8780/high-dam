@@ -290,12 +290,19 @@
           <i class="dot g-flood"></i>flood hazard
         </span>
       </div>
+      <div class="grid-fic">FICTIONAL SIMULATION — not real infrastructure</div>
       <div class="grid-wrap">
         <div id="gridMap" class="grid-map"></div>
         <aside id="gridSide" class="grid-side">
           <div class="grid-side-empty dim">Click a district to inspect its supply, feeding station, and the real signal driving its state.</div>
         </aside>
-        <div class="grid-fic">FICTIONAL SIMULATION — not real infrastructure</div>
+        <div class="grid-map-legend" aria-label="Map feature key">
+          <span><i class="grid-key-mark grid-key-dam"></i>dam</span>
+          <span><i class="grid-key-mark grid-key-substation"></i>substation</span>
+          <span><i class="grid-key-mark grid-key-station"></i>distribution station</span>
+          <span><i class="grid-key-mark grid-key-line"></i>transmission route</span>
+          <span><i class="grid-key-mark grid-key-river"></i>river</span>
+        </div>
       </div>
       <div class="arch-note dim">Interactive Leaflet map on an <b>abstract, non-geographic plane</b>
         (<span class="mono">L.CRS.Simple</span>, synthetic GeoJSON — no real coordinates, countries or
