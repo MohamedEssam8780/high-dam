@@ -274,7 +274,8 @@
       <svg id="archSvg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid meet"></svg>
       <div class="arch-note dim">Shows HIGH DAM (defended) and automatically follows the dam an
         attack is targeting (GRAND DAM = same plant, defenses not deployed). Live values and the
-        pulsing attack targets come from the real stream (runner state + detector alerts) · generic,
+        pulsing attack targets come from the real stream (runner state + detector alerts). Hover
+        component cards for their function and data-path notes · generic,
         fictional, isolated educational testbed — not real infrastructure.</div>
     </div>
   </section>
@@ -310,8 +311,12 @@
         from each dam's real true level (reg 0), generation (reg 11, MW) and spill state: unit available
         → <b>powered</b>; unit tripped at ≥ DANGER (90 %) → <b>at risk</b>; reservoir SPILL (≥ 99 %) →
         station lost → <b>blackout</b>, spreading outward at an <i>illustrative</i> 2 s/ring. REGION WEST
-        is served by GRAND DAM, REGION EAST by HIGH DAM. The <b>Flood-hazard</b> layer is separate from
-        the <b>Power-grid</b> layer (toggle top-right). All places and names are invented.</div>
+        is served by GRAND DAM, REGION EAST by HIGH DAM. Infrastructure and Power Impact are separate
+        layers, both enabled for the combined view; Flood Hazard is independently toggleable and highlights
+        only on a real spill. The simplified model can derive both impacts from that spill signal, but one
+        layer does not trigger the other. The synthetic river is hydrology context, not an electrical
+        connection; no cross-region grid connection is modeled. Attacks target dam-control registers;
+        individual workstation telemetry is not available. All places and names are invented.</div>
     </div>
   </section>
 

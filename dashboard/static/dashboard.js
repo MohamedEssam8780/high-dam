@@ -574,14 +574,52 @@ function attackTags(g, xr, y, ids) {      // right-aligned ATT&CK chips
   }
 }
 
+function archGlyph(g, x, y, kind, color) {
+  const icon = mk("g", { class: "arch-icon", transform: `translate(${x} ${y})`,
+    fill: "none", stroke: color || AC.dim, "stroke-width": 1.25,
+    "stroke-linecap": "round", "stroke-linejoin": "round" }, g);
+  const path = d => mk("path", { d }, icon);
+  const rect = (rx, ry, w, h, r) => mk("rect", { x: rx, y: ry, width: w, height: h,
+    rx: r || 1.5 }, icon);
+  const circle = (cx, cy, r) => mk("circle", { cx, cy, r }, icon);
+  if (kind === "shield") {
+    path("M9 1.5 15.5 4v5c0 3.8-2.7 6.1-6.5 8-3.8-1.9-6.5-4.2-6.5-8V4z");
+    path("m5.5 9 2.2 2.2 4.7-4.8");
+  } else if (kind === "sensor") {
+    circle(9, 9, 3);
+    path("M9 1.5v2M9 14.5v2M1.5 9h2M14.5 9h2M3.7 3.7l1.5 1.5m7.6 7.6 1.5 1.5m0-10.6-1.5 1.5m-7.6 7.6-1.5 1.5");
+  } else if (kind === "display") {
+    rect(1.5, 2, 15, 10.5, 1.5);
+    path("M6 16h6M9 12.5V16");
+  } else if (kind === "host") {
+    rect(1.5, 2, 15, 13, 1.5);
+    path("M1.5 5.5h15");
+    circle(4, 3.8, .45);
+    circle(6, 3.8, .45);
+    path("M5 8.5h8M5 11h5");
+  } else if (kind === "plc") {
+    rect(1.5, 2, 15, 13, 1.5);
+    path("M1.5 6h15");
+    for (const cx of [4, 7, 10, 13]) circle(cx, 10.5, .65);
+  } else if (kind === "river") {
+    path("M1.5 5c2.5-2.5 4.5 2.5 7 0s4.5 2.5 7 0M1.5 9c2.5-2.5 4.5 2.5 7 0s4.5 2.5 7 0M1.5 13c2.5-2.5 4.5 2.5 7 0s4.5 2.5 7 0");
+  } else if (kind === "valve") {
+    path("M9 1.5v4M9 12.5v4M2 5.5l7 3.5-7 3.5zM16 5.5 9 9l7 3.5z");
+  }
+  return icon;
+}
+
 function abox(svg, x, y, w, h, title, opt) {
   opt = opt || {};
-  const g = mk("g", {}, svg);
+  const g = mk("g", { class: "arch-component" }, svg);
+  const tip = mk("title", {}, g);
+  tip.textContent = opt.help ? `${title}: ${opt.help}` : title || "Process component";
   mk("rect", { x, y, width: w, height: h, rx: 6, fill: opt.fill || AC.box,
     stroke: opt.target ? AC.tgt : (opt.stroke || AC.mute),
     "stroke-width": opt.target ? 1.6 : 1, filter: "url(#arch-card-shadow)",
     "stroke-dasharray": opt.target ? "5 3" : (opt.dash || "") }, g);
-  if (title) txt(g, x + 8, y + 15, title, { fill: opt.titleFill || AC.ink, "font-size": 10,
+  if (opt.icon) archGlyph(g, x + 8, y + 5, opt.icon, opt.iconColor || opt.stroke);
+  if (title) txt(g, x + (opt.icon ? 29 : 8), y + 15, title, { fill: opt.titleFill || AC.ink, "font-size": 10,
     "font-weight": 700, "letter-spacing": ".05em" });
   if (opt.tags) attackTags(g, x + w - 5, y + 4, opt.tags);
   if (opt.id) ARCH.comp[opt.id] = g;          // D4: handle for live highlighting
@@ -640,15 +678,18 @@ function buildArch() {
     "font-size": 8.5, fill: AC.mute, class: "mono" });
 
   /* --- L3: monitoring (taps the control conduit) --- */
-  let g = abox(svg, 120, 16, 180, 54, "MODBUS WRITE IDS", { id: "ids" });
+  let g = abox(svg, 120, 16, 180, 54, "MODBUS WRITE IDS", { id: "ids", icon: "shield",
+    help: "Passive sensor of Modbus/TCP writes on the control conduit. It detects and alerts; it does not block traffic." });
   ARCH.absent.push(g);
   txt(g, 128, 47, "passive sniff of :5020 writes");
   txt(g, 128, 61, "detect & alert (FR6) · not a barrier", { fill: AC.mute, "font-size": 8.5 });
-  g = abox(svg, 320, 16, 180, 54, "PHYSICS DETECTOR", { id: "pd" });
+  g = abox(svg, 320, 16, 180, 54, "PHYSICS DETECTOR", { id: "pd", icon: "sensor",
+    help: "Compares process-model expectations with the reported level and raises divergence alerts." });
   ARCH.absent.push(g);
   txt(g, 328, 47, "plant model vs reported level");
   txt(g, 328, 61, "flags a falsified view (FR3)", { fill: AC.mute, "font-size": 8.5 });
-  g = abox(svg, 520, 16, 170, 54, "SOC DASHBOARD");
+  g = abox(svg, 520, 16, 170, 54, "SOC DASHBOARD", { icon: "display",
+    help: "This dashboard reads live process registers, the isolated SIS channel, and detector logs." });
   txt(g, 528, 47, "this page · polls :5020/:5021");
   txt(g, 528, 61, "+ tails detector logs", { fill: AC.mute, "font-size": 8.5 });
   const tap = { stroke: AC.mute, "stroke-dasharray": "3 3" };
@@ -658,14 +699,16 @@ function buildArch() {
   txt(svg, 421, 186, "passive tap / reads", { fill: AC.mute, "font-size": 8.5 });
 
   /* --- L2: supervisory --- */
-  g = abox(svg, 120, 104, 210, 74, "HMI / SCADA", { target: true, tags: ["T0832"], id: "hmi" });
+  g = abox(svg, 120, 104, 210, 74, "HMI / SCADA", { target: true, tags: ["T0832"], id: "hmi",
+    icon: "display", help: "The operator-facing level is reported in writable register 5; true level is measured separately in register 0." });
   txt(g, 128, 132, "operator view = reg 5 (reported level)");
   txt(g, 128, 156, "displays:", { fill: AC.mute });
   R.hmiRep = lv(g, 174, 157, "hmiRep", { "font-size": 15, "font-weight": 700 });
   txt(g, 128, 172, "not the sensor — reg 5 is writable", { fill: AC.mute, "font-size": 8.5 });
   line("310,178 310,200", { stroke: AC.ctrl, "stroke-width": 2 });
 
-  g = abox(svg, 500, 106, 190, 70, "CONTROL-NET HOST", { dash: "4 3", id: "attacker" });
+  g = abox(svg, 500, 106, 190, 70, "CONTROL-NET HOST", { dash: "4 3", id: "attacker",
+    icon: "host", help: "Attacks shown here are issued from the control network to dam-control registers; no workstation-level telemetry is modeled." });
   txt(g, 508, 132, "any host can read/write :5020");
   txt(g, 508, 147, "no authentication (FR1/FR2 gap)", { fill: AC.mute, "font-size": 8.5 });
   R.atkSrc = txt(g, 508, 165, "= attacker's reach", { fill: AC.tgt, "font-size": 9 });
@@ -687,7 +730,8 @@ function buildArch() {
   txt(svg, 700, 194, "no route", { fill: AC.tgt, "font-size": 8, "text-anchor": "end" });
 
   /* --- L1: PLC (BPCS) --- */
-  abox(svg, 120, 220, 570, 82, "PLC — BPCS level control (hysteresis)", { id: "plc" });
+  abox(svg, 120, 220, 570, 82, "PLC — BPCS level control (hysteresis)", { id: "plc",
+    icon: "plc", help: "The basic process control system reads the operating band and commands the pump and spillway gate." });
   line("140,200 140,220", { stroke: AC.ctrl, "stroke-width": 2 });
   g = abox(svg, 132, 240, 190, 56, "SETPOINTS", { target: true, tags: ["T0831", "T0836"], id: "setpoints" });
   txt(g, 140, 271, "reg 3 low · reg 4 high (band)");
@@ -702,7 +746,9 @@ function buildArch() {
   /* --- independent SIS (L1–L2, safety zone) --- */
   const SG = mk("g", {}, svg);               // safety zone contents (absent on GRAND)
   ARCH.absent.push(SG);
-  g = abox(SG, 730, 104, 208, 198, "INDEPENDENT SIS", { stroke: AC.safe, titleFill: AC.safe });
+  g = abox(SG, 730, 104, 208, 198, "INDEPENDENT SIS", { stroke: AC.safe, titleFill: AC.safe,
+    icon: "shield", iconColor: AC.safe,
+    help: "A logically separate software safety process with its own sensor path and isolated loopback channel; this is not certified physical SIL independence." });
   txt(g, 738, 134, "defense/sis.py · spans L1–L2");
   txt(g, 738, 152, "own true-level feed (S0)");
   txt(g, 738, 168, "trips relief at ≥ 90 % (S1)");
@@ -722,7 +768,8 @@ function buildArch() {
 
   /* --- L0: field / process (control zone) --- */
   // river intake
-  g = abox(svg, 120, 440, 124, 62, "RIVER INTAKE");
+  g = abox(svg, 120, 440, 124, 62, "RIVER INTAKE", { icon: "river",
+    help: "Catchment inflow measurement in read-only register 7." });
   txt(g, 128, 470, "catchment · reg 7", { fill: AC.mute, "font-size": 8.5 });
   R.river = lv(g, 128, 490, "river");
   line(`244,470 ${RES.x - 2},470`, { stroke: AC.water, "stroke-width": 3, "marker-end": "url(#arrW)" });
@@ -807,7 +854,9 @@ function buildArch() {
   mk("circle", { cx: 760, cy: 380, r: 10, fill: AC.box, stroke: AC.safe, "stroke-width": 1.5 }, SG);
   txt(SG, 760, 383, "LT", { "text-anchor": "middle", fill: AC.safe, "font-size": 7.5 });
   txt(SG, 744, 404, "SIS level sensor (S0)", { fill: AC.safe, "font-size": 8.5 });
-  g = abox(SG, 740, 450, 196, 74, "EMERGENCY RELIEF", { stroke: AC.safe, titleFill: AC.safe });
+  g = abox(SG, 740, 450, 196, 74, "EMERGENCY RELIEF", { stroke: AC.safe, titleFill: AC.safe,
+    icon: "valve", iconColor: AC.safe,
+    help: "SIS-driven final element shown as open only when the live SIS trip signal is active." });
   txt(g, 748, 478, "safety final element · SIS-driven");
   R.relief = lv(g, 748, 500, "relief", { "font-weight": 700 });
   txt(g, 748, 516, "discharges the reservoir on trip", { fill: AC.mute, "font-size": 8.5 });
@@ -1214,9 +1263,10 @@ function buildGrid() {
   if (!el || typeof L === "undefined") return;
   const map = L.map(el, { crs: L.CRS.Simple, minZoom: -2, maxZoom: 2,
     zoomControl: true, attributionControl: false, zoomSnap: 0.25 });
+  const infrastructure = L.layerGroup().addTo(map);
   const power = L.layerGroup().addTo(map);
   const flood = L.layerGroup();      // separate hazard layer, off by default (E2)
-  GRID.map = map; GRID.power = power; GRID.flood = flood;
+  GRID.map = map; GRID.infrastructure = infrastructure; GRID.power = power; GRID.flood = flood;
   const R = GRID.refs = { districts: { grand: [], high: [] }, station: {}, line: {},
     flood: {}, dam: {}, label: {} };
   const bounds = [[0, 0], [780, 1200]];
@@ -1231,31 +1281,31 @@ function buildGrid() {
       [692, cx + 72], [674, cx - 86], [698, cx - 204], [552, cx - 216],
       [398, cx - 184], [236, cx - 220]],
       { color: "#3a4a55", weight: 1, fillColor: "#1c252c", fillOpacity: .38,
-        interactive: false, className: "grid-land" }).addTo(power);
+        interactive: false, className: "grid-land" }).addTo(infrastructure);
     // river: a meandering polyline down the region (synthetic)
     const river = [];
     for (let y = 700; y >= 90; y -= 40) river.push([y, cx - 196 + 12 * Math.sin(y / 55)]);
     L.polyline(river, { color: "#587f91", weight: 2.5, opacity: .72,
-      interactive: false, className: "grid-river" }).addTo(power);
+      interactive: false, className: "grid-river" }).addTo(infrastructure);
     // dam (marker) — top of the region
     R.dam[k] = L.circleMarker([damXY[1], damXY[0]], { radius: 9, color: "#49b9cd",
-      fillColor: "#1c252c", fillOpacity: 1, weight: 2.5 }).addTo(power)
+      fillColor: "#1c252c", fillOpacity: 1, weight: 2.5 }).addTo(infrastructure)
       .bindTooltip(g.dam, { permanent: true, direction: "top", className: "grid-tip" });
     // two invented substations between dam and station
     for (let i = 0; i < 2; i++) {
       const sy = 540 - i * 90, sx = cx + (i ? 70 : -70);
       L.circleMarker([sy, sx], { radius: 5, color: "#aab7c0", fillColor: "#1c252c",
-        fillOpacity: 1, weight: 1.5 }).addTo(power)
+        fillOpacity: 1, weight: 1.5 }).addTo(infrastructure)
         .bindTooltip("Substation S" + (i + 1), { direction: "right", className: "grid-tip-sm" });
     }
     // distribution station
     R.station[k] = L.circleMarker([stXY[1], stXY[0]], { radius: 8, color: "#65b985",
-      fillColor: "#1c252c", fillOpacity: 1, weight: 2.5 }).addTo(power)
+      fillColor: "#1c252c", fillOpacity: 1, weight: 2.5 }).addTo(infrastructure)
       .bindTooltip(g.station, { permanent: true, direction: "bottom", className: "grid-tip" });
     // transmission line dam -> station (styled live)
     R.line[k] = L.polyline([[damXY[1], damXY[0]], [540, cx - 70], [450, cx + 70],
       [stXY[1], stXY[0]]], { color: "#65b985", weight: 2.5, opacity: .82,
-        dashArray: "10 8", className: "grid-transmission" }).addTo(power);
+        dashArray: "10 8", className: "grid-transmission" }).addTo(infrastructure);
     // districts: 4 cols x 3 rows around/below the station
     const cols = [cx - 150, cx - 50, cx + 50, cx + 150], rows = [300, 210, 120];
     g.towns.forEach((town, idx) => {
@@ -1276,11 +1326,12 @@ function buildGrid() {
       .addTo(flood);
   }
   // region titles
-  L.marker([742, REGIONS.grand.cx], { icon: L.divIcon({ className: "grid-region", html: "REGION WEST · GRAND DAM (undefended)", iconSize: [360, 18] }), interactive: false }).addTo(power);
-  L.marker([742, REGIONS.high.cx], { icon: L.divIcon({ className: "grid-region", html: "REGION EAST · HIGH DAM (defended)", iconSize: [360, 18] }), interactive: false }).addTo(power);
+  L.marker([742, REGIONS.grand.cx], { icon: L.divIcon({ className: "grid-region", html: "REGION WEST · GRAND DAM (undefended)", iconSize: [360, 18] }), interactive: false }).addTo(infrastructure);
+  L.marker([742, REGIONS.high.cx], { icon: L.divIcon({ className: "grid-region", html: "REGION EAST · HIGH DAM (defended)", iconSize: [360, 18] }), interactive: false }).addTo(infrastructure);
 
   map.fitBounds(bounds, { animate: false, padding: [24, 24] });
-  L.control.layers(null, { "Power grid": power, "Flood hazard": flood },
+  L.control.layers(null, { "Infrastructure": infrastructure, "Power impact": power,
+    "Flood hazard": flood },
     { collapsed: false, position: "topright" }).addTo(map);
   setTimeout(refreshGrid, 200);
   GRID.ready = true;
