@@ -283,15 +283,22 @@
     <div class="panel grid-panel">
       <div class="panel-label">GRID IMPACT — fictional regional energy system
         <span class="legend">
-          <i class="dot g-pow"></i>powered
-          <i class="dot g-risk"></i>at risk (unit tripped)
-          <i class="dot g-out"></i>blackout (station lost)
+          <i class="dot g-pow"></i>generation available · derived
+          <i class="dot g-risk"></i>at risk · unit tripped
+          <i class="dot g-out"></i>spill-related impact · modeled
           <i class="dot g-flood"></i>flood hazard
         </span>
       </div>
       <div class="grid-fic">FICTIONAL SIMULATION — not real infrastructure</div>
       <div class="grid-wrap">
         <div id="gridMap" class="grid-map">
+          <div class="grid-map-viewport">
+            <svg id="gridSvg" class="grid-svg" viewBox="0 0 1400 1220" role="img"
+              aria-labelledby="gridSvgTitle gridSvgDesc" preserveAspectRatio="xMidYMid meet">
+              <title id="gridSvgTitle">Fictional two-territory hydroelectric network</title>
+              <desc id="gridSvgDesc">A continuous river flows from the upper territory through HIGH DAM to the lower territory and GRAND DAM. Four service regions, eight static workstation clusters, substations, and transmission routes are shown. Status is derived only from each serving dam's live aggregate signals.</desc>
+            </svg>
+          </div>
           <details class="grid-map-controls">
             <summary>MAP LAYERS</summary>
             <div class="grid-layer-options" role="group" aria-label="Map layers">
@@ -304,12 +311,6 @@
               <label><input type="checkbox" data-grid-layer="flood"> Flood hazard</label>
             </div>
           </details>
-          <svg id="gridSvg" class="grid-svg" viewBox="0 0 1400 1220" role="img"
-            aria-labelledby="gridSvgTitle gridSvgDesc" preserveAspectRatio="xMidYMid meet">
-            <title id="gridSvgTitle">Fictional two-territory hydroelectric network</title>
-            <desc id="gridSvgDesc">A continuous river flows from the upper territory through HIGH DAM to the lower territory and GRAND DAM. Four service regions, eight static workstation clusters, substations, and transmission routes are shown. Status is derived only from each serving dam's live aggregate signals.</desc>
-          </svg>
-          <div class="grid-map-caption">76 MODELED WORKSTATIONS · STATIC TOPOLOGY · NO INDIVIDUAL TELEMETRY</div>
           <div class="grid-map-legend" aria-label="Map feature key">
             <span><i class="grid-key-mark grid-key-dam"></i>hydroelectric dam</span>
             <span><i class="grid-key-mark grid-key-workstations"></i>modeled workstations</span>

@@ -1392,7 +1392,7 @@ function buildGrid() {
     '<pattern id="gridTerrain" width="54" height="42" patternUnits="userSpaceOnUse">' +
       '<path d="M0 21Q14 8 28 21T56 21M-20 42Q-6 29 8 42T36 42" fill="none" stroke="#92a09c" stroke-opacity=".065" stroke-width="1"/>' +
     '</pattern>' +
-    '<marker id="gridFlowArrow" markerWidth="8" markerHeight="8" refX="5" refY="4" orient="auto">' +
+    '<marker id="gridFlowArrow" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" refX="5" refY="4" orient="auto">' +
       '<path d="M0 0L8 4L0 8Z" fill="#789aaa"/></marker>' +
     '</defs>' +
     '<g data-grid-layer="territories">' +
@@ -1494,12 +1494,16 @@ function buildGrid() {
     refreshGridSelection();
   });
   const controls = mount.querySelector(".grid-map-controls");
-  if (controls) controls.addEventListener("change", event => {
-    const input = event.target.closest("[data-grid-layer]");
+  const setLayerVisibility = input => {
     if (!input) return;
     const layer = svg.querySelectorAll('[data-grid-layer="' + input.dataset.gridLayer + '"]');
     for (const node of layer) node.classList.toggle("grid-layer-hidden", !input.checked);
-  });
+  };
+  if (controls) {
+    controls.addEventListener("change", event =>
+      setLayerVisibility(event.target.closest("[data-grid-layer]")));
+    for (const input of controls.querySelectorAll("[data-grid-layer]")) setLayerVisibility(input);
+  }
   GRID.ready = true;
   renderGridSide();
 }
@@ -1540,8 +1544,8 @@ function regionState(d) {
 
 function gridStateLabel(state) {
   return {
-    pow: "UNIT AVAILABLE",
-    risk: "AT RISK",
+    pow: "GENERATION AVAILABLE",
+    risk: "AT RISK · UNIT TRIPPED",
     out: "SPILL-RELATED IMPACT",
     unk: "NO DATA",
   }[state] || "NO DATA";
@@ -1549,8 +1553,8 @@ function gridStateLabel(state) {
 
 function gridClusterStatus(state) {
   return {
-    pow: "UNIT AVAILABLE",
-    risk: "AT RISK",
+    pow: "GENERATION AVAILABLE",
+    risk: "AT RISK · UNIT TRIPPED",
     out: "SPILL IMPACT",
     unk: "NO DATA",
   }[state] || "NO DATA";
@@ -1585,11 +1589,12 @@ function renderGridSummary(el, st) {
       '<div class="gs-row"><span>True level · reg 0</span><b>' + gridFormat(data.true, " %") + '</b></div>' +
       '<div class="gs-row"><span>Generation · reg 11</span><b>' + gridFormat(data.gen_mw, " MW") + '</b></div></div>';
   }
-  el.innerHTML = '<div class="gs-panel-head"><div><div class="gs-k">LIVE NETWORK OVERVIEW</div>' +
+  el.innerHTML = '<div class="gs-panel-head"><div><div class="gs-k">LIVE SIGNALS / DERIVED IMPACT</div>' +
     '<div class="gs-name">Two-territory grid</div></div>' + gridResetButton() + '</div>' +
     '<div class="gs-region">4 SERVICE REGIONS · 8 STATIC CLUSTERS</div>' + rows +
     '<div class="gs-cause"><div class="gs-k">DATA HONESTY</div>' +
-    'Regions inherit their serving dam’s aggregate state. Workstation counts are static topology; ' +
+    'LIVE SIMULATION SIGNALS: true level (reg 0) and generation (reg 11). Aggregate impact is DERIVED FROM LIVE ' +
+    'SIMULATION SIGNALS using the serving dam’s availability/trip/spill status. Workstation counts are static; ' +
     'per-region and per-workstation telemetry are not modeled.</div>';
 }
 
@@ -1992,13 +1997,23 @@ function updateRedBlue(st, now) {
 }
 
 /* ---------- tabs ---------- */
+function centerMobileGridMap() {
+  const map = document.getElementById("gridMap");
+  const viewport = map && map.querySelector(".grid-map-viewport");
+  if (!viewport || !window.matchMedia("(max-width: 560px)").matches) return;
+  viewport.scrollLeft = Math.round((viewport.scrollWidth - viewport.clientWidth) / 2);
+}
+
 function setupTabs() {
   const show = v => {
     for (const b of document.querySelectorAll(".tab"))
       b.classList.toggle("tab-active", b.dataset.view === v);
     for (const name of ["ops", "arch", "grid", "redblue"])
       document.getElementById("view-" + name).classList.toggle("hidden", v !== name);
-    if (v === "grid") refreshGrid();
+    if (v === "grid") {
+      refreshGrid();
+      requestAnimationFrame(centerMobileGridMap);
+    }
   };
   for (const b of document.querySelectorAll(".tab"))
     b.addEventListener("click", () => {
@@ -2010,7 +2025,10 @@ function setupTabs() {
     show(["arch", "grid", "redblue"].includes(h) ? h : "ops");
   });
   window.addEventListener("resize", () => {
-    if (!document.getElementById("view-grid").classList.contains("hidden")) refreshGrid();
+    if (!document.getElementById("view-grid").classList.contains("hidden")) {
+      refreshGrid();
+      centerMobileGridMap();
+    }
   });
   const h = location.hash.slice(1);
   show(["arch", "grid", "redblue"].includes(h) ? h : "ops");   // deep-links: /#arch /#grid /#redblue

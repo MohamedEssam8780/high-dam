@@ -1042,6 +1042,12 @@ svg.trend { width: 100%; height: 120px; display: block; }
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.025), 0 8px 24px rgba(0,0,0,.17);
 }
 
+.grid-map-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
 .grid-svg {
   display: block;
   width: 100%;
@@ -1482,21 +1488,6 @@ svg.trend { width: 100%; height: 120px; display: block; }
   accent-color: var(--info);
 }
 
-.grid-map-caption {
-  position: absolute;
-  z-index: 2;
-  right: 12px;
-  bottom: 12px;
-  max-width: calc(100% - 24px);
-  padding: 6px 9px;
-  border: 1px solid rgba(130,145,155,.35);
-  border-radius: 4px;
-  background: rgba(21,27,32,.92);
-  color: var(--ink-dim);
-  font: 700 9px var(--mono);
-  letter-spacing: .06em;
-}
-
 .grid-map-legend {
   position: absolute;
   z-index: 2;
@@ -1688,7 +1679,22 @@ svg.trend { width: 100%; height: 120px; display: block; }
 
 @media (max-width: 560px) {
   #view-grid .grid-panel { padding: 10px; }
-  .grid-map { min-height: 0; }
+  .grid-map {
+    height: min(80vh, 650px);
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: auto;
+    overflow: hidden;
+  }
+  .grid-map-viewport {
+    overflow: auto;
+  }
+  #gridSvg {
+    width: 640px;
+    height: auto;
+    max-height: none;
+    max-width: none;
+  }
   .grid-map-legend {
     right: 8px;
     bottom: 8px;
@@ -1697,7 +1703,13 @@ svg.trend { width: 100%; height: 120px; display: block; }
     gap: 5px 9px;
     font-size: 8px;
   }
-  .grid-map-caption { display: none; }
+  .grid-map-legend::before {
+    content: "SWIPE TO PAN";
+    flex-basis: 100%;
+    color: var(--ink-mute);
+    font: 700 8px var(--mono);
+    letter-spacing: .06em;
+  }
   .grid-map-controls { top: 8px; right: 8px; }
   .grid-fic { font-size: 8px; }
 }
