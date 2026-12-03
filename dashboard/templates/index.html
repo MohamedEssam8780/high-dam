@@ -63,12 +63,12 @@
   <!-- C2: AT A GLANCE — three questions answered immediately -->
   <section id="glance" class="glance">
     <div class="glance-card" id="gNow">
-      <div class="glance-q">WHAT'S HAPPENING NOW</div>
+      <div class="glance-q">What's happening now</div>
       <div class="glance-a mono" id="gNowA">—</div>
       <div class="glance-sub" id="gNowSub"></div>
     </div>
     <div class="glance-card" id="gDanger">
-      <div class="glance-q">IS THERE DANGER</div>
+      <div class="glance-q">Is there danger</div>
       <div class="glance-a mono" id="gDangerA">—</div>
       <div class="glance-sub" id="gDangerSub"></div>
     </div>
@@ -82,11 +82,11 @@
   <!-- C3: OPERATOR view (reported HMI only) vs SOC view (true + falsified) -->
   <section id="opsoc" class="opsoc">
     <div class="opsoc-col opsoc-operator">
-      <div class="opsoc-head">OPERATOR VIEW <span class="opsoc-k">— what the control-room HMI shows (reg 5 only)</span></div>
+      <div class="opsoc-head">Operator view <span class="opsoc-k">— what the control-room HMI shows (reg 5 only)</span></div>
       <div class="opsoc-grid" id="opOperator"></div>
     </div>
     <div class="opsoc-col opsoc-soc">
-      <div class="opsoc-head">SOC VIEW <span class="opsoc-k">— ground truth (reg 0) beside the reported value; the gap IS Manipulation of View (T0832)</span></div>
+      <div class="opsoc-head">SOC view <span class="opsoc-k">— ground truth (reg 0) beside the reported value; the gap is manipulation of view (T0832)</span></div>
       <div class="opsoc-grid" id="opSoc"></div>
     </div>
   </section>
@@ -94,19 +94,19 @@
   <!-- D: ATTACK CONSOLE (interactive; active in Manual/Demo, blocked in Monitoring) -->
   <section id="console" class="console">
     <div class="console-head">
-      <span class="console-title">ATTACK CONSOLE</span>
+      <span class="console-title">Attack console</span>
       <span id="consoleMode" class="console-mode dim">—</span>
     </div>
     <div class="console-body">
       <div class="console-ctl">
-        <label class="console-k">TARGET</label>
+        <label class="console-k">Target</label>
         <div class="seg" id="consoleTarget">
           <button class="segbtn seg-on" data-target="high">HIGH DAM</button>
           <button class="segbtn" data-target="grand">GRAND DAM</button>
         </div>
       </div>
       <div class="console-ctl">
-        <label class="console-k">ATTACK</label>
+        <label class="console-k">Attack</label>
         <select id="consoleType" class="console-sel">
           <option value="recon">Recon — discovery (read-only)</option>
           <option value="a1">A1 — Unauthorized Write (T0831/T0836/T0855)</option>
@@ -129,7 +129,7 @@
   <!-- D4: deception / misdirection monitor (Manipulation of View, T0832) -->
   <section id="decep" class="decep quiet">
     <div class="decep-head">
-      <span class="decep-title">DECEPTION MONITOR — Manipulation of View <span class="mono">T0832</span></span>
+      <span class="decep-title">Deception monitor — manipulation of view <span class="mono">T0832</span></span>
       <span id="decepState" class="chip chip-idle">—</span>
     </div>
     <div id="decepQuiet" class="decep-quiet dim">waiting for data…</div>
@@ -181,55 +181,58 @@
         </div>
 
         <div class="dam-body">
-          <!-- process mimic -->
+          <!-- HERO: reservoir cross-section — true vs reported water lines -->
           <div class="panel mimic-panel">
-            <div class="panel-label">PROCESS MIMIC</div>
-            <svg class="mimic" viewBox="0 0 260 200" preserveAspectRatio="xMidYMid meet"></svg>
+            <div class="panel-label">Reservoir section<span class="legend"><i class="sw-true"></i>true level <i class="sw-rep"></i>operator sees</span></div>
+            <div class="hero-row">
+              <svg class="mimic" viewBox="0 0 400 210" preserveAspectRatio="xMidYMid meet"></svg>
+              <div class="readout">
+                <div class="ro-k">True level · sensor</div>
+                <div class="ro-true mono">--</div>
+                <div class="ro-op"><span class="ro-op-k">Operator sees</span> <span class="ro-op-v mono">--</span></div>
+                <div class="ro-lie mono hidden">--</div>
+                <div class="ro-foot"><span class="ro-peak mono">peak --</span><span class="ro-status">--</span></div>
+              </div>
+            </div>
           </div>
 
-          <!-- analog gauge -->
-          <div class="panel gauge-panel">
-            <div class="panel-label">RESERVOIR LEVEL</div>
-            <svg class="gauge" viewBox="0 0 200 130" preserveAspectRatio="xMidYMid meet"></svg>
-          </div>
-
-          <!-- true vs reported -->
+          <!-- true vs reported + actuators -->
           <div class="panel view-panel">
-            <div class="panel-label">SENSOR vs OPERATOR VIEW</div>
+            <div class="panel-label">Sensor vs operator view</div>
             <div class="view-grid">
               <div class="view-cell">
-                <div class="view-k">TRUE (sensor)</div>
+                <div class="view-k">True (sensor)</div>
                 <div class="view-v mono true-v">--</div>
               </div>
               <div class="view-cell">
-                <div class="view-k">HMI REPORTED</div>
+                <div class="view-k">HMI reported</div>
                 <div class="view-v mono rep-v">--</div>
               </div>
             </div>
-            <div class="view-flag hidden">VIEW MANIPULATED — operator is being lied to (T0832)</div>
+            <div class="view-flag hidden">View manipulated — the operator is being lied to (T0832)</div>
             <div class="actuators mono">
-              <span class="act-pump">PUMP --</span>
-              <span class="act-gate">GATE --</span>
-              <span class="act-safety">SAFETY --</span>
+              <span class="act-pump">pump --</span>
+              <span class="act-gate">gate --</span>
+              <span class="act-safety">safety --</span>
               <span class="act-sp">SP --</span>
             </div>
           </div>
 
           <!-- trend -->
           <div class="panel trend-panel">
-            <div class="panel-label">LEVEL TREND&nbsp;<span class="legend"><i class="sw-true"></i>true <i class="sw-rep"></i>reported</span></div>
+            <div class="panel-label">Level trend&nbsp;<span class="legend"><i class="sw-true"></i>true <i class="sw-rep"></i>reported</span></div>
             <svg class="trend" viewBox="0 0 400 120" preserveAspectRatio="none"></svg>
           </div>
 
           <!-- cascade -->
           <div class="panel cascade-panel">
-            <div class="panel-label">CONSEQUENCE CASCADE <span class="dim" style="font-weight:400">· simplified model</span></div>
+            <div class="panel-label">Consequence cascade <span class="dim" style="font-weight:400">· simplified model</span></div>
             <div class="cascade">
-              <div class="casc-stage" data-stage="dam"><span>DAM</span><em>--</em></div>
+              <div class="casc-stage" data-stage="dam"><span>Dam</span><em>--</em></div>
               <span class="casc-arrow">→</span>
-              <div class="casc-stage" data-stage="gen"><span>GENERATION</span><em>--</em></div>
+              <div class="casc-stage" data-stage="gen"><span>Generation</span><em>--</em></div>
               <span class="casc-arrow">→</span>
-              <div class="casc-stage" data-stage="region"><span>REGION</span><em>--</em></div>
+              <div class="casc-stage" data-stage="region"><span>Region</span><em>--</em></div>
             </div>
           </div>
         </div>
@@ -252,7 +255,7 @@
     </section>
 
     <section class="panel feed-panel">
-      <div class="panel-label">SOC ALERT FEED
+      <div class="panel-label">SOC alert feed
         <span class="legend"><i class="dot st-detected"></i>IDS / Physics Detector / SIS</span>
       </div>
       <div id="feed" class="feed"><div class="feed-empty dim">waiting for detections…</div></div>

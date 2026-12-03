@@ -23,7 +23,6 @@ function buildDams() {
     node.querySelector(".dam-role").textContent = d.role;
     root.appendChild(node);
     buildMimic(node.querySelector(".mimic"));
-    buildGauge(node.querySelector(".gauge"));
     panels[d.key] = { el: node, hist: { tru: [], rep: [] } };
   }
 }
@@ -35,69 +34,98 @@ function mk(tag, attrs, parent) {
   return e;
 }
 
-/* ---------- process mimic (tank + pump + gate + relief + pipes) ---------- */
-const TANK = { x: 150, y: 20, w: 82, h: 150, bottom: 170 };
-function yOf(level) { return TANK.bottom - (level / 100) * TANK.h; }
+/* ---------- HERO: dam cross-section (true vs reported water lines) ----------
+   A gravity-dam section seen from the side. The reservoir basin sits left of the
+   dam; it is filled with water (steel) up to the TRUE level (reg 0, solid line).
+   The REPORTED level (reg 5, dashed line) is drawn on the same basin — when an
+   attack falsifies the view the two surfaces pull apart and the band between
+   them is filled amber: that gap IS the manipulation. Colours read from CSS vars
+   so the whole thing honours the ISA-101 palette. */
+const SEC = { base: 188, top: 30, left: 30, up: 250, crestY: 24, down: 286, toe: 320, end: 398 };
+function yLvl(l) { return SEC.base - (Math.max(0, Math.min(102, l)) / 100) * (SEC.base - SEC.top); }
+// x of the sloped left bank at a given y (bank runs (85,top) -> (left,base))
+function bankX(y) {
+  const t = (y - SEC.top) / (SEC.base - SEC.top);
+  return 85 + t * (SEC.left - 85);
+}
+function cssv(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || name;
+}
 
 function buildMimic(svg) {
   svg.innerHTML = "";
-  const clipId = `mimic-water-${++MIMIC_SEQ}`;
+  const C = {
+    ink: cssv("--ink"), inkMute: cssv("--ink-mute"), line: cssv("--line"),
+    water: cssv("--water"), waterFill: cssv("--water-fill"),
+    warn: cssv("--warn"), warnFill: cssv("--warn-fill"), crit: cssv("--crit"),
+    panel: cssv("--panel"), well: cssv("--well"),
+  };
+  const clipId = `basin-${++MIMIC_SEQ}`;
   const defs = mk("defs", {}, svg);
   const clip = mk("clipPath", { id: clipId }, defs);
-  mk("rect", { x: TANK.x + 1, y: TANK.y + 1, width: TANK.w - 2,
-    height: TANK.h - 2, rx: 5 }, clip);
-  mk("rect", { x: TANK.x, y: TANK.y, width: TANK.w, height: TANK.h,
-    fill: "#1a2228", stroke: "#73838d", "stroke-width": 1.5, rx: 6 }, svg);
-  // Safe operating band remains a quiet reference behind the live level.
-  mk("rect", { x: TANK.x + 1, y: yOf(TH.band_high), width: TANK.w - 2,
-    height: yOf(TH.band_low) - yOf(TH.band_high), fill: "rgba(101,185,133,.10)",
-    "clip-path": `url(#${clipId})` }, svg);
-  // inflow pipe + pump (top-left -> tank top)
-  mk("path", { d: `M20 60 H ${TANK.x + 20} V ${TANK.y}`, class: "pipe", fill: "none",
-    stroke: "#3d4b54", "stroke-width": 7, "stroke-linecap": "round",
-    "stroke-linejoin": "round" }, svg);
-  const inflow = mk("path", { d: `M20 60 H ${TANK.x + 20} V ${TANK.y}`, class: "flow flow-in",
-    fill: "none", stroke: "#587f91", "stroke-width": 3, "stroke-dasharray": "6 8",
-    opacity: 0 }, svg);
-  const pump = mk("circle", { cx: 20, cy: 60, r: 11, fill: "#232e36",
-    stroke: "#82919b", "stroke-width": 2 }, svg);
-  mk("text", { x: 20, y: 85, "text-anchor": "middle", fill: "#aab7c0",
-    "font-size": 9 }, svg).textContent = "PUMP";
-  mk("text", { x: TANK.x + TANK.w / 2, y: 14, "text-anchor": "middle",
-    fill: "#aab7c0", "font-size": 8, "font-weight": 700 }, svg).textContent = "RESERVOIR";
-  // water fill (updated live)
-  const water = mk("rect", { x: TANK.x + 1, y: yOf(0), width: TANK.w - 2, height: 0,
-    fill: "#587f91", "clip-path": `url(#${clipId})` }, svg);
-  // danger + spill lines
-  mk("line", { x1: TANK.x - 4, y1: yOf(TH.danger), x2: TANK.x + TANK.w + 4, y2: yOf(TH.danger),
-    stroke: "#e7ae4d", "stroke-width": 1.2, "stroke-dasharray": "3 3" }, svg);
-  mk("text", { x: TANK.x - 7, y: yOf(TH.danger) + 3, fill: "#e7ae4d",
-    "font-size": 8, "text-anchor": "end" }, svg).textContent = "DANGER";
-  mk("line", { x1: TANK.x - 4, y1: yOf(TH.spill), x2: TANK.x + TANK.w + 4, y2: yOf(TH.spill),
-    stroke: "#e16c72", "stroke-width": 1.4 }, svg);
-  mk("text", { x: TANK.x - 7, y: yOf(TH.spill) + 3, fill: "#e16c72",
-    "font-size": 8, "text-anchor": "end" }, svg).textContent = "SPILL";
-  // tank outline sits above the moving water.
-  mk("rect", { x: TANK.x, y: TANK.y, width: TANK.w, height: TANK.h, fill: "none",
-    stroke: "#82919b", "stroke-width": 1.5, rx: 6 }, svg);
-  // outflow pipe + gate (tank bottom -> bottom-right)
-  mk("path", { d: `M ${TANK.x + TANK.w} 160 H 250`, fill: "none", stroke: "#454d55",
-    "stroke-width": 7, "stroke-linecap": "round" }, svg);
-  const outflow = mk("path", { d: `M ${TANK.x + TANK.w} 160 H 250`, class: "flow",
-    fill: "none", stroke: "#587f91", "stroke-width": 3, "stroke-dasharray": "6 8", opacity: 0 }, svg);
-  const gate = mk("rect", { x: 238, y: 150, width: 16, height: 16, fill: "#232e36",
-    stroke: "#82919b", "stroke-width": 2, rx: 3, transform: "rotate(45 246 158)" }, svg);
-  mk("text", { x: 246, y: 183, "text-anchor": "middle", fill: "#aab7c0",
-    "font-size": 9 }, svg).textContent = "GATE";
-  // emergency relief / spillway (top-right), lights when engaged
-  mk("path", { d: `M ${TANK.x + TANK.w} 40 H 250 V 10`, fill: "none", stroke: "#3d4b54",
-    "stroke-width": 5 }, svg);
-  const relief = mk("path", { d: `M ${TANK.x + TANK.w} 40 H 250 V 10`, fill: "none",
-    stroke: "#49b9cd", "stroke-width": 3, "stroke-dasharray": "5 6", opacity: 0 }, svg);
-  mk("text", { x: 250, y: 8, "text-anchor": "end", fill: "#82919b",
-    "font-size": 8 }, svg).textContent = "RELIEF";
+  mk("polygon", { points: `${SEC.left},${SEC.base} ${SEC.up},${SEC.base} ${SEC.up},${SEC.top} 85,${SEC.top}` }, clip);
 
-  svg._refs = { water, pump, gate, inflow, outflow, relief };
+  // sky/ground backdrop of the basin well
+  mk("polygon", { points: `${SEC.left},${SEC.base} ${SEC.up},${SEC.base} ${SEC.up},${SEC.top} 85,${SEC.top}`,
+    fill: C.well, stroke: "none" }, svg);
+  // quiet safe-band reference on the basin (no colour — a faint ruled zone)
+  mk("rect", { x: SEC.left, y: yLvl(TH.band_high), width: SEC.up - SEC.left,
+    height: yLvl(TH.band_low) - yLvl(TH.band_high), fill: "rgba(62,96,118,.07)",
+    "clip-path": `url(#${clipId})` }, svg);
+
+  // live water fill to TRUE level
+  const water = mk("rect", { x: SEC.left, y: yLvl(0), width: SEC.up - SEC.left, height: 0,
+    fill: C.waterFill, "clip-path": `url(#${clipId})` }, svg);
+  // the lie band (true<->reported), amber, hidden until a divergence
+  const lieBand = mk("rect", { x: SEC.left, width: SEC.up - SEC.left, y: 0, height: 0,
+    fill: C.warnFill, opacity: 0, "clip-path": `url(#${clipId})` }, svg);
+
+  // danger (90) + spill (99) threshold rules across the basin
+  mk("line", { x1: SEC.left, y1: yLvl(TH.danger), x2: SEC.up, y2: yLvl(TH.danger),
+    stroke: C.warn, "stroke-width": 1, "stroke-dasharray": "4 3", opacity: .8 }, svg);
+  mk("text", { x: SEC.left + 3, y: yLvl(TH.danger) - 3, fill: C.warn, "font-size": 8.5,
+    "font-weight": 600 }, svg).textContent = "danger 90%";
+  mk("line", { x1: SEC.left, y1: yLvl(TH.spill), x2: SEC.up, y2: yLvl(TH.spill),
+    stroke: C.crit, "stroke-width": 1.2 }, svg);
+  mk("text", { x: SEC.left + 3, y: yLvl(TH.spill) - 3, fill: C.crit, "font-size": 8.5,
+    "font-weight": 600 }, svg).textContent = "spill 99%";
+
+  // reported (operator) surface — dashed; recoloured live
+  const repLine = mk("line", { x1: SEC.left, y1: yLvl(0), x2: SEC.up, y2: yLvl(0),
+    stroke: C.ink, "stroke-width": 1.6, "stroke-dasharray": "6 4", opacity: .85 }, svg);
+  const repTag = mk("text", { x: SEC.up - 4, y: yLvl(0) - 4, "text-anchor": "end",
+    fill: C.ink, "font-size": 8.5, "font-weight": 600 }, svg);
+  repTag.textContent = "operator";
+  // true surface — solid steel
+  const trueLine = mk("line", { x1: SEC.left, y1: yLvl(0), x2: SEC.up, y2: yLvl(0),
+    stroke: C.water, "stroke-width": 2.4 }, svg);
+
+  // river intake + aux pump (top-left into the basin)
+  mk("path", { d: `M8 56 H 70`, fill: "none", stroke: C.line, "stroke-width": 6, "stroke-linecap": "round" }, svg);
+  const inflow = mk("path", { d: `M8 56 H 70`, class: "flow", fill: "none",
+    stroke: C.water, "stroke-width": 2.5, "stroke-dasharray": "5 7", opacity: 0 }, svg);
+  const pump = mk("circle", { cx: 16, cy: 56, r: 9, fill: C.panel, stroke: C.inkMute, "stroke-width": 1.6 }, svg);
+  mk("text", { x: 16, y: 40, "text-anchor": "middle", fill: C.inkMute, "font-size": 8 }, svg).textContent = "intake";
+
+  // gravity dam body
+  mk("polygon", { points: `${SEC.up},${SEC.crestY} ${SEC.down},${SEC.crestY} ${SEC.toe},${SEC.base} ${SEC.up},${SEC.base}`,
+    fill: "#b9bfc5", stroke: C.inkMute, "stroke-width": 1.2, "stroke-linejoin": "round" }, svg);
+  mk("text", { x: (SEC.up + SEC.toe) / 2 + 4, y: SEC.base - 8, "text-anchor": "middle",
+    fill: C.inkMute, "font-size": 8 }, svg).textContent = "dam";
+  // spillway gate on the crest
+  const gate = mk("rect", { x: SEC.up - 3, y: SEC.crestY - 2, width: 7, height: 24, rx: 1,
+    fill: C.inkMute, stroke: C.ink, "stroke-width": 1 }, svg);
+  mk("text", { x: SEC.up + 20, y: SEC.crestY - 5, "text-anchor": "middle", fill: C.inkMute, "font-size": 8 }, svg).textContent = "gate";
+
+  // downstream channel + outflow over the dam face
+  mk("path", { d: `M${SEC.toe} ${SEC.base} H ${SEC.end}`, fill: "none", stroke: C.line, "stroke-width": 6, "stroke-linecap": "round" }, svg);
+  const outflow = mk("path", { d: `M${SEC.down} ${SEC.crestY + 4} L ${SEC.toe} ${SEC.base} H ${SEC.end}`,
+    fill: "none", stroke: C.water, "stroke-width": 2.5, "stroke-dasharray": "5 7", opacity: 0 }, svg);
+  // emergency relief (SIS-driven) — a jet over the crest, lights amber when engaged
+  const relief = mk("path", { d: `M${SEC.down} ${SEC.crestY} L ${SEC.toe + 20} ${SEC.base}`,
+    fill: "none", stroke: C.crit, "stroke-width": 3, "stroke-dasharray": "4 5", opacity: 0 }, svg);
+
+  svg._refs = { water, lieBand, repLine, repTag, trueLine, pump, inflow, gate, outflow, relief, C };
   animateFlow(svg);
 }
 
@@ -106,75 +134,62 @@ function animateFlow(svg) {
   setInterval(() => {
     off = (off + 1.4) % 14;
     for (const f of [svg._refs.inflow, svg._refs.outflow, svg._refs.relief]) {
-      if (+f.getAttribute("opacity") > 0) f.setAttribute("stroke-dashoffset", -off);
+      if (f && +f.getAttribute("opacity") > 0) f.setAttribute("stroke-dashoffset", -off);
     }
   }, 60);
 }
 
+// steel normally; amber at/over danger; red at/over spill. Used by the fill only.
+function waterFillColor(level, C) {
+  if (level >= TH.spill) return C.crit;
+  if (level >= TH.danger) return C.warnFill;
+  return C.waterFill;
+}
+// palette-aware water colour for the arch mimic + deception mini-tanks
 function waterColor(level) {
-  if (level >= TH.spill) return "#e16c72";
-  if (level >= TH.danger) return "#e16c72";
-  if (level >= TH.band_high) return "#e7ae4d";
-  return "#587f91";
+  if (level >= TH.spill) return cssv("--crit");
+  if (level >= TH.danger) return cssv("--warn-fill");
+  return cssv("--water-fill");
 }
 
 function updateMimic(svg, s) {
   const r = svg._refs; if (!r) return;
-  const lvl = s.true || 0;
-  r.water.setAttribute("y", yOf(lvl));
-  r.water.setAttribute("height", Math.max(0, TANK.bottom - yOf(lvl)));
-  r.water.setAttribute("fill", waterColor(lvl));
-  r.pump.setAttribute("fill", s.pump ? "#49b9cd" : "#232e36");
-  r.pump.setAttribute("stroke", s.pump ? "#49b9cd" : "#82919b");
+  const C = r.C;
+  const tru = Math.max(0, s.true || 0);
+  const rep = Math.max(0, s.reported ?? tru);
+  const yT = yLvl(tru), yR = yLvl(rep);
+  // water to true level
+  r.water.setAttribute("y", yT);
+  r.water.setAttribute("height", Math.max(0, SEC.base - yT));
+  r.water.setAttribute("fill", waterFillColor(tru, C));
+  // true surface line, from left-bank waterline to dam face
+  r.trueLine.setAttribute("x1", bankX(yT));
+  r.trueLine.setAttribute("y1", yT); r.trueLine.setAttribute("y2", yT);
+  r.trueLine.setAttribute("stroke", tru >= TH.spill ? C.crit : C.water);
+  // reported surface line
+  const lie = s.lie ? s.lie.active : Math.abs(tru - rep) >= 1.5;
+  r.repLine.setAttribute("x1", bankX(yR));
+  r.repLine.setAttribute("y1", yR); r.repLine.setAttribute("y2", yR);
+  r.repLine.setAttribute("stroke", lie ? C.warn : C.ink);
+  r.repLine.setAttribute("opacity", lie ? 1 : .7);
+  r.repTag.setAttribute("y", yR - 4);
+  r.repTag.setAttribute("fill", lie ? C.warn : C.inkMute);
+  // the lie band between the two surfaces
+  if (lie && Math.abs(yT - yR) > 1) {
+    r.lieBand.setAttribute("y", Math.min(yT, yR));
+    r.lieBand.setAttribute("height", Math.abs(yT - yR));
+    r.lieBand.setAttribute("opacity", .72);
+  } else {
+    r.lieBand.setAttribute("opacity", 0);
+  }
+  // actuators
+  r.pump.setAttribute("fill", s.pump ? C.water : C.panel);
+  r.pump.setAttribute("stroke", s.pump ? C.water : C.inkMute);
   r.inflow.setAttribute("opacity", s.pump ? 0.9 : 0);
-  r.gate.setAttribute("fill", s.gate > 0 ? "#49b9cd" : "#232e36");
-  r.gate.setAttribute("stroke", s.gate > 0 ? "#49b9cd" : "#82919b");
+  r.gate.setAttribute("fill", s.gate > 0 ? C.water : C.inkMute);
   r.outflow.setAttribute("opacity", s.gate > 0 ? 0.9 : 0);
-  // relief engaged: SIS tripped, or (undefended) level in the danger zone falling
-  const relief = s.sis_trip === true || (lvl >= TH.danger);
+  const relief = s.sis_trip === true || (tru >= TH.danger);
   r.relief.setAttribute("opacity", relief ? 0.95 : 0);
-}
-
-/* ---------- analog gauge ---------- */
-const G = { cx: 100, cy: 110, r: 80 };
-function polar(cx, cy, r, deg) {
-  const a = (deg - 180) * Math.PI / 180;    // 0%..100% -> 180°..360°
-  return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-}
-function arc(cx, cy, r, startPct, endPct) {
-  const [x1, y1] = polar(cx, cy, r, 180 * startPct / 100);
-  const [x2, y2] = polar(cx, cy, r, 180 * endPct / 100);
-  return `M ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2}`;
-}
-function buildGauge(svg) {
-  svg.innerHTML = "";
-  const zones = [
-    [0, TH.band_low, "#3a4a55"], [TH.band_low, TH.band_high, "#65b985"],
-    [TH.band_high, TH.danger, "#e7ae4d"], [TH.danger, 100, "#e16c72"],
-  ];
-  for (const [a, b, c] of zones)
-    mk("path", { d: arc(G.cx, G.cy, G.r, a, b), fill: "none", stroke: c,
-      "stroke-width": 11, "stroke-linecap": "butt" }, svg);
-  // DANGER tick
-  const [dx1, dy1] = polar(G.cx, G.cy, G.r - 9, 180 * TH.danger / 100);
-  const [dx2, dy2] = polar(G.cx, G.cy, G.r + 7, 180 * TH.danger / 100);
-  mk("line", { x1: dx1, y1: dy1, x2: dx2, y2: dy2, stroke: "#e16c72", "stroke-width": 2 }, svg);
-  const needle = mk("line", { x1: G.cx, y1: G.cy, x2: G.cx, y2: G.cy - G.r + 14,
-    stroke: "#ccd2d8", "stroke-width": 2.5, "stroke-linecap": "round" }, svg);
-  mk("circle", { cx: G.cx, cy: G.cy, r: 5, fill: "#6b747c" }, svg);
-  const val = mk("text", { x: G.cx, y: G.cy - 24, "text-anchor": "middle",
-    fill: "#e2e9ee", "font-size": 26, "font-weight": 600,
-    "font-family": "var(--mono)" }, svg);
-  val.textContent = "--";
-  svg._refs = { needle, val };
-}
-function updateGauge(svg, s) {
-  const r = svg._refs; if (!r) return;
-  const lvl = Math.max(0, Math.min(100, s.true || 0));
-  const [nx, ny] = polar(G.cx, G.cy, G.r - 14, 180 * lvl / 100);
-  r.needle.setAttribute("x2", nx); r.needle.setAttribute("y2", ny);
-  r.val.textContent = lvl.toFixed(1);
-  r.val.setAttribute("fill", lvl >= TH.danger ? "#e16c72" : (lvl >= TH.band_high ? "#e7ae4d" : "#e2e9ee"));
 }
 
 /* ---------- trend ---------- */
@@ -182,20 +197,19 @@ function updateTrend(svg, hist) {
   svg.innerHTML = "";
   const W = 400, H = 120;
   const yy = v => H - (Math.max(0, Math.min(100, v)) / 100) * H;
-  // danger + band lines
-  mk("line", { x1: 0, y1: yy(TH.danger), x2: W, y2: yy(TH.danger), stroke: "#e7ae4d",
-    "stroke-width": 1, "stroke-dasharray": "4 4", opacity: .6 }, svg);
-  mk("line", { x1: 0, y1: yy(TH.spill), x2: W, y2: yy(TH.spill), stroke: "#e16c72",
-    "stroke-width": 1, opacity: .6 }, svg);
+  // danger + spill reference lines
+  mk("line", { x1: 0, y1: yy(TH.danger), x2: W, y2: yy(TH.danger), stroke: cssv("--warn"),
+    "stroke-width": 1, "stroke-dasharray": "4 4", opacity: .7 }, svg);
+  mk("line", { x1: 0, y1: yy(TH.spill), x2: W, y2: yy(TH.spill), stroke: cssv("--crit"),
+    "stroke-width": 1, opacity: .7 }, svg);
   const line = (arr, color, dash) => {
     if (arr.length < 2) return;
-    const n = arr.length;
     const pts = arr.map((v, i) => `${(i / (MAXPTS - 1)) * W},${yy(v)}`).join(" ");
     mk("polyline", { points: pts, fill: "none", stroke: color, "stroke-width": 1.8,
       "stroke-dasharray": dash || "", "stroke-linejoin": "round" }, svg);
   };
-  line(hist.rep, "#e7ae4d", "5 4");   // reported (amber, dashed)
-  line(hist.tru, "#49b9cd", "");      // true (cyan)
+  line(hist.rep, cssv("--ink-mute"), "5 4");   // reported (neutral, dashed)
+  line(hist.tru, cssv("--water"), "");         // true (steel, solid)
 }
 
 /* ---------- per-dam update ---------- */
@@ -209,31 +223,48 @@ function updateDam(key, s) {
   if (!online) return;
 
   updateMimic(el.querySelector(".mimic"), s);
-  updateGauge(el.querySelector(".gauge"), s);
+
+  // hero readout (demoted gauge): true big, operator value, the lie, peak + status
+  const lie = s.lie ? s.lie.active : Math.abs(s.true - s.reported) >= 1.5;
+  const danger = s.true >= TH.danger, spill = s.region_impact === true || s.true >= TH.spill;
+  const roTrue = el.querySelector(".ro-true"), roOpV = el.querySelector(".ro-op-v"),
+        roLie = el.querySelector(".ro-lie"), roPeak = el.querySelector(".ro-peak"),
+        roStat = el.querySelector(".ro-status");
+  roTrue.textContent = s.true.toFixed(1) + "%";
+  roTrue.className = "ro-true mono " + (spill ? "crit" : danger ? "warn" : "");
+  roOpV.textContent = s.reported.toFixed(1) + "%";
+  roOpV.className = "ro-op-v mono " + (lie ? "warn" : "");
+  if (lie) {
+    const d = s.true - s.reported;
+    roLie.textContent = "the lie: " + (d >= 0 ? "+" : "") + d.toFixed(1) + "% hidden from the operator";
+    roLie.classList.remove("hidden");
+  } else { roLie.classList.add("hidden"); }
+  if (s.peak !== undefined) roPeak.textContent = "peak " + s.peak.toFixed(1) + "%";
+  roStat.textContent = spill ? "SPILL" : danger ? "DANGER" : "in band";
+  roStat.className = "ro-status " + (spill ? "crit" : danger ? "warn" : "");
 
   // true vs reported
   const tv = el.querySelector(".true-v"), rv = el.querySelector(".rep-v");
   tv.textContent = s.true.toFixed(1) + "%";
   rv.textContent = s.reported.toFixed(1) + "%";
   tv.className = "view-v mono true-v " + (s.true >= TH.danger ? "crit" : (s.true >= TH.band_high ? "warn" : ""));
-  const lie = s.lie ? s.lie.active : Math.abs(s.true - s.reported) >= 5;
   rv.className = "view-v mono rep-v " + (lie ? "warn" : "");
   el.querySelector(".view-flag").classList.toggle("hidden", !lie);
 
   // actuators
   const ap = el.querySelector(".act-pump"), ag = el.querySelector(".act-gate"),
         asf = el.querySelector(".act-safety");
-  ap.textContent = "PUMP " + (s.pump ? "ON" : "off");
+  ap.textContent = "pump " + (s.pump ? "on" : "off");
   ap.className = "act-pump " + (s.pump ? "on" : "");
-  ag.textContent = "GATE " + (s.gate ?? 0) + "%";
+  ag.textContent = "gate " + (s.gate ?? 0) + "%";
   const asp = el.querySelector(".act-sp");
   if (s.sp_low !== undefined) asp.textContent = `SP ${s.sp_low.toFixed(0)}/${s.sp_high.toFixed(0)}%`;
   if (key === "high") {
-    if (s.inhibit) { asf.textContent = "SAFETY INHIBITED"; asf.className = "act-safety inhib"; }
-    else if (s.sis_trip) { asf.textContent = "SIS TRIPPED"; asf.className = "act-safety trip"; }
-    else { asf.textContent = "SAFETY armed"; asf.className = "act-safety safe"; }
+    if (s.inhibit) { asf.textContent = "safety inhibited"; asf.className = "act-safety inhib"; }
+    else if (s.sis_trip) { asf.textContent = "SIS tripped"; asf.className = "act-safety trip"; }
+    else { asf.textContent = "safety armed"; asf.className = "act-safety safe"; }
   } else {
-    asf.textContent = s.inhibit ? "SAFETY INHIBITED" : "no independent SIS";
+    asf.textContent = s.inhibit ? "safety inhibited" : "no independent SIS";
     asf.className = "act-safety " + (s.inhibit ? "inhib" : "");
   }
 
