@@ -130,6 +130,8 @@ function buildMimic(svg) {
 }
 
 function animateFlow(svg) {
+  // honour the OS reduced-motion setting — flows still show, just don't animate
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   let off = 0;
   setInterval(() => {
     off = (off + 1.4) % 14;

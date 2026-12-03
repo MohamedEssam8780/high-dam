@@ -15,7 +15,7 @@
   --line-soft:#bcc2c8;   /* faint divider */
   --ink:      #1b2127;   /* primary text */
   --ink-dim:  #49535b;   /* secondary text */
-  --ink-mute: #737c85;   /* labels, captions */
+  --ink-mute: #656e77;   /* labels, captions (darkened for WCAG AA on the light panel) */
 
   --normal:  #49535b;    /* "ok/held/detected" = neutral ink, NOT a colour */
   --info:    #3e6076;    /* steel — true-level line, SIS, process signals */
@@ -1941,4 +1941,29 @@ svg.trend { width: 100%; height: 120px; display: block; }
   .rb-blue { grid-column: auto; grid-row: auto; }
   .rb-lesson { padding: 12px 13px; font-size: 13px; }
   .rb-card.ew { padding: 11px; overflow-x: auto; }
+}
+
+/* ===================== MVP 12 quality floor ===================== */
+/* Visible keyboard focus on every interactive control */
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible,
+input:focus-visible,
+[data-grid-select]:focus-visible {
+  outline: 2px solid var(--water);
+  outline-offset: 1px;
+}
+.tab:focus-visible { outline-offset: -3px; }
+
+/* Motion only when something changes; honour the OS reduced-motion setting */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .blink { animation: none !important; opacity: 1 !important; }
 }
