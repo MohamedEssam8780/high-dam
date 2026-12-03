@@ -543,3 +543,18 @@ UI changes verified via live `/api/*` endpoints, served DOM, backend fields and
 code review. Launch: `./dashboard/run_dashboard.py` → http://127.0.0.1:8080
 (Overview · Architecture · Grid Impact · Security Analysis; MODE demo/manual/
 monitoring; Attack Console with Recon/A1–A5 + CAMPAIGN).
+
+## MVP 12 — dashboard visual redesign (presentation layer only)
+Full ISA-101 high-performance HMI restyle of `dashboard/` — backend, `/api/*`,
+SSE, attack-console logic, detectors and the 32 tests all UNCHANGED (still pass).
+Design: grey instrument yard, colour reserved for alarm state only (amber warn /
+red critical) + steel water; Barlow (vendored woff2, offline) with tabular figures;
+no green for "good"; sentence-case labels. **Hero:** per-dam reservoir cross-section
+drawing TRUE (reg 0) vs REPORTED (reg 5) water lines — the amber band between them
+IS the view-manipulation attack. All 4 pages restyled + Attack console (solid-red
+Launch), + Presentation-mode toggle (zoom, persisted) + quality floor (focus,
+`prefers-reduced-motion`, AA contrast, 1366px). Plan: [docs/DESIGN.md](docs/DESIGN.md).
+**This time the UI WAS verified by eye** — real headless-Chromium screenshots on the
+live stream, zero console errors: `docs/screens/{before,after}/` (after/01–06 are
+the report set; 06 = `tests/run_all.py` output). One commit per page; files:
+`dashboard/{templates/index.html,static/dashboard.css,static/dashboard.js,static/vendor/fonts*}`.

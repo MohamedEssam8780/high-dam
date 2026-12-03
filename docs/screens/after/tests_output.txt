@@ -1,0 +1,43 @@
+  PASS test_alarm.py::test_a5_engine_integration_monitor_catches_it
+  PASS test_alarm.py::test_engine_raises_danger_alarm
+  PASS test_alarm.py::test_monitor_detects_suppressed_alarm
+  PASS test_alarm.py::test_monitor_ignores_truthful_alarm
+  PASS test_attack_regression.py::test_a1_capped_by_plc_trip
+  PASS test_attack_regression.py::test_a2_view_lie_seen_by_physics_detector
+  PASS test_attack_regression.py::test_a4_spills_without_sis_held_with_sis
+  PASS test_coverage_attribution.py::test_a4_not_credited_by_a1_alert
+  PASS test_coverage_attribution.py::test_grand_has_no_detection
+  PASS test_coverage_attribution.py::test_ids_does_not_credit_recon
+  PASS test_engine.py::test_hmi_mirrors_true_without_attack
+  PASS test_engine.py::test_normal_control_stays_in_band
+  PASS test_fp.py::test_no_false_positive_on_allowlisted_writes
+[13:19:52] ALERT #1  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC16 (Write Multiple Registers)  regs 3..4 (from setpoint_low), qty=2  [T0831/T0836/T0855]
+[13:19:52] ALERT #2  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC6 (Write Single Register)  reg 1 (pump) <- 0  [T0831/T0836/T0855]
+[13:19:52] ALERT #3  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC6 (Write Single Register)  reg 2 (gate) <- 50  [T0831/T0836/T0855]
+[13:19:52] ALERT #4  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC6 (Write Single Register)  reg 6 (safety_inhibit) <- 0  [T0831/T0836/T0855]
+[13:19:52] ALERT #5  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC6 (Write Single Register)  reg 2 (gate) <- 0  [T0831/T0836/T0855]
+  PASS test_fp.py::test_same_writes_from_rogue_are_alerted
+[13:19:52] ALERT #1  UNAUTHORIZED WRITE  src=10.0.0.9:50000 -> 10.0.0.1:5020  FC6 (Write Single Register)  reg 6 (safety_inhibit) <- 1  [T0831/T0836/T0855]
+  PASS test_modbus_ids.py::test_adu_split_across_segments
+  PASS test_modbus_ids.py::test_allowlisted_write_not_alerted
+  PASS test_modbus_ids.py::test_malformed_mbap_header
+[13:19:52] ALERT #1  UNAUTHORIZED WRITE  src=10.0.0.9:50000 -> 10.0.0.1:5020  FC6 (Write Single Register)  reg 6 (safety_inhibit) <- 1  [T0831/T0836/T0855]
+[13:19:52] ALERT #2  UNAUTHORIZED WRITE  src=10.0.0.9:50000 -> 10.0.0.1:5020  FC6 (Write Single Register)  reg 2 (gate) <- 0  [T0831/T0836/T0855]
+  PASS test_modbus_ids.py::test_multiple_adus_in_one_segment
+[13:19:52] ALERT #1  UNAUTHORIZED WRITE  src=10.0.0.9:50000 -> 10.0.0.1:5020  FC6 (Write Single Register)  reg 6 (safety_inhibit) <- 1  [T0831/T0836/T0855]
+  PASS test_modbus_ids.py::test_one_adu_per_segment_alerts
+  PASS test_modbus_ids.py::test_unsupported_function_code
+  PASS test_physics_detector.py::test_command_vs_execution_T0831_sustained
+  PASS test_physics_detector.py::test_command_vs_process_T0831_sustained
+  PASS test_physics_detector.py::test_extra_outflow_from_relief_does_not_alert
+  PASS test_physics_detector.py::test_normal_balanced_no_alert
+  PASS test_physics_detector.py::test_transient_feedback_lag_does_not_alert
+  PASS test_physics_detector.py::test_view_lie_detected_T0832
+  PASS test_register_map.py::test_published_image_is_sane
+  PASS test_register_map.py::test_register_constants
+  PASS test_sis.py::test_engine_sis_holds_safe_state_when_bpcs_failed
+  PASS test_sis.py::test_sislogic_failsafe_on_lost_measurement
+  PASS test_sis.py::test_sislogic_never_reports_safe_on_dead_sensor
+  PASS test_sis.py::test_sislogic_trip_and_reset
+
+32 passed, 0 failed
