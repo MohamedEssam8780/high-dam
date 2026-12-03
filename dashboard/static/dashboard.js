@@ -577,9 +577,9 @@ function atkInfo2(type) { return (type || "").toUpperCase(); }
    with no data shows "—".
    ===================================================================== */
 const AC = {
-  box: "#232e36", ink: "#e2e9ee", dim: "#aab7c0", mute: "#82919b", line: "#3a4a55",
-  ctrl: "#aab7c0", safe: "#49b9cd", tgt: "#e16c72", warn: "#e7ae4d", ok: "#65b985",
-  water: "#587f91",
+  box: "#f3f4f5", ink: "#1b2127", dim: "#49535b", mute: "#737c85", line: "#9aa2aa",
+  ctrl: "#49535b", safe: "#3e6076", tgt: "#b01722", warn: "#b26a00", ok: "#49535b",
+  water: "#3e6076",
 };
 const ARCH = { refs: {} };
 const RES = { x: 262, y: 352, w: 170, h: 204 };          // reservoir body
@@ -597,7 +597,7 @@ function attackTags(g, xr, y, ids) {      // right-aligned ATT&CK chips
   for (let i = ids.length - 1; i >= 0; i--) {
     const w = ids[i].length * 6 + 10;
     x -= w;
-    mk("rect", { x, y, width: w, height: 14, rx: 4, fill: "rgba(225,108,114,.14)",
+    mk("rect", { x, y, width: w, height: 14, rx: 4, fill: "rgba(176,23,34,.12)",
       stroke: AC.tgt, "stroke-width": 1 }, g);
     txt(g, x + w / 2, y + 10.5, ids[i], { fill: AC.tgt, "font-size": 9.5,
       "text-anchor": "middle", class: "mono", "font-weight": 700 });
@@ -679,10 +679,10 @@ function buildArch() {
   mk("path", { d: "M0 0 L8 4 L0 8 z", fill: AC.water }, mkr);
 
   /* --- Purdue bands --- */
-  const bands = [["L3", "MONITORING / SOC", 8, 78, "rgba(73,185,205,.035)"],
-    ["L2", "SUPERVISORY", 86, 186, "rgba(255,255,255,.018)"],
-    ["L1", "CONTROL", 214, 308, "rgba(231,174,77,.025)"],
-    ["L0", "FIELD / PROCESS", 322, 634, "rgba(88,127,145,.045)"]];
+  const bands = [["L3", "MONITORING / SOC", 8, 78, "rgba(62,96,118,.06)"],
+    ["L2", "SUPERVISORY", 86, 186, "rgba(27,33,39,.03)"],
+    ["L1", "CONTROL", 214, 308, "rgba(178,106,0,.06)"],
+    ["L0", "FIELD / PROCESS", 322, 634, "rgba(62,96,118,.06)"]];
   for (const [lvl, name, y0, y1, fill] of bands) {
     mk("rect", { x: 4, y: y0, width: 952, height: y1 - y0, fill,
       stroke: AC.line }, svg);
@@ -695,7 +695,7 @@ function buildArch() {
     "stroke-dasharray": "2 4" }, svg);
   txt(svg, 110, 96, "CONTROL ZONE (L0–L2)", { fill: AC.mute, "font-size": 8,
     "letter-spacing": ".1em" });
-  mk("rect", { x: 716, y: 84, width: 236, height: 552, fill: "rgba(73,185,205,.045)",
+  mk("rect", { x: 716, y: 84, width: 236, height: 552, fill: "rgba(62,96,118,.08)",
     stroke: AC.safe, "stroke-dasharray": "6 4", opacity: .8 }, svg);
   txt(svg, 724, 96, "SAFETY ZONE · ISOLATED", { fill: AC.safe, "font-size": 8,
     "letter-spacing": ".1em" });
@@ -814,7 +814,7 @@ function buildArch() {
 
   // reservoir
   mk("rect", { x: RES.x, y: resY(TH.band_high), width: RES.w,
-    height: resY(TH.band_low) - resY(TH.band_high), fill: "rgba(90,160,106,.08)" }, svg);
+    height: resY(TH.band_low) - resY(TH.band_high), fill: "rgba(62,96,118,.06)" }, svg);
   R.water = mk("rect", { x: RES.x + 1, y: resY(0), width: RES.w - 2, height: 0, fill: AC.water }, svg);
   mk("rect", { x: RES.x, y: RES.y, width: RES.w, height: RES.h, fill: "none", stroke: "#6b747c",
     "stroke-width": 2 }, svg);
@@ -1138,7 +1138,7 @@ function miniTank(svg, lvl, fill, showDanger) {
   svg.innerHTML = "";
   const y = v => 116 - (Math.max(0, Math.min(100, v)) / 100) * 112;
   mk("rect", { x: 8, y: y(TH.band_high), width: 44, height: y(TH.band_low) - y(TH.band_high),
-    fill: "rgba(90,160,106,.12)" }, svg);
+    fill: "rgba(62,96,118,.09)" }, svg);
   mk("rect", { x: 9, y: y(lvl), width: 42, height: 116 - y(lvl), fill }, svg);
   mk("rect", { x: 8, y: 4, width: 44, height: 112, fill: "none", stroke: "#6b747c", "stroke-width": 1.5 }, svg);
   if (showDanger) {
