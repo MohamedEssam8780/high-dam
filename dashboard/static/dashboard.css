@@ -849,7 +849,7 @@ svg.trend { width: 100%; height: 120px; display: block; }
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  background: #182229;
+  background: #e2e5e8;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.025);
 }
 
@@ -896,7 +896,7 @@ svg.trend { width: 100%; height: 120px; display: block; }
   align-items: baseline;
   gap: 12px;
   padding: 9px 0;
-  border-top: 1px solid rgba(130,145,155,.22);
+  border-top: 1px solid rgba(154,162,170,.55);
   font-size: 12px;
 }
 
@@ -908,9 +908,9 @@ svg.trend { width: 100%; height: 120px; display: block; }
 .gs-cause {
   margin-top: 14px;
   padding: 12px;
-  border: 1px solid rgba(130,145,155,.22);
+  border: 1px solid rgba(154,162,170,.55);
   border-radius: var(--radius-sm);
-  background: rgba(21,27,32,.56);
+  background: rgba(27,33,39,.05);
   font-size: 12px;
   line-height: 1.55;
 }
@@ -931,7 +931,7 @@ svg.trend { width: 100%; height: 120px; display: block; }
   padding: 5px 10px;
   border: 1px solid rgba(73,185,205,.36);
   border-radius: 999px;
-  background: rgba(21,27,32,.94);
+  background: #eceef0;
   color: var(--ink-dim);
   font-size: 9px;
   letter-spacing: .075em;
@@ -949,9 +949,9 @@ svg.trend { width: 100%; height: 120px; display: block; }
   align-items: center;
   gap: 7px 13px;
   padding: 8px 11px;
-  border: 1px solid rgba(130,145,155,.3);
+  border: 1px solid rgba(154,162,170,.65);
   border-radius: var(--radius-sm);
-  background: rgba(21,27,32,.94);
+  background: #eceef0;
   color: var(--ink-dim);
   font-size: 10px;
   box-shadow: 0 3px 14px rgba(0,0,0,.24);
@@ -1059,12 +1059,10 @@ svg.trend { width: 100%; height: 120px; display: block; }
   max-height: 930px;
   overflow: hidden;
   isolation: isolate;
-  border: 1px solid rgba(112,132,142,.42);
+  border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  background:
-    radial-gradient(ellipse at 50% 46%, rgba(80,111,118,.09), transparent 49%),
-    linear-gradient(145deg, #1a2429, #172126 58%, #1b262a);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,.025), 0 8px 24px rgba(0,0,0,.17);
+  background: var(--well);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4);
 }
 
 .grid-map-viewport {
@@ -1086,10 +1084,10 @@ svg.trend { width: 100%; height: 120px; display: block; }
 }
 
 .grid-territory {
-  fill: #202b2f;
-  stroke: #66777a;
-  stroke-width: 2;
-  stroke-opacity: .64;
+  fill: #dfe2e5;
+  stroke: var(--line);
+  stroke-width: 1.6;
+  stroke-opacity: .7;
 }
 
 .grid-terrain {
@@ -1099,32 +1097,32 @@ svg.trend { width: 100%; height: 120px; display: block; }
 
 .grid-contour {
   fill: none;
-  stroke: #889797;
-  stroke-opacity: .12;
-  stroke-width: 1.2;
+  stroke: var(--ink-mute);
+  stroke-opacity: .14;
+  stroke-width: 1;
   pointer-events: none;
 }
 
 .grid-territory-title {
-  fill: #d7dfdc;
+  fill: var(--ink);
   font-size: 18px;
-  font-weight: 750;
-  letter-spacing: .13em;
+  font-weight: 700;
+  letter-spacing: .01em;
 }
 
 .grid-territory-subtitle {
-  fill: #96a4a4;
+  fill: var(--ink-mute);
   font-size: 9px;
-  font-weight: 650;
-  letter-spacing: .105em;
+  font-weight: 600;
+  letter-spacing: .02em;
 }
 
 .grid-region-area {
-  fill: #9aa8a6;
-  fill-opacity: .025;
-  stroke: #7d8f8e;
-  stroke-opacity: .38;
-  stroke-width: 1.4;
+  fill: var(--ink);
+  fill-opacity: .02;
+  stroke: var(--ink-mute);
+  stroke-opacity: .4;
+  stroke-width: 1.2;
   stroke-dasharray: 4 7;
   transition: fill .2s ease, stroke .2s ease, stroke-opacity .2s ease;
 }
@@ -1133,30 +1131,31 @@ svg.trend { width: 100%; height: 120px; display: block; }
   cursor: pointer;
 }
 
-.grid-region-group.state-pow .grid-region-area { fill: #65b985; fill-opacity: .055; stroke: #65b985; stroke-opacity: .64; }
-.grid-region-group.state-risk .grid-region-area { fill: #e7ae4d; fill-opacity: .075; stroke: #e7ae4d; stroke-opacity: .76; }
-.grid-region-group.state-out .grid-region-area { fill: #e16c72; fill-opacity: .09; stroke: #e16c72; stroke-opacity: .82; }
-.grid-region-group.state-unk .grid-region-area { fill: #82919b; fill-opacity: .025; }
+/* powered = calm neutral (no colour); only at-risk/blackout carry colour */
+.grid-region-group.state-pow .grid-region-area { fill: var(--ink); fill-opacity: .03; stroke: var(--ink-mute); stroke-opacity: .5; }
+.grid-region-group.state-risk .grid-region-area { fill: var(--warn); fill-opacity: .10; stroke: var(--warn); stroke-opacity: .8; }
+.grid-region-group.state-out .grid-region-area { fill: var(--crit); fill-opacity: .12; stroke: var(--crit); stroke-opacity: .85; }
+.grid-region-group.state-unk .grid-region-area { fill: var(--ink-mute); fill-opacity: .02; }
 
 .grid-region-group:hover .grid-region-area,
 .grid-region-group.is-selected .grid-region-area,
 .grid-region-group:focus-visible .grid-region-area {
-  stroke: #dce5e7;
+  stroke: var(--water);
   stroke-opacity: .95;
   stroke-width: 2.5;
 }
 
 .grid-region-name {
-  fill: #c9d4d2;
+  fill: var(--ink);
   font-size: 12px;
-  font-weight: 750;
-  letter-spacing: .105em;
+  font-weight: 700;
+  letter-spacing: .02em;
   text-anchor: middle;
   pointer-events: none;
 }
 
 .grid-region-status {
-  fill: #849491;
+  fill: var(--ink-mute);
   font: 700 8px var(--mono);
   letter-spacing: .04em;
   text-anchor: middle;
@@ -1164,55 +1163,60 @@ svg.trend { width: 100%; height: 120px; display: block; }
 }
 
 .grid-district {
-  fill: #849491;
-  fill-opacity: .12;
-  stroke: #9ca9a5;
-  stroke-opacity: .32;
-  stroke-width: 1.1;
+  fill: #c3c8cd;
+  fill-opacity: .7;
+  stroke: var(--ink-mute);
+  stroke-opacity: .5;
+  stroke-width: 1;
   stroke-linejoin: round;
   cursor: pointer;
   transition: fill .18s ease, fill-opacity .18s ease, stroke .18s ease, filter .18s ease;
 }
 
-.grid-district.state-pow { fill: #65b985; fill-opacity: .22; stroke: #65b985; stroke-opacity: .62; }
-.grid-district.state-risk { fill: #e7ae4d; fill-opacity: .31; stroke: #e7ae4d; stroke-opacity: .8; }
-.grid-district.state-out { fill: #e16c72; fill-opacity: .42; stroke: #e16c72; stroke-opacity: .9; }
-.grid-district.state-unk { fill: #82919b; fill-opacity: .12; stroke: #82919b; stroke-opacity: .5; }
+.grid-district.state-pow { fill: #c3c8cd; fill-opacity: .75; stroke: var(--ink-mute); stroke-opacity: .55; }
+.grid-district.state-risk { fill: var(--warn-fill); fill-opacity: .9; stroke: var(--warn); stroke-opacity: .9; }
+.grid-district.state-out { fill: var(--crit); fill-opacity: .72; stroke: var(--crit); stroke-opacity: 1; }
+.grid-district.state-unk { fill: var(--ink-mute); fill-opacity: .12; stroke: var(--ink-mute); stroke-opacity: .5; }
 
 .grid-district:hover,
 .grid-district:focus-visible,
 .grid-district.is-selected {
-  stroke: #edf2f2;
+  stroke: var(--water);
   stroke-opacity: 1;
-  stroke-width: 2.4;
-  filter: drop-shadow(0 2px 6px rgba(8,14,17,.6));
+  stroke-width: 2.2;
+  filter: drop-shadow(0 1px 3px rgba(27,33,39,.3));
 }
 
 .grid-district-label {
-  fill: #e1e8e5;
+  fill: var(--ink);
   font-size: 10px;
-  font-weight: 650;
-  letter-spacing: .025em;
+  font-weight: 600;
+  letter-spacing: .01em;
   text-anchor: middle;
-  text-shadow: 0 1px 3px #162025;
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
 }
+.grid-district.state-out + .grid-district-label,
+.grid-district-label.on-alarm { fill: #fff; stroke: var(--crit); }
 
 .grid-river-bank {
   fill: none;
-  stroke: #10191d;
+  stroke: #b8bdb0;
   stroke-width: 39;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: .8;
+  opacity: .55;
 }
 
 .grid-river {
   fill: none;
-  stroke: #587f91;
+  stroke: var(--water-fill);
   stroke-width: 27;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: .82;
+  opacity: .9;
 }
 
 .grid-river-bank,
@@ -1223,7 +1227,7 @@ svg.trend { width: 100%; height: 120px; display: block; }
 }
 
 .grid-river-label {
-  fill: #c1d0d2;
+  fill: #49535b;
   font-size: 9px;
   font-weight: 750;
   letter-spacing: .13em;
@@ -1237,13 +1241,13 @@ svg.trend { width: 100%; height: 120px; display: block; }
 .grid-reservoir {
   fill: #587f91;
   fill-opacity: .52;
-  stroke: #88a6ae;
+  stroke: #6e8ea2;
   stroke-opacity: .54;
   stroke-width: 1.4;
 }
 
 .grid-water-label {
-  fill: #d3e1e1;
+  fill: #30506a;
   font-size: 8px;
   font-weight: 750;
   letter-spacing: .14em;
@@ -1253,9 +1257,9 @@ svg.trend { width: 100%; height: 120px; display: block; }
 }
 
 .grid-flood {
-  fill: #e16c72;
+  fill: #b01722;
   fill-opacity: 0;
-  stroke: #e16c72;
+  stroke: #b01722;
   stroke-opacity: 0;
   stroke-width: 1.6;
   stroke-dasharray: 5 5;
@@ -1270,7 +1274,7 @@ svg.trend { width: 100%; height: 120px; display: block; }
 
 .grid-transmission {
   fill: none;
-  stroke: #c5aa76;
+  stroke: #9aa2aa;
   stroke-width: 3;
   stroke-dasharray: 13 5 2 5;
   stroke-linecap: round;
@@ -1278,30 +1282,30 @@ svg.trend { width: 100%; height: 120px; display: block; }
   opacity: .76;
 }
 
-.grid-network.state-pow .grid-transmission { stroke: #8cae91; }
-.grid-network.state-risk .grid-transmission { stroke: #d6a858; }
-.grid-network.state-out .grid-transmission { stroke: #d9787b; stroke-dasharray: 3 8; opacity: .9; }
+.grid-network.state-pow .grid-transmission { stroke: #737c85; }
+.grid-network.state-risk .grid-transmission { stroke: #b26a00; }
+.grid-network.state-out .grid-transmission { stroke: #b01722; stroke-dasharray: 3 8; opacity: .9; }
 .grid-network.state-unk .grid-transmission { stroke: #82919b; }
 
 .grid-substation {
-  fill: #202a2d;
-  stroke: #c5aa76;
+  fill: #dfe2e5;
+  stroke: #9aa2aa;
   stroke-width: 2;
 }
 
 .grid-station {
-  fill: #202a2d;
-  stroke: #8cae91;
+  fill: #dfe2e5;
+  stroke: #737c85;
   stroke-width: 2.3;
 }
 
-.grid-network.state-risk .grid-station { stroke: #d6a858; }
-.grid-network.state-out .grid-station { stroke: #d9787b; }
+.grid-network.state-risk .grid-station { stroke: #b26a00; }
+.grid-network.state-out .grid-station { stroke: #b01722; }
 .grid-network.state-unk .grid-station { stroke: #82919b; }
 
 .grid-station-mark {
   fill: none;
-  stroke: #e1e9e4;
+  stroke: #1b2127;
   stroke-width: 1.3;
   pointer-events: none;
 }
@@ -1311,7 +1315,7 @@ svg.trend { width: 100%; height: 120px; display: block; }
 }
 
 .grid-network-label {
-  fill: #b6c1bd;
+  fill: #737c85;
   font-size: 7px;
   font-weight: 650;
   letter-spacing: .055em;
@@ -1327,7 +1331,7 @@ svg.trend { width: 100%; height: 120px; display: block; }
 }
 
 .grid-dam-name {
-  fill: #f0f3f0;
+  fill: #1b2127;
   font-size: 13px;
   font-weight: 800;
   letter-spacing: .13em;
@@ -1340,7 +1344,7 @@ svg.trend { width: 100%; height: 120px; display: block; }
 
 .grid-dam-role,
 .grid-engineering-label {
-  fill: #aab8b5;
+  fill: #737c85;
   font-size: 8px;
   font-weight: 700;
   letter-spacing: .07em;
@@ -1359,7 +1363,7 @@ svg.trend { width: 100%; height: 120px; display: block; }
 
 .grid-dam-wall {
   fill: none;
-  stroke: #b4c0bd;
+  stroke: #737c85;
   stroke-width: 10;
   stroke-linecap: round;
 }
@@ -1371,20 +1375,20 @@ svg.trend { width: 100%; height: 120px; display: block; }
 }
 
 .grid-powerhouse {
-  fill: #28363a;
-  stroke: #c4cfcb;
+  fill: #c3c8cd;
+  stroke: #737c85;
   stroke-width: 1.6;
 }
 
 .grid-powerhouse-roof {
-  fill: #3a4b4d;
-  stroke: #c4cfcb;
+  fill: #b9bfc5;
+  stroke: #737c85;
   stroke-width: 1.4;
 }
 
 .grid-turbine {
   fill: #172126;
-  stroke: #d4dfdc;
+  stroke: #1b2127;
   stroke-width: 1.3;
 }
 
@@ -1402,7 +1406,7 @@ svg.trend { width: 100%; height: 120px; display: block; }
 .grid-dam:hover .grid-dam-wall,
 .grid-dam:focus-visible .grid-dam-wall,
 .grid-dam.is-selected .grid-dam-wall {
-  stroke: #f0f4f2;
+  stroke: #1b2127;
   stroke-width: 13;
 }
 
@@ -1411,9 +1415,9 @@ svg.trend { width: 100%; height: 120px; display: block; }
 }
 
 .grid-cluster-card {
-  fill: #1b272b;
+  fill: #dfe2e5;
   fill-opacity: .92;
-  stroke: #697a79;
+  stroke: #737c85;
   stroke-opacity: .62;
   stroke-width: 1.2;
   transition: stroke .18s ease, fill .18s ease, filter .18s ease;
@@ -1421,7 +1425,7 @@ svg.trend { width: 100%; height: 120px; display: block; }
 
 .grid-cluster.state-pow .grid-cluster-card { stroke: #65b985; stroke-opacity: .8; }
 .grid-cluster.state-risk .grid-cluster-card { stroke: #e7ae4d; stroke-opacity: .9; }
-.grid-cluster.state-out .grid-cluster-card { stroke: #e16c72; stroke-opacity: .95; }
+.grid-cluster.state-out .grid-cluster-card { stroke: #b01722; stroke-opacity: .95; }
 .grid-cluster.state-unk .grid-cluster-card { stroke: #82919b; }
 
 .grid-cluster:hover .grid-cluster-card,
@@ -1468,7 +1472,7 @@ svg.trend { width: 100%; height: 120px; display: block; }
 .grid-selectable:focus-visible .grid-region-area,
 .grid-selectable:focus-visible .grid-dam-wall,
 .grid-selectable:focus-visible .grid-station {
-  stroke: #f0f4f2;
+  stroke: #1b2127;
   stroke-width: 2.5;
 }
 
@@ -1477,11 +1481,11 @@ svg.trend { width: 100%; height: 120px; display: block; }
   z-index: 3;
   top: 12px;
   right: 12px;
-  width: 154px;
-  border: 1px solid rgba(130,145,155,.45);
+  width: 160px;
+  border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: rgba(24,33,38,.96);
-  box-shadow: 0 5px 16px rgba(0,0,0,.28);
+  background: var(--panel);
+  box-shadow: 0 2px 6px rgba(27,33,39,.18);
   color: var(--ink);
   font-size: 11px;
 }
@@ -1489,8 +1493,8 @@ svg.trend { width: 100%; height: 120px; display: block; }
 .grid-map-controls summary {
   padding: 8px 10px;
   cursor: pointer;
-  font-weight: 750;
-  letter-spacing: .08em;
+  font-weight: 600;
+  letter-spacing: 0;
   list-style-position: inside;
 }
 
@@ -1523,9 +1527,9 @@ svg.trend { width: 100%; height: 120px; display: block; }
   flex-wrap: wrap;
   gap: 6px 12px;
   padding: 7px 9px;
-  border: 1px solid rgba(130,145,155,.35);
+  border: 1px solid var(--line);
   border-radius: 4px;
-  background: rgba(21,27,32,.92);
+  background: rgba(236,238,240,.95);
   color: var(--ink-dim);
   font-size: 9px;
   pointer-events: none;
@@ -1546,10 +1550,10 @@ svg.trend { width: 100%; height: 120px; display: block; }
 }
 
 .grid-key-dam { border: 2px solid var(--info); border-radius: 3px; }
-.grid-key-substation { border: 1.5px solid #c5aa76; border-radius: 2px; }
+.grid-key-substation { border: 1.5px solid #9aa2aa; border-radius: 2px; }
 .grid-key-station { border: 2px solid var(--normal); border-radius: 50%; }
 .grid-key-workstations { border: 1px solid #aebcb7; border-radius: 2px; }
-.grid-key-line { width: 16px; height: 0; border-top: 2px dashed #c5aa76; }
+.grid-key-line { width: 16px; height: 0; border-top: 2px dashed #9aa2aa; }
 .grid-key-river { width: 16px; height: 5px; border-top: 3px solid var(--water); border-radius: 50%; }
 
 .grid-side {
@@ -1604,7 +1608,7 @@ svg.trend { width: 100%; height: 120px; display: block; }
   justify-content: space-between;
   gap: 10px;
   padding: 8px 0;
-  border-top: 1px solid rgba(130,145,155,.22);
+  border-top: 1px solid rgba(154,162,170,.55);
   font-size: 11px;
 }
 
@@ -1614,9 +1618,9 @@ svg.trend { width: 100%; height: 120px; display: block; }
 .gs-cause {
   margin-top: 13px;
   padding: 10px;
-  border: 1px solid rgba(130,145,155,.22);
+  border: 1px solid rgba(154,162,170,.55);
   border-radius: var(--radius-sm);
-  background: rgba(21,27,32,.56);
+  background: rgba(27,33,39,.05);
   font-size: 11px;
   line-height: 1.5;
 }
@@ -1649,7 +1653,7 @@ svg.trend { width: 100%; height: 120px; display: block; }
 
 .gs-dam-summary {
   padding: 10px 0;
-  border-top: 1px solid rgba(130,145,155,.22);
+  border-top: 1px solid rgba(154,162,170,.55);
 }
 
 .gs-summary-heading {
@@ -1680,7 +1684,7 @@ svg.trend { width: 100%; height: 120px; display: block; }
   padding: 5px 10px;
   border: 1px solid rgba(73,185,205,.36);
   border-radius: 999px;
-  background: rgba(21,27,32,.94);
+  background: #eceef0;
   color: var(--ink-dim);
   font-size: 9px;
   letter-spacing: .075em;
