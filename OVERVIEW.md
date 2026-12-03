@@ -1,9 +1,8 @@
 # HIGH DAM / GRAND DAM — Project Overview (A→Z, as built)
 
-*A complete, concrete description of the project as it has actually been built
-(MVP 1–10). Everything below is implemented and committed. The MVP 11–20
-backlog in [`ROADMAP.md`](ROADMAP.md) is **planned, not built** — summarized at
-the end as future work.*
+*A concrete description of the project as built through MVP 11, including the
+D7 deception and F1 alarm-integrity layers. Future work after MVP 11 is
+summarized at the end.*
 
 *Generic, fictional, isolated educational ICS/OT security testbed. It does not
 represent, name, or target any real facility.*
@@ -14,7 +13,8 @@ represent, name, or target any real facility.*
 
 A water-control dam is modelled in software and run as an **A/B pair driven by a
 single engine**: **HIGH DAM** (defended) and **GRAND DAM** (undefended twin).
-The *same* real Modbus/TCP attack chain is run against both; the only variable
+The same real Modbus/TCP reconnaissance and five-attack chain is run against
+both; the only variable
 is the defense posture, so every difference in outcome is attributable to the
 defenses. All telemetry and every detection come from real runs — real Modbus
 writes, a real packet sniff, real detector math on live registers — never
@@ -27,8 +27,8 @@ defeat.
 
 Source of truth for the build: [`CLAUDE.md`](CLAUDE.md) (build log + conventions),
 [`REPORT.md`](REPORT.md) (thesis write-up), [`README.md`](README.md) (front page),
-[`ROADMAP.md`](ROADMAP.md) (future work). 15 commits on `main`; latest built
-milestone is **MVP 10**.
+[`ROADMAP.md`](ROADMAP.md) (future work). The latest built milestone is **MVP 11
+consolidation**.
 
 ---
 
@@ -97,21 +97,24 @@ safety network.
 | 2 | [`attack2_manipulation_of_view.py`](attacker/attack2_manipulation_of_view.py) | T0832 Manipulation of View (+T0831) | drive the true level up while continuously overwriting reg 5 with a frozen "safe" value — the operator sees normal |
 | 3 | [`attack3_stealth_drift.py`](attacker/attack3_stealth_drift.py) | T0832 · T0831 | crack the gate to a computed partial opening so the level **creeps up slowly** under a frozen HMI — a cumulative lie a rate check may miss |
 | 4 | [`attack4_inhibit_safety.py`](attacker/attack4_inhibit_safety.py) | **T0836 Modify Parameter** → impact **T0837 Loss of Protection / T0880 Loss of Safety** (+T0831/T0832) | write reg 6 = 1 to **disable the PLC's safety trip**, then drive the level past the spill line |
+| 5 | [`attack5_alarm_suppression.py`](attacker/attack5_alarm_suppression.py) | **T0878 Alarm Suppression** (+T0831) | hold danger-alarm register 16 at 0 while the true level rises into danger |
 
 The chain escalates deliberately: from *being noisy* (1) → *lying to the
-operator* (2–3) → *removing the safety that was silently saving the plant* (4).
+operator* (2–3) → *removing the safety that was silently saving the plant* (4)
+→ *hiding the danger alarm* (5).
 
 ---
 
-## 3. The three defenses — `defense/` (HIGH DAM only)
+## 3. Defense layers — `defense/` (HIGH DAM only)
 
 1. **Modbus write IDS** — [`modbus_ids.py`](defense/modbus_ids.py). Passively
    **sniffs** Modbus/TCP with Scapy, decodes the MBAP header + function code, and
    **alerts on any write FC** (5/6/15/16/22/23) from a source **not on the
    allow-list** (known HMI / engineering stations). Reads (FC 1/2/3/4) are benign
-   by design and ignored — which is *why* passive recon is not detected. Catches
-   the writes every active attack must send (T0831/T0836/T0855, incl. the reg-6
-   inhibit write). **Detection only.** Needs root (raw sockets).
+   by design and ignored. Catches the writes active attacks send
+   (T0831/T0836/T0855, incl. the reg-6 inhibit write). **Detection only.**
+   Needs root (raw sockets); reconnaissance is instead detected by the
+   honeytoken sensor below.
 
 2. **Physics detector** — [`physics_detector.py`](defense/physics_detector.py).
    **Does not trust the reported level.** It independently predicts the level's
@@ -122,7 +125,17 @@ operator* (2–3) → *removing the safety that was silently saving the plant* (
    feed — the true level (reg 0) is read only to annotate alerts for the human,
    never to make the decision — so it stands on its own.
 
-3. **Independent SIS** — [`sis.py`](defense/sis.py). The **only preventive**
+3. **Honeypot + honeytokens** — [`honeypot.py`](defense/honeypot.py). Decoy unit
+   IDs, maintenance-status registers and engineering registers catch actual
+   recon reads/scans. The verified D7 run alerted on HIGH about 0.3 s after recon
+   started and about 21.7 s before the first process write. GRAND has no sensor
+   and detects no recon.
+
+4. **Alarm-Integrity monitor** — [`alarm_monitor.py`](defense/alarm_monitor.py).
+   Compares the true level and danger-alarm register; detects Attack 5 (T0878)
+   when danger is present but the alarm is suppressed.
+
+5. **Independent SIS** — [`sis.py`](defense/sis.py). The **only preventive**
    control. On the isolated loopback channel it reads the true level from its own
    sensor path, **trips on an absolute threshold** (`DANGER_LEVEL`, with latching
    hysteresis / `--reset`), and engages the emergency relief **regardless of what
@@ -139,7 +152,7 @@ which a fast-enough attacker hides the PLC's re-asserted command and slips under
 the rate-based physics detector. This is the honest "where it breaks" result
 that motivates the absolute-threshold SIS.
 
-Defenses 1–2 are detection; defense 3 is prevention. That distinction is the
+Defenses 1–4 are detection; defense 5 is prevention. That distinction is the
 whole point of the results.
 
 ---
@@ -164,36 +177,64 @@ whole point of the results.
   (`ens33`) procedure.
 
 ### 4.1 Headline results (N = 10 per cell; source `data/mvp8_results.csv`)
-| Attack | Dam | IDS det. | Physics det. | Peak level | Overflow (spill) |
-|--------|-----|:--------:|:------------:|:----------:|:----------------:|
-| A1 unauthorized write | GRAND / HIGH | — / **100 %** (1.0 s) | — / **100 %** (2.8 s) | 91.1 / 90.8 % | no / no |
-| A2 manipulation of view | GRAND / HIGH | — / **100 %** (0.7 s) | — / **100 %** (1.6 s) | 90.5 / 90.5 % | no / no |
-| A3 stealth drift | GRAND / HIGH | — / **100 %** (0.7 s) | — / **100 %** (3.8 ± 2.0 s) | 90.2 / 90.0 % | no / no |
-| **A4 inhibit safety** | GRAND / HIGH | — / **100 %** (0.7 s) | — / **100 %** (2.8 s) | **100.0 / 90.9 %** | **YES (100 %) / no (0 %)** |
-| normal (no attack) | HIGH | **0 %** | **0 %** | 80.7 % | no |
 
-- Detection on HIGH DAM is **100 %** for every attack, with **0 % false
-  positives** over 10 normal-operation trials.
-- The IDS fires **sub-second** (it sees the first rogue write); the physics
-  detector is slower (it needs a window of evidence), and its latency on the
-  stealth drift is both longer and higher-variance (4.0 ± 2.5 s) — the signature
-  of a low-and-slow attack working against a rate-based detector.
+This committed MVP8 trial matrix covers A1–A4; A5 was added later and is not
+included. Latencies and peaks are mean ± population SD. An em dash means the
+detector/layer was not deployed.
 
-### 4.2 ATT&CK for ICS coverage — **5 of 8 detected**
+| Attack | Dam | IDS rate | IDS latency (s) | Physics rate | Physics latency (s) | Peak level (%) | Spill rate | SIS intervention |
+|--------|-----|---------:|:---------------:|-------------:|:------------------:|:--------------:|-----------:|-----------------:|
+| A1 unauthorized write | GRAND | — | — | — | — | 91.09 ± 0.03 | 0 % | — |
+| A1 unauthorized write | HIGH | 100 % | 0.16 ± 0.18 | 100 % | 2.54 ± 0.41 | 90.87 ± 0.16 | 0 % | 100 % |
+| A2 manipulation of view | GRAND | — | — | — | — | 90.43 ± 0.28 | 0 % | — |
+| A2 manipulation of view | HIGH | 100 % | 0.13 ± 0.10 | 100 % | 1.18 ± 0.17 | 90.43 ± 0.28 | 0 % | 100 % |
+| A3 stealth drift | GRAND | — | — | — | — | 90.12 ± 0.06 | 0 % | — |
+| A3 stealth drift | HIGH | 100 % | 0.08 ± 0.03 | 90 % | 4.48 ± 1.81 | 90.15 ± 0.08 | 0 % | 100 % |
+| A4 inhibit safety | GRAND | — | — | — | — | 100.00 ± 0.00 | 100 % | — |
+| A4 inhibit safety | HIGH | 100 % | 0.14 ± 0.12 | 100 % | 2.73 ± 0.83 | 91.01 ± 0.07 | 0 % | 100 % |
+| normal (no attack) | HIGH | 0 % | — | 0 % | — | 80.77 ± 0.31 | 0 % | 0 % |
+
+The quiet-operation cell contains no network writes. A separate real IDS
+false-positive test ([`data/mvp11_fp.json`](data/mvp11_fp.json)) sent **5
+allow-listed engineering writes and recorded 0 false-positive alerts**; the
+rogue source was detected.
+
+### 4.2 Defense ablation (HIGH DAM, A4; N = 10 per configuration)
+
+Source: [`data/mvp11_ablation_results.json`](data/mvp11_ablation_results.json).
+Detection-only configurations still spill in every trial; every configuration
+including the SIS has no spills.
+
+| Enabled defenses | IDS detection | Physics detection | SIS intervention | Spill rate | Peak level (%) |
+|------------------|--------------:|------------------:|-----------------:|-----------:|:--------------:|
+| none | — | — | — | 100 % | 99.92 ± 0.24 |
+| IDS | 100 % | — | — | 100 % | 99.96 ± 0.12 |
+| Physics Detector | — | 40 % | — | 100 % | 100.00 ± 0.00 |
+| SIS | — | — | 100 % | 0 % | 91.00 ± 0.06 |
+| IDS + Physics Detector | 100 % | 0 % | — | 100 % | 99.93 ± 0.21 |
+| IDS + SIS | 100 % | — | 100 % | 0 % | 91.00 ± 0.06 |
+| IDS + Physics Detector + SIS | 100 % | 100 % | 100 % | 0 % | 91.00 ± 0.06 |
+
+### 4.3 ATT&CK for ICS coverage
 `data/mvp8_attack_ics_navigator.json`.
 
-| Technique | Status | By |
-|-----------|:------:|----|
-| T0846 / T0888 / T0801 (recon) | **missed** | — (write-IDS is silent on reads, by design) |
-| T0855 Unauthorized Command Message | detected | Modbus IDS |
-| T0836 Modify Parameter | detected | Modbus IDS |
-| T0831 Manipulation of Control | detected | Modbus IDS |
-| T0832 Manipulation of View | detected | Physics Detector |
-| T0836 Modify Parameter (reg 6) | detected | Modbus IDS |
-| T0837 Loss of Protection / T0880 Loss of Safety *(impacts)* | prevented | Independent SIS (impact averted, not a detector) |
+| Technique | HIGH DAM | GRAND DAM | Detector / outcome |
+|-----------|:--------:|:---------:|--------------------|
+| T0846 Remote System Discovery | detected | not detected | Honeypot |
+| T0888 Remote System Information Discovery | detected | not detected | Honeypot |
+| T0801 Monitor Process State | detected | not detected | Honeypot |
+| T0855 Unauthorized Command Message | detected | not detected | Modbus IDS |
+| T0836 Modify Parameter | detected | not detected | Modbus IDS |
+| T0831 Manipulation of Control | detected | not detected | Modbus IDS |
+| T0832 Manipulation of View | detected | not detected | Physics Detector |
+| T0878 Alarm Suppression | detected | not detected | Alarm-Integrity monitor |
+| T0837 Loss of Protection / T0880 Loss of Safety *(impacts)* | prevented | unprotected | Independent SIS |
 
-The three missed techniques are **passive reconnaissance** — a deliberate,
-honestly-reported gap (a write-oriented IDS does not flag reads).
+D7 verification: HIGH's honeypot alerted about **0.3 s** after recon started
+and about **21.7 s** before the first process write. GRAND has no sensor and
+detects nothing. The committed MVP8 Navigator export predates D7 and keeps the
+old recon "missed" labels; those are historical labels, not current HIGH DAM
+coverage.
 
 ---
 
@@ -215,7 +256,7 @@ attack. Figure: `figures/impact_cascade.png`.
 
 ---
 
-## 6. Live operations dashboard — `dashboard/` (MVP 10)
+## 6. Live operations dashboard — `dashboard/` (MVP 10, consolidated in MVP 11)
 
 A Flask + Server-Sent-Events web dashboard in an **ISA-101 high-performance-HMI**
 style (muted base; saturated color reserved for alarms). **One launch command:**
@@ -225,12 +266,14 @@ style (muted base; saturated color reserved for alarms). **One launch command:**
 ```
 
 - [`run_dashboard.py`](dashboard/run_dashboard.py) — one-command launcher that
-  brings up both dams, HIGH's defenses (SIS, physics detector, Scapy IDS under
-  sudo), a real looping attack scenario, and the Flask app; `Ctrl+C` tears it all
-  down. `--no-ids` skips the sudo IDS; `--port` moves the dashboard.
+  brings up both dams, HIGH's defenses (SIS, physics detector, Scapy IDS and
+  honeypot under sudo, plus the alarm monitor), a real looping attack scenario,
+  and the Flask app; `Ctrl+C` tears it all down. `--no-ids` skips the sudo IDS;
+  `--port` moves the dashboard.
 - [`app.py`](dashboard/app.py) — backend. Polls both dams' Modbus registers (HIGH
   :5020, GRAND :5030) + HIGH's SIS channel (:5021), and **tails the real**
-  IDS / physics / SIS alert logs + the attack-scenario event log. Pushes state
+  IDS / physics / honeypot / alarm-monitor / SIS alert logs + the attack-scenario
+  event log. Pushes state
   over `/stream` (SSE). Nothing is fabricated — an absent dam or log simply shows
   an empty panel.
 - [`attack_scenario.py`](dashboard/attack_scenario.py) — runs the real attacker
@@ -269,7 +312,7 @@ style (muted base; saturated color reserved for alarms). **One launch command:**
 
 ---
 
-## 8. The build log, MVP by MVP (MVP 1–10, all BUILT)
+## 8. The build log, MVP by MVP (MVP 1–11, all BUILT)
 
 | MVP | Commit | Title | What was built | Key files |
 |----:|--------|-------|----------------|-----------|
@@ -280,11 +323,12 @@ style (muted base; saturated color reserved for alarms). **One launch command:**
 | **5** | `ba97338` | Attack 3 + detection boundary | Stealthy slow-drift attack; an honest discrete-event sweep locating where the rate-based detector is blinded (~3.33 %/s) | `attacker/attack3_*.py`, `defense/sweep_drift.py` |
 | **6** | `9e627c0` | Attack 4 + independent SIS | Modify Parameter (T0836) that disables the PLC trip (impact T0837/T0880); the isolated SIS on :5021 that prevents the spill anyway — closing the MVP 5 gap. Verified: GRAND spilled 100 %, HIGH held 91 % | `attacker/attack4_*.py`, `defense/sis.py` |
 | **7** | `bbc4b7d` | Impact / cascade layer | Derived Dam → Generation → Region consequence from real captured traces (not a new attack) | `impact/capture.py`, `impact/consequence.py`, `impact/impact_panel.py` |
-| **8** | `ea0138b` | Metrics & evaluation | 90 real trials (4 attacks × 2 dams × N=10 + a normal cell); mean ± sd detection/latency/peak/spill; 0 % FP; ATT&CK Navigator layer | `metrics/*.py`, `data/mvp8_*` |
+| **8** | `ea0138b` | Metrics & evaluation | 90 real trials (A1–A4 × 2 dams × N=10 + a quiet baseline); mean ± sd detection/latency/peak/spill; quiet-cell detector alerts 0; ATT&CK Navigator layer | `metrics/*.py`, `data/mvp8_*` |
 | **9** | `d334c63` / `97e92f1` | Final packaging | Thesis-style `REPORT.md`, front-page `README.md`, one-command `demo.py`, committed `figures/` | `REPORT.md`, `README.md`, `demo.py`, `figures/` |
 | **10** | `5610f56` / `dc740cf` / `042bde6` | Live web dashboard | Flask + SSE ISA-101 dashboard on real data; robust one-command launcher; honest T0836/impact coverage attribution; `requirements.txt` | `dashboard/*` |
+| **11** | consolidation | Reliability, evidence, dashboard + new attack | Per-event coverage, fail-safe SIS, hardened physics/IDS, authorized-write FP test, randomized paired trials + ablation, dashboard Attack Console, fictional GIS map, D7 honeypot/honeytokens, A5 alarm suppression + monitor, motivation docs | `tests/`, `metrics/`, `defense/`, `dashboard/`, `attacker/attack5_alarm_suppression.py` |
 
-(Review/planning docs added after MVP 10: `ROADMAP.md` at `87fd357`, and this
+(Review/planning docs added after MVP 11: `ROADMAP.md` and this
 `OVERVIEW.md` — neither changes behaviour.)
 
 ---
@@ -292,8 +336,9 @@ style (muted base; saturated color reserved for alarms). **One launch command:**
 ## 9. The honest findings & limitations (as built)
 
 **The two-part result.**
-- **Attacks 1–3 = detection.** HIGH DAM *sees* every attack while GRAND DAM is
-  blind — but the *physical* impact is capped on **both** dams at ~90–91 %,
+- **Attacks 1–3 = detection.** HIGH DAM's IDS sees every write, while its
+  Physics Detector detects 90 % of A3 trials and all A1/A2 trials; GRAND DAM
+  has no detectors. The *physical* impact is capped on **both** dams at ~90–91 %,
   because the PLC's own control-layer (BPCS) software trip fires at the danger
   line. So for 1–3 the defenses' value is **visibility**, not stopping the
   overflow (the controller already does that).
@@ -309,9 +354,11 @@ style (muted base; saturated color reserved for alarms). **One launch command:**
 - **No permanent-damage physics** — a spill is an incident *flag*; there is no
   equipment-damage or flood dynamics, so even GRAND DAM's PLC drains back to band
   afterward. The irreversible fact is *that a spill occurred*.
-- **Reconnaissance is not detected** — the write-IDS is silent on reads by
-  design, so T0846/T0888/T0801 are shown red (addressed by the planned deception
-  layer, MVP 12).
+- **Reconnaissance is detected on HIGH DAM** by the built D7 honeypot/honeytokens;
+  verified alert latency was about 0.3 s after recon began and lead time was
+  about 21.7 s before the first process write. GRAND has no sensor and detects
+  nothing. The committed MVP8 Navigator export predates D7 and retains historic
+  "missed" labels.
 - **Two-VM validation shipped, not run here** — all 90 numbers come from the
   local loopback path (with the de-dup correction); the real two-host procedure
   is documented in `metrics/README.md` but was not executed because the attacker
@@ -327,13 +374,12 @@ style (muted base; saturated color reserved for alarms). **One launch command:**
 
 ---
 
-## 10. Planned, NOT built — the MVP 11–20 roadmap (future work)
+## 10. Planned, NOT built — MVP 13–20 (future work)
 
 The following are proposed in [`ROADMAP.md`](ROADMAP.md) with build prompts, but
-**none are implemented**. Listed here only so built vs planned is unambiguous:
+**none are implemented**. MVP 11 consolidation is built; its D7 deception work
+delivered the former MVP 12 honeypot/honeytoken item.
 
-- **MVP 11** — Standards mapping: IEC 62443 + NIST SP 800-82 + Purdue zones/conduits *(High impact / Low effort)*.
-- **MVP 12** — Deception layer: honeypot registers + honeytokens (closes the recon-detection gap) *(High / Med)*.
 - **MVP 13** — ML anomaly detection + ROC / precision-recall evaluation *(High / Med)*.
 - **MVP 14** — Executed two-VM validation + PCAP capture (the real-network evidence base) *(High / Med)*.
 - **MVP 15** — Replayable labelled PCAP dataset + datasheet *(Med-High / Med)*.
@@ -343,8 +389,8 @@ The following are proposed in [`ROADMAP.md`](ROADMAP.md) with build prompts, but
 - **MVP 19** — Dashboard 2.0: attacker/defender split-view + incident record & replay *(Med / Med)*.
 - **MVP 20** — Mitigation & hardening playbook + STRIDE threat model / attack trees *(Med-High / Low)*.
 
-See `ROADMAP.md` for the full inventory, the critical gap analysis, per-MVP
-descriptions, dependencies, and ready-to-paste build prompts.
+See `ROADMAP.md` for the planned-work inventory, the critical gap analysis,
+per-MVP descriptions, dependencies, and build prompts.
 
 ---
 
