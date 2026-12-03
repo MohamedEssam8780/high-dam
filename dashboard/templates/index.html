@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HIGH DAM — ICS Operations Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fonts.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
 </head>
 <body data-status="connecting">
@@ -18,10 +19,10 @@
     <div class="topmeta">
       <span id="activeAttack" class="chip chip-idle">no active attack</span>
       <div id="modeSel" class="modesel" title="Demo = auto scenario · Manual = you trigger · Monitoring = never self-triggers">
-        <span class="modesel-k">MODE</span>
-        <button class="modebtn" data-mode="demo">DEMO</button>
-        <button class="modebtn" data-mode="manual">MANUAL</button>
-        <button class="modebtn" data-mode="monitoring">MONITOR</button>
+        <span class="modesel-k">Mode</span>
+        <button class="modebtn" data-mode="demo">Demo</button>
+        <button class="modebtn" data-mode="manual">Manual</button>
+        <button class="modebtn" data-mode="monitoring">Monitor</button>
       </div>
       <span class="tag">ISOLATED · EDUCATIONAL TESTBED · not real infrastructure</span>
       <span id="fresh" class="chip chip-idle" title="data freshness: last live update">● data —</span>
@@ -50,10 +51,10 @@
 
   <!-- view tabs -->
   <nav id="tabs">
-    <button class="tab tab-active" data-view="ops">OVERVIEW</button>
-    <button class="tab" data-view="arch">ARCHITECTURE</button>
-    <button class="tab" data-view="grid">GRID IMPACT</button>
-    <button class="tab" data-view="redblue">SECURITY ANALYSIS</button>
+    <button class="tab tab-active" data-view="ops">Overview</button>
+    <button class="tab" data-view="arch">Architecture</button>
+    <button class="tab" data-view="grid">Grid impact</button>
+    <button class="tab" data-view="redblue">Security analysis</button>
   </nav>
 
   <!-- ===================== OVERVIEW ===================== -->
