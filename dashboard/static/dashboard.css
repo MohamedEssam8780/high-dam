@@ -74,6 +74,18 @@ body {
   font-size: 11px; padding: 3px 8px; border-radius: 3px; border: 1px solid var(--line-soft);
   color: var(--ink-dim); white-space: nowrap; background: var(--panel2);
 }
+.present-btn {
+  font: 600 11px var(--font); cursor: pointer; color: var(--ink-dim);
+  background: var(--panel2); border: 1px solid var(--line-soft); border-radius: 3px;
+  padding: 3px 9px;
+}
+.present-btn:hover { color: var(--ink); }
+.present-btn[aria-pressed="true"] { background: var(--water); border-color: var(--water); color: #fff; font-weight: 700; }
+.present-btn:focus-visible { outline: 2px solid var(--water); outline-offset: 1px; }
+/* Presentation mode — scale the whole console up for a projector/defence */
+body.present { zoom: 1.18; }
+@supports not (zoom: 1) { body.present { transform: scale(1.18); transform-origin: top left; width: 84.75%; } }
+
 .chip-idle   { color: var(--ink-mute); }
 .chip-firing { color: var(--warn);  border-color: var(--warn);  background: rgba(178,106,0,.10); }
 .chip-ok     { color: var(--ink-dim); border-color: var(--line); background: var(--panel2); }

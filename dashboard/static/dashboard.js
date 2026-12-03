@@ -2065,6 +2065,21 @@ function setupTabs() {
   show(["arch", "grid", "redblue"].includes(h) ? h : "ops");   // deep-links: /#arch /#grid /#redblue
 }
 
+function setupPresent() {
+  const btn = document.getElementById("presentBtn");
+  if (!btn) return;
+  const apply = on => {
+    document.body.classList.toggle("present", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.textContent = on ? "Exit present" : "Present";
+    try { localStorage.setItem("hd-present", on ? "1" : "0"); } catch (e) { /* ignore */ }
+  };
+  let on = false;
+  try { on = localStorage.getItem("hd-present") === "1"; } catch (e) { /* ignore */ }
+  apply(on);
+  btn.addEventListener("click", () => apply(!document.body.classList.contains("present")));
+}
+
 window.addEventListener("DOMContentLoaded", () => {
-  buildDams(); buildArch(); buildGrid(); setupTabs(); setupControls(); loadMvp8(); connect();
+  buildDams(); buildArch(); buildGrid(); setupTabs(); setupControls(); setupPresent(); loadMvp8(); connect();
 });
