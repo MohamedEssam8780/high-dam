@@ -40,6 +40,7 @@
     }
    },
    "confirmatory_pass": true,
+   "design_only_checks_pass": true,
    "informed_checks_pass": true,
    "secondary": [
     {
@@ -179,6 +180,7 @@
     }
    },
    "confirmatory_pass": true,
+   "design_only_checks_pass": true,
    "informed_checks_pass": true,
    "secondary": [
     {
@@ -312,6 +314,7 @@
     }
    },
    "confirmatory_pass": true,
+   "design_only_checks_pass": true,
    "informed_checks_pass": true,
    "secondary": [
     {
@@ -439,6 +442,7 @@
     }
    },
    "confirmatory_pass": true,
+   "design_only_checks_pass": true,
    "informed_checks_pass": true,
    "secondary": [
     {
@@ -572,6 +576,7 @@
     }
    },
    "confirmatory_pass": true,
+   "design_only_checks_pass": true,
    "informed_checks_pass": true,
    "secondary": [
     {
@@ -699,6 +704,7 @@
     }
    },
    "confirmatory_pass": true,
+   "design_only_checks_pass": true,
    "informed_checks_pass": true,
    "secondary": [
     {
@@ -813,6 +819,7 @@
     }
    },
    "confirmatory_pass": true,
+   "design_only_checks_pass": true,
    "informed_checks_pass": true,
    "secondary": [
     {
@@ -939,6 +946,7 @@
     }
    },
    "confirmatory_pass": true,
+   "design_only_checks_pass": true,
    "informed_checks_pass": true,
    "secondary": [
     {

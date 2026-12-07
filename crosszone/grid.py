@@ -17,7 +17,7 @@ same values published in reg 11) through `generation_intervals()`.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Dict, List, Optional
 
 PRIORITY_ORDER = ("CRITICAL", "HIGH", "STANDARD")
@@ -51,15 +51,23 @@ class GridRegion:
     loads: tuple
     # Optional per-substation transformer limits {substation_id: MW}. None (the configured
     # REGION_WEST) = substations are not a constraint; the recorded MVP12 runs use None.
-    substation_caps: Optional[Dict[str, float]] = None
+    # Stored as a sorted tuple of (id, MW) pairs so the frozen region stays hashable and immutable.
+    substation_caps: Optional[tuple] = None
 
     def __post_init__(self):
         for v in (self.dam_line_cap_mw, self.reserve_import_mw, self.reserve_line_cap_mw):
             if not (v >= 0.0):
                 raise ValueError("capacities/imports must be >= 0 MW")
-        for k, v in (self.substation_caps or {}).items():
-            if not (v >= 0.0):
-                raise ValueError("substation cap %s must be >= 0 MW" % k)
+        if self.substation_caps is not None:
+            pairs = tuple(sorted(dict(self.substation_caps).items()))
+            for k, v in pairs:
+                if not (v >= 0.0):
+                    raise ValueError("substation cap %s must be >= 0 MW" % k)
+            object.__setattr__(self, "substation_caps", pairs)
+
+    @property
+    def caps(self) -> Optional[Dict[str, float]]:
+        return None if self.substation_caps is None else dict(self.substation_caps)
 
     @property
     def total_demand_mw(self) -> float:
@@ -81,11 +89,8 @@ REGION_WEST = GridRegion(
 
 
 def region_with_dam(region: GridRegion, dam: str) -> GridRegion:
-    """Same configured topology fed by another (fictional) dam — for paired runs."""
-    return GridRegion(region.id if dam == region.dam else region.id + "-" + dam,
-                      dam, region.dam_line_id, region.dam_line_cap_mw,
-                      region.reserve_line_id, region.reserve_import_mw,
-                      region.reserve_line_cap_mw, region.loads)
+    """Same configured topology (including any substation limits) fed by another dam."""
+    return replace(region, id=region.id if dam == region.dam else region.id + "-" + dam, dam=dam)
 
 
 def generation_intervals(gen_hist: List[float], dt: float,
@@ -166,7 +171,7 @@ def _solve_with_substations(region: GridRegion, t: float, gen_mw: float, availab
     supply), scaled pro-rata across substations; (c) inside a substation the share is pro-rata
     by demand. A load short because its own substation is full does not block a lower class
     elsewhere (that energy cannot reach it)."""
-    caps = region.substation_caps
+    caps = region.caps
     sub_left = {l.substation: caps.get(l.substation, float("inf")) for l in region.loads}
     remaining = available
     per = {}
@@ -207,29 +212,28 @@ def check_invariants(region: GridRegion, s: GridStep) -> None:
     assert abs(s.demand_mw - s.delivered_mw - s.unserved_mw) < 1e-6, "balance"
     for p in s.per_load.values():
         assert -EPS <= p["delivered_mw"] <= p["demand_mw"] + EPS, "load over-served"
-    caps = region.substation_caps
+    caps = region.caps
+    sub_of = {l.id: l.substation for l in region.loads}
+    used = {}
+    for lid, p in s.per_load.items():
+        used[sub_of[lid]] = used.get(sub_of[lid], 0.0) + p["delivered_mw"]
     if caps is not None:
-        used = {}
-        for lid, p in s.per_load.items():
-            ss = next(l.substation for l in region.loads if l.id == lid)
-            used[ss] = used.get(ss, 0.0) + p["delivered_mw"]
         for ss, u in used.items():
             assert u <= caps.get(ss, float("inf")) + 1e-6, "substation %s over its limit" % ss
-    # priority: a lower class is never served while a higher class is short — unless the short
-    # higher-class load sits behind a substation that is already at its limit
-    def _blocked_by_substation(p_id):
-        if caps is None:
-            return False
-        ss = next(l.substation for l in region.loads if l.id == p_id)
-        return ss in caps and used.get(ss, 0.0) >= caps[ss] - 1e-6
-    short = {c: any(p["unserved_mw"] > 1e-6 and not _blocked_by_substation(lid)
-                    for lid, p in s.per_load.items() if p["priority"] == c)
-             for c in PRIORITY_ORDER}
-    served = {c: any(p["delivered_mw"] > 1e-6 for p in s.per_load.values() if p["priority"] == c)
-              for c in PRIORITY_ORDER}
-    for i, hi in enumerate(PRIORITY_ORDER):
-        for lo in PRIORITY_ORDER[i + 1:]:
-            assert not (short[hi] and served[lo]), "priority violated: %s short, %s served" % (hi, lo)
+    full = lambda ss: caps is not None and ss in caps and used.get(ss, 0.0) >= caps[ss] - 1e-6
+    rank = {c: i for i, c in enumerate(PRIORITY_ORDER)}
+    # Priority: a lower class is never served while a higher class is short. The only exception:
+    # the short higher-class load sits behind a FULL substation, and the lower-class load that was
+    # served is on a DIFFERENT substation (energy could not have reached the short load anyway).
+    for hid, h in s.per_load.items():
+        if h["unserved_mw"] <= 1e-6:
+            continue
+        for lid, lo in s.per_load.items():
+            if rank[lo["priority"]] <= rank[h["priority"]] or lo["delivered_mw"] <= 1e-6:
+                continue
+            excused = full(sub_of[hid]) and sub_of[lid] != sub_of[hid]
+            assert excused, "priority violated: %s %s short while %s %s served" % (
+                h["priority"], hid, lo["priority"], lid)
 
 
 def run_grid(region: GridRegion, gen_series) -> List[GridStep]:

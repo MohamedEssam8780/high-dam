@@ -234,8 +234,16 @@
     el("path", { d: `M${ws.r},${cy} H${gw.x}`, class: cyCls + (hops.vnd === "DENY" ? " cy-cut" : "") }, svg);
     hopMark(svg, 199, cy, hops.vnd);
     const ctrlOn = st.mode === "overview" || (hops.ctrl && hops.ctrl !== "PENDING");
-    el("path", { d: `M${gw.r},${cy} H${ews.x - 6} M412,${cy} V${pl.cy} H${pl.x - 6}`, class: (ctrlOn ? "cy" : "cy cy-idle") + (hops.ctrl === "BLOCK" ? " cy-cut" : "") }, svg);
+    el("path", { d: `M${gw.r},${cy} H${ews.x - 6}`, class: (ctrlOn ? "cy" : "cy cy-idle") + (hops.ctrl === "BLOCK" ? " cy-cut" : "") }, svg);
     hopMark(svg, 389, cy, hops.ctrl);
+    // the branch to the PLC follows the PLC write decision itself (least privilege can allow a
+    // historian read into the zone while denying the PLC write)
+    const plcOn = st.mode === "overview" || hops.plc === "ALLOW";
+    el("path", { d: `M412,${cy} V${pl.cy} H${pl.x - 6}`, class: plcOn ? "cy" : "cy cy-idle" }, svg);
+    if (hops.plc === "DENY") {
+      hopMark(svg, 418, pl.cy, "DENY");
+      t(svg, 494, pl.cy + 44, "PLC write denied", "hop-d");
+    }
     // shared-vendor probe toward Lowmarsh: no conduit exists, the line stops at the envelope
     el("path", { d: `M258,80 V6 H824`, class: "cy cy-probe" + (exp && !hops.probe ? " cy-idle" : "") }, svg);
     el("path", { d: `M826,-4 v20`, class: "nopath" }, svg);

@@ -2085,8 +2085,15 @@ function setupTheme() {
   btn.setAttribute("aria-pressed", dark ? "true" : "false");
   btn.textContent = dark ? "Light" : "Dark";
   btn.addEventListener("click", () => {
-    try { localStorage.setItem("hd-theme", dark ? "light" : "dark"); } catch (e) { /* ignore */ }
-    location.reload();   // SVG mimics read colour tokens when built; a reload rebuilds them in the new palette
+    const dark = document.documentElement.dataset.theme === "dark";   // current, not the value at setup
+    let saved = true;
+    try { localStorage.setItem("hd-theme", dark ? "light" : "dark"); } catch (e) { saved = false; }
+    if (saved) { location.reload(); return; }   // SVG mimics read colour tokens when built; a reload rebuilds them
+    // storage blocked: switch in place (CSS-token parts follow; build-time SVG colours keep the old palette)
+    document.documentElement.dataset.theme = dark ? "light" : "dark";
+    btn.textContent = dark ? "Dark" : "Light";
+    btn.setAttribute("aria-pressed", dark ? "false" : "true");
+    btn.title = "Theme switched for this page only: this browser blocks saving the choice";
   });
 }
 

@@ -7,7 +7,7 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const pct = v => (v == null ? "—" : Math.round(v * 100) + " %");
   const f = (v, d = 1) => (v == null ? "—" : Number(v).toFixed(d));
-  const of10 = (rate, n) => Math.round(rate * n) + "/" + n;
+  const of10 = (rate, n) => (n ? Math.round(rate * n) + "/" + n : "—");
   const range = (vals, d, unit) => {
     const v = vals.filter(x => x != null);
     if (!v.length) return "—";
@@ -40,7 +40,7 @@
 
   function ledger(m8, m12) {
     const c = k => m8.find(r => r.cell === k) || {};
-    const row = id => m12.metrics.find(r => r.scenario_id === id) || {};
+    const row = id => m12.metrics.find(r => r.scenario_id === id) || { n: 0 };
     const runs = id => m12.runs[id] || [];
     const P1 = row("P1"), N1 = row("N1"), P2 = row("P2"), S2 = row("S2"), S3 = row("S3"), S4 = row("S4"), S5 = row("S5");
     const recov = id => runs(id).filter(r => r.physical.recovery_state === "recovered").length;
@@ -62,7 +62,7 @@
         go: "#xzone/S5", goTxt: "Compare defenses" },
       { claim: "Attacks on the defended dam were detected within seconds, with no false alarms.",
         why: "The Modbus IDS sees unauthorised writes; the physics-based detector sees a falsified operator view.",
-        num: `IDS <b>${range(hi.map(r => r.ids_rate * 100), 0, " %")}</b> in ${range(hi.map(r => r.ids_lat_mean), 2, " s")}<br>Physics detector <b>${range(hi.map(r => r.pd_rate * 100), 0, " %")}</b> in ${range(hi.map(r => r.pd_lat_mean), 1, " s")}; ${fp.n ? Math.round((fp.ids_rate || 0) * fp.n) + "/" + fp.n : "—"} false alarms in normal runs`,
+        num: `IDS <b>${range(hi.map(r => r.ids_rate * 100), 0, " %")}</b> in ${range(hi.map(r => r.ids_lat_mean), 2, " s")}<br>Physics detector <b>${range(hi.map(r => r.pd_rate * 100), 0, " %")}</b> in ${range(hi.map(r => r.pd_lat_mean), 1, " s")}; ${fp.n ? Math.round((fp.ids_rate || 0) * fp.n) + "/" + fp.n + " IDS and " + Math.round((fp.pd_rate || 0) * fp.n) + "/" + fp.n + " physics-detector" : "—"} false alarms in normal runs`,
         go: "#redblue", goTxt: "See the scorecard" },
       { claim: "Only the independent safety system prevented the spill.",
         why: "Attack A4 switches off the PLC's own safety trip. Detection does not stop the rise; the SIS on its separate channel does.",
@@ -80,7 +80,8 @@
     document.getElementById("ovLedger").innerHTML = items.map(i =>
       `<li><span class="claim">${esc(i.claim)}<small>${esc(i.why)}</small></span><span class="num">${i.num}</span>` +
       `<a class="go" href="${i.go}">${esc(i.goTxt)}</a></li>`).join("");
-    return { hi, h4, g4, S2, S4, S5, P1, P2, critOk, all: allRuns.length, recov };
+    return { hi, h4, g4, S2, S4, S5, P1, P2, critOk, all: allRuns.length, recov,
+      nP1: runs("P1").length, nP2: runs("P2").length };
   }
 
   function roles(k) {
@@ -94,7 +95,7 @@
         no("No: it raises alerts only"), na, na],
       ["Honeypot", yes("Recon touches decoy registers", "Live; see Defense evidence"), na, na, na],
       ["Independent SIS", na, yes(`A4 spills ${of10(k.h4.spill_rate, k.h4.n)} with it, ${of10(k.g4.spill_rate, k.g4.n)} without`, "90 trials"), na,
-        yes(`Lowmarsh restarted ${k.recov("P2")}/10 vs ${k.recov("P1")}/10 without`, "Recorded runs P2 vs P1")],
+        yes(`Lowmarsh restarted ${k.recov("P2")}/${k.nP2} vs ${k.recov("P1")}/${k.nP1} without`, "Recorded runs P2 vs P1")],
       ["Segmentation", na, yes(`Vendor blocked at the conduit; ${of10(k.S2.consumer_shutdown_rate, k.S2.n)} shutdowns`, "Recorded runs S2"), na, na],
       ["Least privilege", na, yes(`PLC write denied; ${of10(k.S4.consumer_shutdown_rate, k.S4.n)} shutdowns`, "Recorded runs S4"), na, na],
       ["Cross-zone monitoring", yes(`${of10(k.S5.monitor_detection_rate, k.S5.n)}, mean ${f(k.S5.detection_latency_mean_s, 2)} s`, "Recorded runs S5"),
@@ -112,6 +113,7 @@
     Promise.all([fetch("/api/mvp8").then(r => r.json()), fetch("/api/mvp12").then(r => r.json())])
       .then(([m8, m12]) => { if (m12.error) throw new Error(m12.error); roles(ledger(m8, m12)); })
       .catch(err => {
+        built = false;   // let the next visit retry
         document.getElementById("ovLedger").innerHTML = "<li><span class=\"claim\">Recorded results are not available: " +
           esc(err.message) + ". Run venv/bin/python crosszone/experiments.py and reload.</span></li>";
       });

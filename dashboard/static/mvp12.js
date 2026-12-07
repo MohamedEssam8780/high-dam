@@ -141,7 +141,8 @@
     return {
       mode: "experiment",
       dam: { name: isHigh ? "HIGH DAM, with independent SIS" : "GRAND DAM, no SIS", sub: damSub },
-      hops: { vnd: ini ? ini.decision : (camp ? "PENDING" : null), ctrl, probe: probe ? "NO_PATH" : null },
+      hops: { vnd: ini ? ini.decision : (camp ? "PENDING" : null), ctrl, probe: probe ? "NO_PATH" : null,
+        plc: by("WRITE_PARAMETER") ? by("WRITE_PARAMETER").decision : null },
       reached,
       grid: { gen: s.gen, avail: s.avail, loads: s.loads },
       consumer: { state: r.consumer_states[sel.step], gridDependent: r.consumer_grid_dependent },

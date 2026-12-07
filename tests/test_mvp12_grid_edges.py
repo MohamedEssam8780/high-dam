@@ -86,3 +86,35 @@ def test_invalid_substation_cap_rejected():
     except ValueError:
         return
     raise AssertionError("negative substation cap accepted")
+
+
+def test_region_copy_keeps_substation_limits():
+    capped = replace(R, substation_caps={"SS-W2": 10.0})
+    copy = g.region_with_dam(capped, "HIGH")
+    assert copy.caps == {"SS-W2": 10.0}
+    s = g.solve_step(copy, 0, 60.0)
+    assert close(D(s, "CON-LOWMARSH") + D(s, "LD-ASHGROVE"), 10.0)
+
+
+def test_invariant_catches_priority_inversion_inside_a_full_substation():
+    capped = replace(R, substation_caps={"SS-W1": 5.0})
+    s = g.solve_step(capped, 0, 60.0)
+    # tamper: give the STANDARD load on SS-W1 the energy instead of the CRITICAL one
+    s.per_load["LD-KESTREL"].update(delivered_mw=0.0, unserved_mw=8.0, shed_mw=8.0)
+    s.per_load["LD-FENNICK"].update(delivered_mw=5.0, unserved_mw=4.0, shed_mw=4.0)
+    try:
+        g.check_invariants(capped, s)
+    except AssertionError:
+        return
+    raise AssertionError("same-substation priority inversion was not caught")
+
+
+def test_capped_region_is_hashable_and_immutable():
+    capped = replace(R, substation_caps={"SS-W1": 5.0})
+    hash(capped)
+    assert isinstance(capped.substation_caps, tuple)
+    try:
+        capped.substation_caps = None
+    except Exception:  # noqa: BLE001 - frozen dataclass
+        return
+    raise AssertionError("frozen region was mutated")

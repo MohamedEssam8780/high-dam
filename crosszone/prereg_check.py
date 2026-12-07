@@ -81,6 +81,8 @@ def main():
         log.write("%s EXPECT %s (%s): %s\n" % (stamp, sid, exp["config"], ", ".join(exp["expect"])))
         log.flush()
         spec = scen[sid]
+        assert (spec["config"] or "none") == exp["config"], \
+            "%s: runs config %r but pre-registered %r" % (sid, spec["config"], exp["config"])
         fn = None
         if spec["config"]:
             from crosszone.campaign import run_campaign
@@ -98,9 +100,11 @@ def main():
         informed = set(exp.get("informed_by_exploratory", []))
         checks = {k: {"held_in": sum(v), "of": len(v), "pass": all(v), "informed_by_exploratory": k in informed}
                   for k, v in per.items()}
-        confirm = all(c["pass"] for k, c in checks.items() if not c["informed_by_exploratory"])
+        # Pre-registered pass_rule: EVERY expectation (incl. exploratory-informed ones) must hold in all seeds.
+        confirm = bool(checks) and all(c["pass"] for c in checks.values())
         results[sid] = {"config": exp["config"], "hypotheses": exp["hypotheses"], "checks": checks,
                         "confirmatory_pass": confirm,
+                        "design_only_checks_pass": all(c["pass"] for c in checks.values() if not c["informed_by_exploratory"]),
                         "informed_checks_pass": all(c["pass"] for c in checks.values() if c["informed_by_exploratory"]),
                         "secondary": extra}
         log.write("%s RESULT %s: %s\n" % (datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),

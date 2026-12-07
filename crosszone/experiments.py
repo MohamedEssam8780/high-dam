@@ -88,10 +88,9 @@ async def run_dam(dam_name: str, ic: dict, apply_event: bool):
 def grid_and_consumer(dam_name, gen_hist, grid_dependent):
     region = g.region_with_dam(g.REGION_WEST, dam_name)
     if not grid_dependent:   # negative control: the consumer is not a grid load at all
-        region = g.GridRegion(region.id + "-NC", region.dam, region.dam_line_id,
-                              region.dam_line_cap_mw, region.reserve_line_id,
-                              region.reserve_import_mw, region.reserve_line_cap_mw,
-                              tuple(l for l in region.loads if l.id != "CON-LOWMARSH"))
+        from dataclasses import replace
+        region = replace(region, id=region.id + "-NC",
+                         loads=tuple(l for l in region.loads if l.id != "CON-LOWMARSH"))
     series = g.generation_intervals(gen_hist, DT, INTERVAL_S, 30.0)
     steps = g.run_grid(region, series)
     con = IsolatedConsumer(grid_dependent=grid_dependent,

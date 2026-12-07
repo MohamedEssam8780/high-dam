@@ -125,6 +125,8 @@
   PASS reach table view toggles
   PASS reach table has 8 setups
   PASS S2 drawing shows the segmentation block
+  PASS S4 drawing marks the PLC write as denied
+  PASS S4 drawing never marks the PLC as reached
   PASS P1 timeline shows no cyber events
   PASS keyboard focus ring visible on a tab
   PASS theme switch to dark
@@ -132,4 +134,4 @@
   PASS 0 console errors during interactions
   PASS no running animations on Overview with reduced motion
 
-133 passed, 0 failed
+135 passed, 0 failed

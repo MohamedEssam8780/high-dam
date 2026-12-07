@@ -147,6 +147,11 @@ def main():
         pg.click('#view-xzone .mz-scen button[data-sid="S2"]')
         pg.wait_for_timeout(300)
         check("S2 drawing shows the segmentation block", "Blocked by" in (pg.text_content("#xpSite") or ""))
+        pg.click('#view-xzone .mz-scen button[data-sid="S4"]')
+        pg.wait_for_timeout(300)
+        check("S4 drawing marks the PLC write as denied", "PLC write denied" in (pg.text_content("#xpSite") or ""))
+        check("S4 drawing never marks the PLC as reached",
+              "access granted" not in (pg.text_content("#xpSite") or "").split("Dam PLC")[1][:40])
         pg.click('#view-xzone .mz-scen button[data-sid="P1"]')
         pg.wait_for_timeout(300)
         check("P1 timeline shows no cyber events", "No cyber events" in pg.inner_text("#mzEvents"))

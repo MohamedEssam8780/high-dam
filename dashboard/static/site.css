@@ -34,6 +34,7 @@
 .hop-c { fill: var(--panel); stroke: var(--ink-dim); stroke-width: 2; }
 .hop-x2 { stroke: var(--ink-dim); stroke-width: 2; }
 .hop-ok { fill: var(--cyber); }
+.site-svg .hop-d { font-size: 12px; font-weight: 700; fill: var(--ink-dim); }
 .site-svg .hop-t { font-size: 12px; font-weight: 700; fill: var(--crit); }
 
 /* energy: single-line diagram */
