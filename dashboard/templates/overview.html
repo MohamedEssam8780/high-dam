@@ -1,0 +1,64 @@
+  <!-- ===================== MVP13 — OVERVIEW (start here) ===================== -->
+  <section id="view-overview" class="view hidden" aria-labelledby="ovTitle">
+    <div class="pg">
+      <header class="pg-head">
+        <div>
+          <h1 id="ovTitle" class="pg-title">A dam, its power grid and a fuel facility: what really crosses from a cyber attack to the physical world</h1>
+          <p class="pg-lede">A fictional, isolated testbed. A real dam simulation is attacked over Modbus and defended by
+            detectors and an independent safety system. Its generation feeds a modeled regional grid that supplies a
+            fuel-processing facility which has no network connection to the dam at all.</p>
+        </div>
+        <span class="prov-tag">Fictional simulation, not real infrastructure</span>
+      </header>
+
+      <div class="ov-hero">
+        <figure class="box" style="margin:0">
+          <div class="key" aria-hidden="true">
+            <span class="k-cy">Simulated cyber path</span>
+            <span class="k-en">Energy (physical dependency)</span>
+            <span class="k-probe">Attempted path that has no conduit</span>
+            <span class="k-biz">Business tie, no access</span>
+            <span class="k-zone">Security zone</span>
+          </div>
+          <div class="site-scroll"><svg id="ovSite" class="site-svg" role="img"
+               aria-label="Site drawing. Left to right: the third-party vendor zone, the remote-access DMZ, the dam control zone with the PLC, the dam's safety zone, and the Lowmarsh fuel processing facility in its own isolated zone. Below, the REGION WEST grid: the dam generator feeds a transmission line to two substations and on to Kestrel Ward, Fennick, Ashgrove and the Lowmarsh facility. The vendor's cyber path reaches the dam PLC only; no cyber path reaches Lowmarsh, which depends on the dam only through electricity."></svg></div>
+        </figure>
+
+        <aside class="box ov-read" aria-labelledby="ovReadTitle">
+          <h2 id="ovReadTitle" class="sec-title">How to read the drawing</h2>
+          <ol>
+            <li><b>A vendor has remote access.</b> Corvane maintains the dam. Its access runs through the DMZ into the
+              dam control zone: the <span class="c-cy">violet cyber path</span>.</li>
+            <li><b>The dam makes electricity.</b> Its generator feeds REGION WEST over the
+              <span class="c-en">aqua energy path</span>: transmission line, substations, districts.</li>
+            <li><b>Lowmarsh refines fuel.</b> It shares a vendor with the dam but has no network link to it. Its only
+              dependency is the power it draws.</li>
+            <li><b>The question.</b> If an attacker abuses the vendor path and the dam stops generating, what reaches
+              Lowmarsh, and which defenses stop it?</li>
+          </ol>
+          <h3 class="sec-title" style="font-size:14px;margin-top:14px">The two dams right now <span class="prov-tag live">Live</span></h3>
+          <div class="ov-dams">
+            <div class="ov-dam" id="ovHigh"><h4>HIGH DAM, defended</h4><div class="v">—</div><div class="s">waiting for data</div></div>
+            <div class="ov-dam" id="ovGrand"><h4>GRAND DAM, undefended</h4><div class="v">—</div><div class="s">waiting for data</div></div>
+          </div>
+          <p class="sec-lede" style="font-size:12px;margin:8px 0 0">Same engine and same attacks. HIGH has an IDS, a physics-based
+            detector, a honeypot, an alarm monitor and an independent safety system (SIS). GRAND has none.</p>
+        </aside>
+      </div>
+
+      <section class="box" aria-labelledby="ovFindTitle">
+        <div class="pg-head" style="align-items:baseline">
+          <h2 id="ovFindTitle" class="sec-title">What the experiments found</h2>
+          <span class="prov-tag rec">Measured in recorded runs</span>
+        </div>
+        <ol id="ovLedger" class="ledger" aria-live="polite"><li><span class="claim">Loading recorded results…</span></li></ol>
+      </section>
+
+      <section class="box" aria-labelledby="ovRolesTitle">
+        <h2 id="ovRolesTitle" class="sec-title">Detect, prevent, mitigate, recover: which control does what</h2>
+        <p class="sec-lede">Seeing an attack is not stopping it. Each cell shows the measured evidence for the role a control
+          actually played; a dash means it is not that control's job.</p>
+        <div class="tbl-wrap"><table id="ovRoles" class="roles"></table></div>
+      </section>
+    </div>
+  </section>

@@ -3,10 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HIGH DAM — ICS Operations Dashboard</title>
+  <title>HIGH DAM — cyber-physical security testbed</title>
+  <script>
+    /* MVP13: apply the selected theme before first paint (no flash). */
+    try { if (localStorage.getItem("hd-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fonts.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='mvp12.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
 </head>
 <body data-status="connecting">
 
@@ -15,7 +20,7 @@
     <div class="brand">
       <span class="logo">▣</span>
       <span class="title">HIGH&nbsp;DAM</span>
-      <span class="subtitle">ICS / OT Operations Dashboard</span>
+      <span class="subtitle">Cyber-physical security testbed: dam, grid and fuel facility</span>
     </div>
     <div class="topmeta">
       <span id="activeAttack" class="chip chip-idle">no active attack</span>
@@ -25,7 +30,8 @@
         <button class="modebtn" data-mode="manual">Manual</button>
         <button class="modebtn" data-mode="monitoring">Monitor</button>
       </div>
-      <span class="tag">ISOLATED · EDUCATIONAL TESTBED · not real infrastructure</span>
+      <span class="tag">Fictional simulation, not real infrastructure</span>
+      <button id="themeBtn" class="present-btn" type="button" aria-pressed="false" title="Switch between the light and dark control-room palettes">Dark</button>
       <button id="presentBtn" class="present-btn" title="Presentation mode — enlarge everything for a projector" aria-pressed="false">Present</button>
       <span id="fresh" class="chip chip-idle" title="data freshness: last live update">● data —</span>
       <span id="conn" class="chip chip-idle">● connecting</span>
@@ -52,17 +58,20 @@
   </section>
 
   <!-- view tabs -->
-  <nav id="tabs">
-    <button class="tab tab-active" data-view="ops">Overview</button>
-    <button class="tab" data-view="arch">Architecture</button>
-    <button class="tab" data-view="grid">Grid impact</button>
-    <button class="tab" data-view="redblue">Security analysis</button>
-    <button class="tab" data-view="xzone">Cross-zone</button>
-    <button class="tab" data-view="gridc">Grid consequence</button>
+  <nav id="tabs" aria-label="Views">
+    <div class="tabgrp"><span class="tabgrp-k">Start here</span>
+      <button class="tab tab-active" data-view="overview">Overview</button></div>
+    <div class="tabgrp"><span class="tabgrp-k">Recorded experiments</span>
+      <button class="tab" data-view="xzone">Propagation experiment</button>
+      <button class="tab" data-view="redblue">Defense evidence</button></div>
+    <div class="tabgrp"><span class="tabgrp-k">Live testbed</span>
+      <button class="tab" data-view="ops">Live operations</button>
+      <button class="tab" data-view="arch">Dam architecture</button>
+      <button class="tab" data-view="grid">Live grid impact</button></div>
   </nav>
 
   <!-- ===================== OVERVIEW ===================== -->
-  <div id="view-ops" class="view">
+  <div id="view-ops" class="view hidden">
 
   <!-- C2: AT A GLANCE — three questions answered immediately -->
   <section id="glance" class="glance">
@@ -363,9 +372,12 @@
     </div>
   </section>
 
+  {% include "overview.html" %}
   {% include "mvp12.html" %}
 
   <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+  <script src="{{ url_for('static', filename='site.js') }}"></script>
+  <script src="{{ url_for('static', filename='overview.js') }}"></script>
   <script src="{{ url_for('static', filename='mvp12.js') }}"></script>
 </body>
 </html>

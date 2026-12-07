@@ -369,6 +369,7 @@ function connect() {
     updateCoverage(st.coverage || []);
     updateFeed(st.alerts || []);
     updateAttackLayer(st);
+    if (window.onLiveSnapshot) window.onLiveSnapshot(st);   // MVP13 Overview live chips
   };
 }
 
@@ -2037,13 +2038,25 @@ function centerMobileGridMap() {
   viewport.scrollLeft = Math.round((viewport.scrollWidth - viewport.clientWidth) / 2);
 }
 
+const VIEWS = ["overview", "xzone", "redblue", "ops", "arch", "grid"];
+const LIVE_VIEWS = ["ops", "arch", "grid"];          // banner + attack strip only make sense here
+const VIEW_ALIAS = { gridc: "xzone" };               // MVP12 deep link -> merged experiment page
 function setupTabs() {
-  const show = v => {
-    for (const b of document.querySelectorAll(".tab"))
-      b.classList.toggle("tab-active", b.dataset.view === v);
-    for (const name of ["ops", "arch", "grid", "redblue", "xzone", "gridc"])
+  const resolve = h => {                             // "#xzone/P1" -> view "xzone", argument "P1"
+    const base = (h || "").split("/")[0];
+    return VIEW_ALIAS[base] || (VIEWS.includes(base) ? base : "overview");
+  };
+  const show = (v, raw) => {
+    for (const b of document.querySelectorAll(".tab")) {
+      const on = b.dataset.view === v;
+      b.classList.toggle("tab-active", on);
+      if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    }
+    for (const name of VIEWS)
       document.getElementById("view-" + name).classList.toggle("hidden", v !== name);
-    if (window.mvp12Show) window.mvp12Show(v);
+    document.body.dataset.page = LIVE_VIEWS.includes(v) ? "live" : "recorded";
+    if (window.mvp12Show) window.mvp12Show(v, raw);
+    if (window.overviewShow) window.overviewShow(v);
     if (v === "grid") {
       refreshGrid();
       requestAnimationFrame(centerMobileGridMap);
@@ -2056,7 +2069,7 @@ function setupTabs() {
     });
   window.addEventListener("hashchange", () => {
     const h = location.hash.slice(1);
-    show(["arch", "grid", "redblue", "xzone", "gridc"].includes(h) ? h : "ops");
+    show(resolve(h), h);
   });
   window.addEventListener("resize", () => {
     if (!document.getElementById("view-grid").classList.contains("hidden")) {
@@ -2065,7 +2078,19 @@ function setupTabs() {
     }
   });
   const h = location.hash.slice(1);
-  show(["arch", "grid", "redblue", "xzone", "gridc"].includes(h) ? h : "ops");   // deep-links: /#arch /#grid /#redblue
+  show(resolve(h), h);   // deep-links: /#overview /#xzone (/#gridc) /#redblue /#ops /#arch /#grid
+}
+
+function setupTheme() {
+  const btn = document.getElementById("themeBtn");
+  if (!btn) return;
+  const dark = document.documentElement.dataset.theme === "dark";
+  btn.setAttribute("aria-pressed", dark ? "true" : "false");
+  btn.textContent = dark ? "Light" : "Dark";
+  btn.addEventListener("click", () => {
+    try { localStorage.setItem("hd-theme", dark ? "light" : "dark"); } catch (e) { /* ignore */ }
+    location.reload();   // SVG mimics read colour tokens when built; a reload rebuilds them in the new palette
+  });
 }
 
 function setupPresent() {
@@ -2084,5 +2109,5 @@ function setupPresent() {
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  buildDams(); buildArch(); buildGrid(); setupTabs(); setupControls(); setupPresent(); loadMvp8(); connect();
+  buildDams(); buildArch(); buildGrid(); setupTheme(); setupTabs(); setupControls(); setupPresent(); loadMvp8(); connect();
 });

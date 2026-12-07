@@ -4,28 +4,13 @@
    dataviz validator for light (--panel #eceef0) and dark (#1f252b) surfaces; see
    evidence/MVP12/palette_validation.txt. Alarm amber/red stay reserved for state. */
 .mz-root {
-  --mz-cyber: #6a4ce2;
-  --mz-phys:  #00b894;
-  --mz-phys-ink: #006b57;     /* text-safe aqua for labels beside the mark */
-  --mz-biz:   #656e77;
+  /* MVP13: role tokens come from dashboard.css (:root and [data-theme="dark"]) — one theme for the site */
+  --mz-cyber: var(--cyber); --mz-phys: var(--energy); --mz-phys-ink: var(--energy-ink); --mz-biz: var(--biz);
   --mz-bg: var(--bg); --mz-panel: var(--panel); --mz-ink: var(--ink);
   --mz-ink-dim: var(--ink-dim); --mz-ink-mute: var(--ink-mute);
   --mz-line: var(--line); --mz-line-soft: var(--line-soft); --mz-well: var(--well);
   --mz-warn: var(--warn); --mz-crit: var(--crit); --mz-crit-fill: var(--crit-fill);
   background: var(--mz-bg); color: var(--mz-ink);
-  padding: 12px 16px 20px; gap: 10px;
-}
-/* Dark is a SELECTED set of steps (not an automatic flip of the light ones). */
-.mz-root[data-theme="dark"] {
-  color-scheme: dark;
-  --mz-cyber: #9887ef;
-  --mz-phys:  #00a888;
-  --mz-phys-ink: #3fd1b0;
-  --mz-biz:   #9aa3ab;
-  --mz-bg: #161b20; --mz-panel: #1f252b; --mz-ink: #e8ecef;
-  --mz-ink-dim: #b9c1c8; --mz-ink-mute: #9aa3ab;
-  --mz-line: #4a545d; --mz-line-soft: #343c44; --mz-well: #272e35;
-  --mz-warn: #f0a531; --mz-crit: #ff6b6b; --mz-crit-fill: #4a1c20;
 }
 .mz-root .panel { background: var(--mz-panel); border-color: var(--mz-line-soft); }
 .mz-root .panel-label { color: var(--mz-ink-dim); }
@@ -182,3 +167,12 @@
   .mz-scen .grp-k { flex-basis: 100%; }
   .mz-table { overflow-x: auto; }
 }
+
+/* MVP13 additions */
+.row-sel { fill: var(--mz-ink); opacity: .07; }
+.gc-chart .cur { stroke: var(--mz-ink); stroke-width: 2; }
+.gc-states span.sel { outline: 2px solid var(--mz-ink); outline-offset: 1px; }
+.crit { color: var(--crit); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.xp-pick { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mz-events { max-height: 640px; }

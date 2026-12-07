@@ -26,6 +26,15 @@
   --water:   #3e6076;    /* reservoir, flows */
   --water-fill:#6e8ea2;
 
+  /* MVP13 roles: the two link languages that never mix (validated, see evidence/MVP12+13) */
+  --cyber:      #6a4ce2;   /* simulated cyber path (series A) */
+  --energy:     #00b894;   /* energy / physical dependency (series B) */
+  --energy-ink: #006b57;   /* text-safe energy colour */
+  --energy-tint:#bfe9dc;   /* powered district fill */
+  --biz:        #656e77;   /* business tie (dotted) */
+  --blackout:   #2b3238;   /* no supply */
+  --on-ink:     #ffffff;   /* text on solid status fills */
+
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -1967,3 +1976,37 @@ input:focus-visible,
   }
   .blink { animation: none !important; opacity: 1 !important; }
 }
+
+
+/* ===================== MVP13: selected dark palette (not an automatic flip) =====================
+   Applied as html[data-theme="dark"] by the theme switch in the top bar. Same roles, dark steps. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #161b20; --panel: #1f252b; --panel2: #252c33; --well: #272e35;
+  --line: #4a545d; --line-soft: #343c44;
+  --ink: #e8ecef; --ink-dim: #b9c1c8; --ink-mute: #9aa3ab;
+  --normal: #b9c1c8; --info: #7fa3b8;
+  --warn: #f0a531; --warn-fill: #5a4216; --crit: #ff6b6b; --crit-fill: #4a1c20;
+  --water: #7fa3b8; --water-fill: #4f7186;
+  --blue: #8fb3d9;
+  --cyber: #9887ef; --energy: #00a888; --energy-ink: #3fd1b0; --energy-tint: #144a3e;
+  --biz: #9aa3ab; --blackout: #0e1215; --on-ink: #10151a;
+  --shadow-card: none;
+}
+:root[data-theme="dark"] .btn-launch, :root[data-theme="dark"] .camp-on,
+:root[data-theme="dark"] .present-btn[aria-pressed="true"] { color: #10151a; }
+
+/* MVP13 grouped navigation: the group label says how to read the tabs (recorded vs live). */
+#tabs { align-items: stretch; gap: 0; flex-wrap: wrap; }
+.tabgrp { display: flex; align-items: stretch; border-right: 1px solid var(--line-soft); padding-right: 6px; margin-right: 6px; }
+.tabgrp:last-child { border-right: 0; }
+.tabgrp-k { align-self: center; font-size: 11px; color: var(--ink-mute); padding: 0 6px 0 4px; white-space: nowrap; }
+@media (max-width: 760px) {
+  #tabs { overflow-x: auto; flex-wrap: nowrap; }
+  .tabgrp-k { display: none; }
+  .tab { padding: 10px 10px; white-space: nowrap; }
+}
+/* Live-only chrome is hidden on recorded pages so recorded results never look live. */
+body[data-page="recorded"] #spillBanner,
+body[data-page="recorded"] #atkStrip { display: none !important; }
+#tabs, #topbar, #atkStrip, #spillBanner { flex-shrink: 0; }   /* never let the body flex column squeeze the nav */

@@ -1,106 +1,84 @@
-  <!-- ===================== MVP12 P1 — CROSS-ZONE VIEW ===================== -->
-  <section id="view-xzone" class="view hidden mz-root" data-theme="light" aria-labelledby="xzTitle">
-    <header class="mz-head">
-      <div>
-        <h2 id="xzTitle" class="mz-title">Cross-zone trust and what actually crosses it</h2>
-        <p class="mz-sub">A cyber path needs a modeled trust relationship and an open conduit. A physical
-          consequence needs only an electrical supply. Recorded runs, 10 seeds per scenario.</p>
-      </div>
-      <div class="mz-tools">
-        <span class="mz-sim">Simulated, fictional zones and facilities</span>
-        <button class="mz-theme" type="button" aria-pressed="false">Dark panel</button>
-      </div>
-    </header>
+  <!-- ===================== MVP13 — PROPAGATION EXPERIMENT (merges MVP12 Cross-zone + Grid consequence) ===================== -->
+  <section id="view-xzone" class="view hidden mz-root" aria-labelledby="xpTitle">
+    <div class="pg">
+      <header class="pg-head">
+        <div>
+          <h1 id="xpTitle" class="pg-title">Propagation experiment: does the attack travel over the network, the power line, or both?</h1>
+          <p class="pg-lede">Pick a defense setup, then step through a recorded run. The violet path shows what the vendor
+            identity could reach; the aqua path shows where energy still flows. Lowmarsh can only be reached by the second.</p>
+        </div>
+        <span class="prov-tag rec">Recorded runs: 8 scenarios, 10 seeds each</span>
+      </header>
 
-    <div class="mz-scen" role="radiogroup" aria-label="Scenario">
-      <!-- filled by mvp12.js from the recorded scenarios -->
-    </div>
+      <div class="box">
+        <div class="mz-scen" role="radiogroup" aria-label="Scenario"></div>
+        <div class="xp-pick">
+          <p id="xpDesc" class="sec-lede" style="margin:6px 0 0"></p>
+          <label class="mz-seed">Seed <select id="gcSeed" aria-label="Recorded seed"></select></label>
+        </div>
+      </div>
 
-    <div class="mz-main">
-      <figure class="panel mz-arch">
-        <figcaption class="panel-label">Zones, conduits and dependencies
-          <span class="mz-key">
-            <span class="k-cyber">Simulated cyber path</span>
-            <span class="k-phys">Simulated physical dependency</span>
+      <div class="xp-grid">
+        <figure class="box" style="margin:0">
+          <div class="key" aria-hidden="true">
+            <span class="k-cy">Cyber path granted</span>
+            <span class="k-en">Energy flowing</span>
+            <span class="k-off">No flow or not reached</span>
+            <span class="k-probe">Attempt with no conduit</span>
             <span class="k-biz">Business tie, no access</span>
-          </span>
-        </figcaption>
-        <svg id="mzArch" viewBox="0 0 960 425" role="img"
-             aria-label="Fictional zone diagram: vendor, remote-access DMZ, dam control and safety zones, the REGION WEST grid, and the network-isolated Lowmarsh facility"></svg>
-        <p class="mz-foot" id="mzArchNote"></p>
-      </figure>
+          </div>
+          <div class="site-scroll"><svg id="xpSite" class="site-svg" role="img" aria-describedby="xpNowText"></svg></div>
+          <div class="scrub">
+            <button id="xpPlay" class="btn2" type="button" aria-pressed="false">Play</button>
+            <label for="xpStep" class="dim" style="font-size:13px">Time in run</label>
+            <input id="xpStep" type="range" min="0" max="29" step="1" value="0">
+            <span id="xpT" class="t" aria-live="off">t 10 s of 300 s</span>
+          </div>
+          <dl class="xp-now" id="xpNow"></dl>
+          <p id="xpNowText" class="sr-only" aria-live="polite"></p>
+        </figure>
 
-      <section class="panel mz-timeline" aria-labelledby="mzTlTitle">
-        <h3 class="panel-label" id="mzTlTitle">Campaign, step by step</h3>
-        <ol id="mzEvents" class="mz-events"></ol>
+        <section class="box mz-timeline" aria-labelledby="mzTlTitle">
+          <h2 class="sec-title" id="mzTlTitle" style="font-size:15px">Cyber events in this run</h2>
+          <p class="sec-lede" style="font-size:12px">Each request the vendor identity made, the policy decision and the
+            ATT&amp;CK for ICS technique it represents. Faded events have not happened yet at the selected time.</p>
+          <ol id="mzEvents" class="mz-events"></ol>
+        </section>
+      </div>
+
+      <section class="box gc-chart-panel" aria-labelledby="gcChartTitle">
+        <div class="mz-reach-head">
+          <h2 class="sec-title" id="gcChartTitle" style="font-size:15px">Supply and demand in REGION WEST, MW per 10 s step</h2>
+          <div class="mz-legend" aria-hidden="true">
+            <span><i class="sw sw-line"></i>Dam generation available (30 s mean of reg 11)</span>
+            <span><i class="sw sw-dash"></i>Demand</span>
+            <span><i class="sw sw-phys"></i>Delivered</span>
+            <span><i class="sw sw-shed"></i>Shed load</span>
+          </div>
+        </div>
+        <p class="sec-lede" style="font-size:12px">Simplified aggregate supply-and-demand model, not a power-flow study.
+          Hover to read a step; click to move the drawing to it.</p>
+        <div id="gcChart" class="gc-chart"></div>
+        <div id="gcStates" class="gc-states" aria-label="Lowmarsh state per step"></div>
+        <h3 class="sec-title" style="font-size:14px;margin-top:14px"><span>Loads at <span id="gcAt">the selected step</span>, shed in priority order</span></h3>
+        <div id="gcLoads" class="mz-table"></div>
+      </section>
+
+      <section class="box mz-reach" aria-labelledby="mzReachTitle">
+        <div class="mz-reach-head">
+          <h2 class="sec-title" id="mzReachTitle" style="font-size:15px">Cyber reach and physical reach by defense setup</h2>
+          <div class="mz-legend" aria-hidden="true">
+            <span><i class="sw sw-cyber"></i>Cyber reach: assets the vendor identity was granted</span>
+            <span><i class="sw sw-phys"></i>Physical reach: grid loads left short of power</span>
+          </div>
+          <button class="mz-tablebtn btn2" type="button" aria-pressed="false" aria-controls="mzReachTable">Show table</button>
+        </div>
+        <div id="mzReach" class="mz-reach-chart"></div>
+        <div id="mzReachTable" class="mz-table hidden"></div>
+        <p class="mz-foot">Two separate measurements on one count axis; they are never added together. Means over 10
+          recorded seeds (they did not vary between seeds). Monitoring detects but does not block, so its bars match
+          permissive access.</p>
       </section>
     </div>
-
-    <section class="panel mz-reach" aria-labelledby="mzReachTitle">
-      <div class="mz-reach-head">
-        <h3 class="panel-label" id="mzReachTitle">Propagation reach by defense configuration</h3>
-        <div class="mz-legend" aria-hidden="true">
-          <span><i class="sw sw-cyber"></i>Cyber reach: assets the vendor identity was granted</span>
-          <span><i class="sw sw-phys"></i>Physical reach: grid loads with unserved demand</span>
-        </div>
-        <button class="mz-tablebtn" type="button" aria-pressed="false" aria-controls="mzReachTable">Show table</button>
-      </div>
-      <div id="mzReach" class="mz-reach-chart"></div>
-      <div id="mzReachTable" class="mz-table hidden"></div>
-      <p class="mz-foot">Two separate measurements on one count axis, never summed. Values are means over
-        10 recorded seeds (they did not vary across seeds). Monitoring detects but does not block, so its
-        bars match permissive access.</p>
-    </section>
-    <div class="mz-tip hidden" role="tooltip"></div>
-  </section>
-
-  <!-- ===================== MVP12 P1 — GRID CONSEQUENCE VIEW ===================== -->
-  <section id="view-gridc" class="view hidden mz-root" data-theme="light" aria-labelledby="gcTitle">
-    <header class="mz-head">
-      <div>
-        <h2 id="gcTitle" class="mz-title">Grid consequence, REGION WEST</h2>
-        <p class="mz-sub">Simplified aggregate supply-and-demand model fed by the dam engine's own
-          generation signal. Not a power-flow model.</p>
-      </div>
-      <div class="mz-tools">
-        <span class="mz-sim">Simulated, fictional grid</span>
-        <label class="mz-seed">Seed
-          <select id="gcSeed"></select>
-        </label>
-        <button class="mz-theme" type="button" aria-pressed="false">Dark panel</button>
-      </div>
-    </header>
-
-    <div class="mz-scen" role="radiogroup" aria-label="Scenario"></div>
-
-    <div class="gc-top">
-      <section class="panel gc-consumer" aria-live="polite" aria-labelledby="gcConTitle">
-        <h3 class="panel-label" id="gcConTitle">Lowmarsh Fuel Processing Facility</h3>
-        <div id="gcConsumer"></div>
-      </section>
-      <section class="panel gc-kpis" aria-labelledby="gcKpiTitle">
-        <h3 class="panel-label" id="gcKpiTitle">This run</h3>
-        <dl id="gcKpis" class="gc-kpi-list"></dl>
-      </section>
-    </div>
-
-    <section class="panel gc-chart-panel" aria-labelledby="gcChartTitle">
-      <div class="mz-reach-head">
-        <h3 class="panel-label" id="gcChartTitle">Supply and demand, MW per 10 s dispatch step</h3>
-        <div class="mz-legend" aria-hidden="true">
-          <span><i class="sw sw-line"></i>Available dam generation (30 s mean of reg 11)</span>
-          <span><i class="sw sw-dash"></i>Demand</span>
-          <span><i class="sw sw-phys"></i>Delivered</span>
-          <span><i class="sw sw-shed"></i>Shed load</span>
-        </div>
-      </div>
-      <div id="gcChart" class="gc-chart"></div>
-      <div id="gcStates" class="gc-states" aria-label="Consumer state per step"></div>
-    </section>
-
-    <section class="panel" aria-labelledby="gcLoadTitle">
-      <h3 class="panel-label" id="gcLoadTitle"><span>Loads at <span id="gcAt">the last step</span>, shed in priority order (hover the chart to move)</span></h3>
-      <div id="gcLoads" class="mz-table"></div>
-    </section>
     <div class="mz-tip hidden" role="tooltip"></div>
   </section>
