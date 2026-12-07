@@ -33,3 +33,9 @@ Example verdicts (seed 0), as rendered:
 ## Note
 The SIS trip count on HIGH runs is the recorded `sis_trips` value (for example 65 in P2 seed 0). It counts each
 re-trip, because the level climbs back to the trip point repeatedly while the gate is held shut.
+
+## Follow-up: SIS trip count explained on screen
+On HIGH DAM runs a note under the drawing explains the high trip count from the run record ("Why 65 SIS trips…
+about every 1.4 s… intended trip-and-reset cycle, not a fault"). Verified against the engine by replaying P2 seed 0
+in-process: 65 trips, all 65 inside the 90 s forced-gate window (t 82.7 to 172.7 s), median interval 1.4 s, none
+outside it. UI test now 174 passed, 0 failed (2 new checks: note shown on P2 with the recorded count, hidden on GRAND).

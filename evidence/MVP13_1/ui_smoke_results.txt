@@ -164,6 +164,8 @@
   PASS S1: verdict derived from run (mentions vendor reach)
   PASS S2: verdict says blocked at segmentation
   PASS S2: no asset shown as allowed-not-attempted behind a blocked conduit
+  PASS P2: SIS trip count explained on screen
+  PASS P1 (GRAND): no SIS trip note
   PASS reach definition shown under the drawing
   PASS keyboard focus ring visible on a tab
   PASS theme switch to dark
@@ -171,4 +173,4 @@
   PASS 0 console errors during interactions
   PASS no running animations on Overview with reduced motion
 
-172 passed, 0 failed
+174 passed, 0 failed

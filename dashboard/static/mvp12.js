@@ -265,6 +265,15 @@
     document.getElementById("xpNowText").textContent = "At t " + s.t + " s: cyber reach " + st._reachedN +
       " assets, dam generation " + fmt(s.gen) + " MW, delivered " + fmt(s.delivered) + " of " + fmt(s.demand) +
       " MW, Lowmarsh " + STATE_TXT[cstate] + ".";
+    // Why the SIS trip count is high (HIGH DAM runs only): values from the run record
+    const sn = document.getElementById("xpSisNote");
+    const n = r.dam_result.sis_trips, hold = r.initial_conditions.hold_s;
+    if (st.sis.present && n > 1 && r.dam_event.applied) {
+      sn.textContent = "Why " + n + " SIS trips: the attack holds the gate shut for " + fmt(hold, 0) + " s, so after each emergency " +
+        "release the level climbs back to the 90 % trip point and the SIS trips again (resets at 80 %), about every " +
+        fmt(hold / n, 1) + " s. This is the intended trip-and-reset cycle, not a fault; the reservoir never spilled.";
+      sn.classList.remove("hidden");
+    } else sn.classList.add("hidden");
     drawEvents(r, st._T);
     const th = thesis(r);
     const tEl = document.getElementById("xpThesis");

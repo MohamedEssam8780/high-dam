@@ -183,6 +183,14 @@ def main():
         pg.wait_for_timeout(250)
         check("S2: verdict says blocked at segmentation", "segmentation boundary" in pg.inner_text("#xpThesis"))
         check("S2: no asset shown as allowed-not-attempted behind a blocked conduit", "allowed, not attempted" not in (pg.text_content("#xpSite") or ""))
+        pg.click('#view-xzone .mz-scen button[data-sid="P2"]')
+        pg.wait_for_timeout(250)
+        n2 = m12["runs"]["P2"][0]["dam_result"]["sis_trips"]
+        check("P2: SIS trip count explained on screen", pg.is_visible("#xpSisNote") and
+              ("Why %d SIS trips" % n2) in pg.inner_text("#xpSisNote"))
+        pg.click('#view-xzone .mz-scen button[data-sid="P1"]')
+        pg.wait_for_timeout(250)
+        check("P1 (GRAND): no SIS trip note", not pg.is_visible("#xpSisNote"))
         check("reach definition shown under the drawing", "not every asset the policy would" in pg.inner_text("#view-xzone"))
 
         # 6) keyboard focus is visible on the tabs
