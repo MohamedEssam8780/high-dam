@@ -1240,7 +1240,7 @@ function updateDeception(st, now) {
     if (p && p.rx >= since - 1) {
       const lat = a && a.first_alert && a.first_alert["Physics Detector"];
       pd.className = "decep-ev hit";
-      pd.innerHTML = `<b>PHYSICS DETECTOR ALERT ${p.ts}</b>${lat !== undefined ? ` — first alert +${lat} s after the attack began` : ""}`
+      pd.innerHTML = `<b>Physics detector alert ${p.ts}</b>${lat !== undefined ? ` — first alert +${lat} s after the attack began` : ""}`
         + `<br>${escapeHtml(p.text)}`;
     } else {
       pd.className = "decep-ev";
@@ -1790,7 +1790,7 @@ const RB_ATTACKS = [
 const RB_RECON = { key: "recon", prefix: "recon", name: "R0 · Recon / discovery",
   tech: ["T0846", "T0888", "T0801"],
   target: "port sweep · unit-id sweep (HT-1) · register-map sweep (HT-2) · process-image poll 0..15 (HT-3)" };
-const LAYERS = [["Honeypot", "HONEYPOT", "hp"], ["IDS", "IDS", "ids"], ["Physics Detector", "PHYSICS DET.", "pd"], ["Alarm Monitor", "ALARM INTEG.", "am"], ["SIS", "IND. SIS", "sis"]];
+const LAYERS = [["Honeypot", "Honeypot", "hp"], ["IDS", "IDS", "ids"], ["Physics Detector", "Physics detector", "pd"], ["Alarm Monitor", "Alarm integrity", "am"], ["SIS", "Independent SIS", "sis"]];
 let MV8 = {};
 function loadMvp8() {
   fetch("/api/mvp8").then(r => r.json()).then(rows => {
@@ -1851,7 +1851,7 @@ function rbOutcomeCell(rec, ag, dam) {
 }
 
 function rbMatrix(st, recs, dam) {
-  const head = `<tr><th></th>${LAYERS.map(([, lbl]) => `<th class="blue">${lbl}</th>`).join("")}<th class="out">PLANT OUTCOME</th></tr>`;
+  const head = `<tr><th></th>${LAYERS.map(([, lbl]) => `<th class="blue">${lbl}</th>`).join("")}<th class="out">Plant outcome</th></tr>`;
   const live = st.attack && st.attack.target === dam ? st.attack : null;
   const rows = [RB_RECON, ...RB_ATTACKS].map(a => {
     const rec = rbLatest(recs, a, dam);
@@ -1930,7 +1930,7 @@ function rbEarly(recs) {
   const gR = cyc.find(r => r.target === "grand" && r.name.startsWith("recon"));
   const ev = [
     ["recon starts (HIGH)", 0, "red"],
-    hp !== null ? ["HONEYPOT ALERT", hp, "hp"] : null,
+    hp !== null ? ["Honeypot alert", hp, "hp"] : null,
     gR ? [`same recon on GRAND — ${(gR.alerts && Object.keys(gR.alerts).length) ? "alerted?!" : "silent"}`, gR.started - t0, "grand"] : null,
     firstWrite ? [`first write to the process (${firstWrite.name})`, firstWrite.t, "red"] : null,
     ids ? [`IDS first alert (${ids.name})`, ids.t, "ids"] : null,

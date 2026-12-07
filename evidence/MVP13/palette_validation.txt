@@ -1,0 +1,18 @@
+[["#6a4ce2", "#00b894"], "light", "#eceef0"] 
+  {"report": [["Lightness band", true, "all 2 inside L 0.43\u20130.78"], ["Chroma floor", true, "all 2 >= 0.1"], ["CVD separation", "pass", "worst adjacent #00b894\u2194#6a4ce2 \u0394E 27.0 (deutan) \u00b7 tritan 20.5"], ["Normal-vision floor", "pass", "worst adjacent #00b894\u2194#6a4ce2 \u0394E 33.7 (normal)"], ["Contrast vs surface", "relief", "below 3:1 \u2014 relief required (visible labels or table view): [[\"#00b894\",2.18]]"]], "ok": true}
+[["#6a4ce2", "#00b894"], "light", "#e2e5e8"] 
+  {"report": [["Lightness band", true, "all 2 inside L 0.43\u20130.78"], ["Chroma floor", true, "all 2 >= 0.1"], ["CVD separation", "pass", "worst adjacent #00b894\u2194#6a4ce2 \u0394E 27.0 (deutan) \u00b7 tritan 20.5"], ["Normal-vision floor", "pass", "worst adjacent #00b894\u2194#6a4ce2 \u0394E 33.7 (normal)"], ["Contrast vs surface", "relief", "below 3:1 \u2014 relief required (visible labels or table view): [[\"#00b894\",2]]"]], "ok": true}
+[["#9887ef", "#00a888"], "dark", "#1f252b"] 
+  {"report": [["Lightness band", true, "all 2 inside L 0.48\u20130.7"], ["Chroma floor", true, "all 2 >= 0.1"], ["CVD separation", "pass", "worst adjacent #00a888\u2194#9887ef \u0394E 15.1 (deutan) \u00b7 tritan 10.0"], ["Normal-vision floor", "pass", "worst adjacent #00a888\u2194#9887ef \u0394E 23.7 (normal)"], ["Contrast vs surface", "pass", "all 2 >= 3:1"]], "ok": true}
+[["#9887ef", "#00a888"], "dark", "#252c33"] 
+  {"report": [["Lightness band", true, "all 2 inside L 0.48\u20130.7"], ["Chroma floor", true, "all 2 >= 0.1"], ["CVD separation", "pass", "worst adjacent #00a888\u2194#9887ef \u0394E 15.1 (deutan) \u00b7 tritan 10.0"], ["Normal-vision floor", "pass", "worst adjacent #00a888\u2194#9887ef \u0394E 23.7 (normal)"], ["Contrast vs surface", "pass", "all 2 >= 3:1"]], "ok": true}
+
+Validator: dataviz skill scripts/validate_palette.js validate(palette,{mode,surface}), run as an ES module in
+headless Chromium (no node on this host). Same two-slot categorical pair as MVP12, now one site-wide role:
+  slot A = CYBER path (violet), slot B = ENERGY / physical dependency (aqua).
+Surfaces checked: light --panel #eceef0 (charts, boxes) and --panel2 #e2e5e8 (grid zone of the site drawing);
+dark --panel #1f252b and --panel2 #252c33.
+Light aqua is below 3:1 on both light surfaces → relief rule: the reach chart ships direct value labels + a table
+view, the grid chart ships right-edge direct labels + per-step load table, and text in aqua uses the text-safe
+--energy-ink (#006b57, 5.6:1 light / #3fd1b0, 8.1:1 dark). Status colours (amber warn, red critical, blackout) are
+reserved for states and never used for a series; every state carries a text label.
