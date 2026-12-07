@@ -1,0 +1,9 @@
+scenario_id,label,config_id,dam,n,cyber_reach_mean,allowed_mean,denied_mean,blocked_mean,monitor_detection_rate,detection_latency_mean_s,physical_reach_mean,unserved_mwh_mean,unserved_mwh_sd,energy_served_mwh_mean,peak_shed_mw_mean,consumer_shutdown_rate,spill_rate,cyber_transitions_to_consumer_allowed
+N1,"Negative control: same event, consumer on independent supply",NONE,GRAND,10,0,0,0,0,0.0,,2,0.9623,0.0406,1.121,17.0,0.0,1.0,0
+P1,"Physical-only: dam unit loss, consumer grid-dependent",NONE,GRAND,10,0,0,0,0,0.0,,3,1.4972,0.0639,1.3361,26.0,1.0,1.0,0
+P2,Physical-only with independent SIS (HIGH),NONE,HIGH,10,0,0,0,0,0.0,,3,0.5697,0.0132,2.2636,26.0,1.0,0.0,0
+S1,Permissive vendor access (no segmentation),A-PERMISSIVE,GRAND,10,4,4,0,0,0.0,,3,1.4972,0.0639,1.3361,26.0,1.0,1.0,0
+S2,Segmentation enforced,C-SEGMENTED,GRAND,10,1,1,0,3,0.0,,0,0.0,0.0,2.8333,0.0,0.0,0.0,0
+S3,Segmentation + monitoring,CD-SEG+MON,GRAND,10,1,1,0,3,1.0,0.85,0,0.0,0.0,2.8333,0.0,0.0,0.0,0
+S4,Least privilege,B-LEAST-PRIV,GRAND,10,2,2,2,0,0.0,,0,0.0,0.0,2.8333,0.0,0.0,0.0,0
+S5,Monitoring only (permissive access),D-MONITORED,GRAND,10,4,4,0,0,1.0,0.85,3,1.4972,0.0639,1.3361,26.0,1.0,1.0,0

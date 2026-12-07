@@ -280,7 +280,9 @@ def plot(recs):
     ax.set_xticks(list(x)); ax.set_xticklabels(labels, rotation=15, ha="right")
     ax.set_ylabel("detection rate (% of trials)")
     ax.set_title("Detection rate on HIGH DAM")
-    ax.set_ylim(0, 108); ax.legend(fontsize=7); ax.grid(axis="y", alpha=0.2)
+    ax.set_ylim(0, 108); ax.legend(
+        fontsize=7, loc="upper center", bbox_to_anchor=(0.5, -0.20))
+    ax.grid(axis="y", alpha=0.2)
 
     fig.suptitle("HIGH DAM / GRAND DAM — detection & containment metrics "
                  "(N=%d trials/cell, real Modbus runs)" % recs[0]["n"],
@@ -291,7 +293,8 @@ def plot(recs):
              "Attack 4 = PREVENTION story (attacker modifies that limit off, T0836; "
              "only HIGH's independent SIS stops the spill).",
              ha="center", fontsize=8, color="0.3")
-    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    fig.subplots_adjust(left=0.07, right=0.98, bottom=0.30, top=0.88,
+                        wspace=0.32)
     os.makedirs(os.path.dirname(PLOT), exist_ok=True)
     fig.savefig(PLOT, dpi=120)
     print("saved plot -> %s" % os.path.relpath(PLOT, ROOT))

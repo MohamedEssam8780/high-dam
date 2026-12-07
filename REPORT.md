@@ -16,20 +16,21 @@ raising: *when an attacker can write to the control network, what actually keeps
 the process safe?*
 
 Two identical simulated dams are run side by side: **HIGH DAM** (defended) and
-**GRAND DAM** (undefended). A four-stage attack chain — reconnaissance,
-unauthorized command, manipulation of the operator's view, stealthy drift, and
-finally inhibition of the safety function — is executed with real Modbus/TCP
-traffic against both, and each stage is mapped to MITRE ATT&CK for ICS. Three
-defenses protect HIGH DAM: a Modbus write **IDS**, an independent **physics
-detector** that refuses to trust the reported level, and an isolated **Safety
-Instrumented System (SIS)**.
+**GRAND DAM** (undefended). Five attacks — unauthorized command, manipulation
+of the operator's view, stealthy drift, inhibition of the safety function, and
+alarm suppression — plus reconnaissance are executed with real Modbus/TCP
+traffic against both, and mapped to MITRE ATT&CK for ICS. Five defense layers
+protect HIGH DAM: a Modbus write **IDS**, an independent **physics detector**, a
+**honeypot with honeytokens** for early reconnaissance warning, an
+**alarm-integrity monitor**, and an isolated **Safety Instrumented System (SIS)**.
 
-Across **N = 10 repeated real trials per scenario (90 runs total)**, two
-complementary results emerge. For attacks 1–3 the story is **detection**: HIGH
-DAM catches every attack (IDS 100 %, physics detector 100 %, 0 % false positives
-on normal operation) while GRAND DAM is blind — but the *physical* impact is
-capped on **both** dams by the PLC's own control-layer software limit, so
-neither overflows. For attack 4 the story is **prevention**: the attacker first
+Across **N = 10 repeated real trials per cell (90 runs total for A1–A4 and the
+quiet baseline)**, two complementary results emerge. For attacks 1–3 the story
+is **detection**: HIGH DAM's IDS detects 100 % of writes; the Physics Detector
+detects 90–100 % depending on attack, while GRAND DAM has no detectors — but the
+*physical* impact is capped on **both** dams by the PLC's own control-layer
+software limit, so neither overflows. For attack 4 the story is **prevention**:
+the attacker first
 *disables* that control-layer safety (ATT&CK **T0836 Modify Parameter**,
 achieving **T0837 Loss of Protection / T0880 Loss of Safety**), after which only HIGH DAM's
 **independent** SIS prevents the spill (overflow 0 % vs 100 % on GRAND DAM). This
@@ -60,15 +61,17 @@ the only variable between them is the defense posture.
    │        └──────────────►│   PLC   │ bang-bang  │     │        └──► PLC ──► registers  │
    │                        │ + reg 6 │ + software  │     │             (same logic)      │
    │                        │  safety │   trip      │     │                                │
-   │                        └────┬────┘             │     │   NO IDS · NO physics detector │
-   │   reg 5 (reported)  ┌───────┴───────┐          │     │   NO independent SIS           │
+   │                        └────┬────┘             │     │   NO IDS / Physics Detector    │
+   │   reg 5 (reported)  ┌───────┴───────┐          │     │   NO honeypot / alarm monitor   │
+   │                                               │     │   NO independent SIS           │
    │        ▼            ▼               ▼          │     └────────────────────────────────┘
    │   ┌────────┐  ┌──────────┐   ┌─────────────┐   │
    │   │  HMI   │  │ Modbus   │   │   Physics   │   │          DEFENSES (HIGH DAM only)
    │   │ (reads │  │  IDS     │   │  Detector   │   │   ① IDS           — unauthorized writes
    │   │ reg 5) │  │ (sniff)  │   │ (reg5 vs    │   │   ② Physics Det.  — forged / impossible view
-   │   └────────┘  └──────────┘   │  model)     │   │   ③ Independent SIS — prevents overflow
-   │                              └─────────────┘   │
+   │   └────────┘  └──────────┘   │  model)     │   │   ③ Honeypot      — recon honeytokens
+   │                              └─────────────┘   │   ④ Alarm monitor — suppressed alarm
+   │                                                 │   ⑤ Independent SIS — prevents overflow
    │   ╔═══════════════════════════════════════╗   │
    │   ║ SAFETY NETWORK 127.0.0.1:5021 (isolated)║  │   reg 6 = PLC software safety (BPCS layer,
    │   ║   independent SIS  ◄── true level ──┐  ║   │           writable from control net → defeatable)
@@ -134,7 +137,8 @@ Each stage maps to **MITRE ATT&CK for ICS**:
 | 5 | **Alarm suppression** (`attack5`) — drive the level into danger while continuously holding the high-high **danger-alarm register (reg 16)** at 0, so the alarm never annunciates (distinct from A2: the level reads truthfully, only the alarm is hidden) | **T0878 Alarm Suppression** (+ T0831) |
 
 The chain escalates deliberately: from *being noisy* (1), to *lying to the
-operator* (2–3), to *removing the safety that was silently saving the plant* (4).
+operator* (2–3), to *removing the safety that was silently saving the plant* (4),
+and finally *hiding the danger alarm* (5).
 
 ---
 
@@ -151,6 +155,14 @@ operator* (2–3), to *removing the safety that was silently saving the plant* (
    over a sliding window, and alerts when the reported change diverges beyond a
    threshold. Catches manipulation of view (T0832) that the IDS cannot *see*.
 
+3. **Honeypot + honeytokens** (`defense/honeypot.py`) — serves decoy unit IDs,
+   engineering registers and maintenance-status registers that legitimate
+   readers do not access. Its passive sensor alerts on real reads/scans of
+   these tokens, including reconnaissance that the write IDS intentionally
+   ignores. In the verified D7 run, HIGH alerted about 0.3 s after recon began
+   and about 21.7 s before the first process write; GRAND has no sensor and
+   detects none.
+
 4. **Alarm-Integrity monitor** (`defense/alarm_monitor.py`) — reads the true
    level (reg 0) and the danger alarm (reg 16) on two separate single-register
    reads (never touching the honeytoken tail 14-15) and alerts **T0878** when a
@@ -158,7 +170,7 @@ operator* (2–3), to *removing the safety that was silently saving the plant* (
    the write-IDS sees only as generic writes and the Physics Detector is not
    designed for.
 
-3. **Independent SIS** (`defense/sis.py`) — the only **preventive** control. On
+5. **Independent SIS** (`defense/sis.py`) — the only **preventive** control. On
    an isolated channel, it reads the true level from its own sensor feed, trips
    on an absolute threshold, and engages the emergency relief regardless of what
    the PLC or attacker commands. It cannot be reached or inhibited from the
@@ -177,7 +189,7 @@ operator* (2–3), to *removing the safety that was silently saving the plant* (
    > Failure modes are exercised in `tests/test_sis.py` (BPCS-failed and
    > lost-measurement cases).
 
-Defenses 1–2 are detection; defense 3 is prevention. The distinction is the
+Defenses 1–4 are detection; defense 5 is prevention. The distinction is the
 whole point of the results.
 
 ---
@@ -192,19 +204,19 @@ whole point of the results.
   live registers. Nothing is hardcoded or asserted. (During development a
   detection sweep was once accidentally rigged by write-ordering; it was caught
   by validating the harness against a live run — a discipline kept throughout.)
-- **Repeated trials.** Each attack (1–4) is run against GRAND DAM and HIGH DAM
+- **Repeated trials.** Attacks 1–4 are run against GRAND DAM and HIGH DAM
   for **N = 10** trials, each with a *fresh* dam process (so the level resets),
   plus a **normal-operation** cell (no attack) for the false-positive baseline —
   **90 real runs**. Per trial we measure detection (yes/no), detection latency,
   peak level, and whether the overflow was prevented.
-- **Strengthened false-positive test (B4).** The normal-operation cell measures
-  FP against an empty allow-list with no network writes, which is a weak test.
+- **Strengthened false-positive test (B4).** The normal-operation cell has no
+  network writes and is not by itself a meaningful test of allow-listed traffic.
   `metrics/fp_test.py` therefore drives *genuine authorised writes* from an
   **allow-listed engineering workstation** (`127.0.0.2`) — an authorised setpoint
   change (FC16 regs 3/4), maintenance ops (pump off, re-arm trip) and normal gate
   commands — past the real Scapy IDS, alongside a rogue source issuing the same
-  writes. Measured (real run, `data/mvp11_fp.json`): **0 false-positive alerts on
-  the allow-listed writes (FP rate 0.0)**, while the rogue source is detected.
+  writes. Measured (real run, `data/mvp11_fp.json`): **5 allow-listed writes,
+  0 false-positive alerts**, while the rogue source is detected.
 - **Honest signal handling.** Local runs cross the loopback interface, which
   delivers each TCP segment twice; the IDS probe de-duplicates on
   (source port, TCP sequence, length) so each Modbus request counts once. On a
@@ -219,53 +231,73 @@ results are reproducible with `./demo.py` (see §7 and the README).
 
 ### 5.1 Detection & containment metrics (N = 10 per cell, mean ± sd)
 
-Source: `data/mvp8_trials.csv` → `data/mvp8_results.csv`.
+Source: `data/mvp8_results.csv`, aggregated from `data/mvp8_trials.csv`. This
+committed matrix covers A1–A4 (N = 10 per cell); A5 was added later and is not
+part of these trials. Latencies and peaks are mean ± population SD; percentages
+are rates in the real trials. An em dash indicates a detector/layer not deployed.
 
-| Attack | Dam | IDS det. | IDS latency (s) | Physics det. | Phys. latency (s) | Peak level (%) | Overflow (spill) |
-|--------|-----|:--------:|:---------------:|:------------:|:-----------------:|:--------------:|:----------------:|
-| A1 unauthorized write | GRAND | — | — | — | — | 91.1 ± 0.0 | **no** |
-| A1 unauthorized write | HIGH | **100 %** | 1.0 ± 0.1 | **100 %** | 2.8 ± 0.0 | 90.8 ± 0.2 | **no** |
-| A2 manipulation of view | GRAND | — | — | — | — | 90.5 ± 0.0 | **no** |
-| A2 manipulation of view | HIGH | **100 %** | 0.7 ± 0.1 | **100 %** | 1.6 ± 0.4 | 90.5 ± 0.0 | **no** |
-| A3 stealth drift | GRAND | — | — | — | — | 90.2 ± 0.0 | **no** |
-| A3 stealth drift | HIGH | **100 %** | 0.7 ± 0.0 | **100 %** | 3.8 ± 2.0 | 90.0 ± 0.1 | **no** |
-| A4 inhibit safety | GRAND | — | — | — | — | **100.0 ± 0.0** | **YES (100 %)** |
-| A4 inhibit safety | HIGH | **100 %** | 0.7 ± 0.1 | **100 %** | 2.8 ± 0.5 | 90.9 ± 0.0 | **no (0 %)** |
-| normal (no attack) | HIGH | **0 %** | — | **0 %** | — | 80.7 ± 0.0 | no |
+| Attack | Dam | IDS rate | IDS latency (s) | Physics rate | Physics latency (s) | Peak level (%) | Spill rate | SIS intervention |
+|--------|-----|---------:|:---------------:|-------------:|:------------------:|:--------------:|-----------:|-----------------:|
+| A1 unauthorized write | GRAND | — | — | — | — | 91.09 ± 0.03 | 0 % | — |
+| A1 unauthorized write | HIGH | 100 % | 0.16 ± 0.18 | 100 % | 2.54 ± 0.41 | 90.87 ± 0.16 | 0 % | 100 % |
+| A2 manipulation of view | GRAND | — | — | — | — | 90.43 ± 0.28 | 0 % | — |
+| A2 manipulation of view | HIGH | 100 % | 0.13 ± 0.10 | 100 % | 1.18 ± 0.17 | 90.43 ± 0.28 | 0 % | 100 % |
+| A3 stealth drift | GRAND | — | — | — | — | 90.12 ± 0.06 | 0 % | — |
+| A3 stealth drift | HIGH | 100 % | 0.08 ± 0.03 | 90 % | 4.48 ± 1.81 | 90.15 ± 0.08 | 0 % | 100 % |
+| A4 inhibit safety | GRAND | — | — | — | — | 100.00 ± 0.00 | 100 % | — |
+| A4 inhibit safety | HIGH | 100 % | 0.14 ± 0.12 | 100 % | 2.73 ± 0.83 | 91.01 ± 0.07 | 0 % | 100 % |
+| normal (no attack) | HIGH | 0 % | — | 0 % | — | 80.77 ± 0.31 | 0 % | 0 % |
 
-Detection on HIGH DAM is **100 %** for every attack with **0 % false positives**
-over 10 normal-operation trials. The IDS fires within ~1 s (it sees the first
-rogue write); the physics detector is slower (it needs a window of evidence) and
-its latency on the stealth drift is both longer and higher-variance (3.8 ± 2.0 s)
-— exactly the signature of a *low-and-slow* attack working against a rate-based
-detector. (These are the D1 re-measured numbers; the model now uses variable
-river inflow, so the dataset was regenerated — see MODEL.md §6.)
+The separate quiet-operation cell has zero detector alerts, but has no
+allow-listed network writes. The stronger real false-positive test
+([`data/mvp11_fp.json`](data/mvp11_fp.json)) sent **5 allow-listed engineering
+writes and produced 0 false-positive alerts**; the rogue source was detected.
+
+### 5.2 Defense ablation (HIGH DAM, A4; N = 10 per configuration)
+
+Source: [`data/mvp11_ablation_results.json`](data/mvp11_ablation_results.json).
+Every configuration without the SIS spills in every trial; every configuration
+with the SIS has zero spills:
+
+| Enabled defenses | IDS detection | Physics detection | SIS intervention | Spill rate | Peak level (%) |
+|------------------|--------------:|------------------:|-----------------:|-----------:|:--------------:|
+| none | — | — | — | 100 % | 99.92 ± 0.24 |
+| IDS | 100 % | — | — | 100 % | 99.96 ± 0.12 |
+| Physics Detector | — | 40 % | — | 100 % | 100.00 ± 0.00 |
+| SIS | — | — | 100 % | 0 % | 91.00 ± 0.06 |
+| IDS + Physics Detector | 100 % | 0 % | — | 100 % | 99.93 ± 0.21 |
+| IDS + SIS | 100 % | — | 100 % | 0 % | 91.00 ± 0.06 |
+| IDS + Physics Detector + SIS | 100 % | 100 % | 100 % | 0 % | 91.00 ± 0.06 |
 
 ![Detection & containment metrics](figures/mvp8_summary.png)
 
-### 5.2 ATT&CK for ICS coverage
+### 5.3 ATT&CK for ICS coverage
 
 `data/mvp8_attack_ics_navigator.json` (import at the MITRE ATT&CK Navigator).
 
-| Technique | Status | By |
-|-----------|:------:|----|
-| T0846 Remote System Discovery | 🔴 **missed** | — (read-only; IDS silent on reads) |
-| T0888 Remote System Information Discovery | 🔴 **missed** | — |
-| T0801 Monitor Process State | 🔴 **missed** | — |
-| T0855 Unauthorized Command Message | 🟢 detected | Modbus IDS |
-| T0836 Modify Parameter | 🟢 detected | Modbus IDS |
-| T0831 Manipulation of Control | 🟢 detected | Modbus IDS |
-| T0832 Manipulation of View | 🟢 detected | Physics Detector |
-| T0836 Modify Parameter (reg 6, disable trip) | 🟢 detected | Modbus IDS |
-| T0837 Loss of Protection *(impact)* | 🟡 prevented | Independent SIS (impact averted, not a detector) |
-| T0880 Loss of Safety *(impact)* | 🟡 prevented | Independent SIS (safety survives on an isolated layer) |
-| T0878 Alarm Suppression | 🟢 detected | Alarm-Integrity monitor (reg 0 vs reg 16) |
+| Technique | HIGH DAM | GRAND DAM | Detector / outcome |
+|-----------|:--------:|:---------:|--------------------|
+| T0846 Remote System Discovery | detected | not detected | Honeypot |
+| T0888 Remote System Information Discovery | detected | not detected | Honeypot |
+| T0801 Monitor Process State | detected | not detected | Honeypot |
+| T0855 Unauthorized Command Message | detected | not detected | Modbus IDS |
+| T0836 Modify Parameter | detected | not detected | Modbus IDS |
+| T0831 Manipulation of Control | detected | not detected | Modbus IDS |
+| T0832 Manipulation of View | detected | not detected | Physics Detector |
+| T0878 Alarm Suppression | detected | not detected | Alarm-Integrity monitor |
+| T0837 Loss of Protection *(impact)* | prevented | occurred | Independent SIS |
+| T0880 Loss of Safety *(impact)* | prevented | unprotected | Independent SIS |
 
-**5 active techniques detected (incl. T0878 by the Alarm-Integrity monitor); the two Attack-4 impacts (T0837/T0880) prevented by the independent SIS.** The three missed are the **passive reconnaissance**
-techniques — a deliberate, honestly-reported gap: a write-oriented IDS does not
-flag reads (see §6, future work).
+The D7 run detected all three reconnaissance techniques on HIGH: the honeypot
+alerted about **0.3 s** after recon began and about **21.7 s** before the first
+process write. GRAND has no honeypot or other defense, so reconnaissance
+remains undetected there. The committed MVP8 Navigator export predates D7 and
+still marks those techniques missed; its labels are historical, not the current
+HIGH DAM status. The five active attack techniques and the three recon
+techniques are detected on HIGH; the two A4 impact techniques are prevented by
+the SIS.
 
-### 5.3 Consequence cascade — the "so what"
+### 5.4 Consequence cascade — the "so what"
 
 The impact layer applies a **Simplified Consequence Model** to the real captured
 level traces (threshold-derived, **not** a power-flow or hydraulic-network model:
@@ -286,12 +318,36 @@ generation, which impacts regional supply.
 
 ---
 
+### 5.5 MVP12 P1: cross-zone trust vs physical consequence
+
+Measured over 8 scenarios × 10 paired seeds (in-process, unmodified engine; full table and
+method in [evidence/MVP12/README.md](evidence/MVP12/README.md)). A fictional vendor's modeled
+remote-access relationship is evaluated under four policy configurations. Separately, a
+**Simplified Aggregate Supply-and-Demand Model** (not power flow) converts the engine's reg-11
+generation (30 s mean per 10 s step) into delivered supply, priority shedding, and the state
+of a network-isolated consumer.
+
+- **Physical propagation without cyber propagation.** With no campaign at all, the dam event
+  shut the isolated consumer down in 10/10 runs (1.497 ± 0.064 MWh unserved, 3 loads short,
+  0 cyber transitions into its zone). The negative control (consumer on independent supply,
+  same seeds) gave 0/10 shutdowns.
+- **Prevention vs detection, at zone level.** Least privilege (cyber reach 2 assets) and
+  segmentation (1) stopped the PLC write, so physical reach was 0. Monitoring detected the
+  campaign 10/10 (0.85 s mean latency), but its physical outcome was identical to permissive
+  access (4 assets, 3 loads, 10/10 shutdowns).
+- **The independent SIS bounds the duration, not the onset.** On HIGH (SIS), the consumer still
+  tripped, because A4 forces the gate shut and stops the turbine. But it recovered in 10/10 runs
+  (0.570 ± 0.013 MWh unserved) because the SIS prevented the spill. On GRAND, the spill kept
+  generation offline for the rest of the window.
+- The shared vendor (business dependency) created no cyber path in any configuration.
+
 ## 6. Discussion: two contrasts, one lesson
 
 The results separate into two complementary stories.
 
-**Attacks 1–3 — the detection story.** HIGH DAM *sees* every attack while GRAND
-DAM is blind. But the *physical* impact is capped on **both** dams at ~90–91 %,
+**Attacks 1–3 — the detection story.** HIGH DAM's IDS sees every write, while
+its Physics Detector detects 90 % of A3 trials and all A1/A2 trials; GRAND DAM
+has no deployed detectors. But the *physical* impact is capped on **both** dams at ~90–91 %,
 because the PLC's own **control-layer software safety trip** fires at the danger
 line. This is realistic: a basic process control system (BPCS) normally carries
 its own interlocks. So for attacks 1–3, the defenses' value is **visibility** —
@@ -327,11 +383,12 @@ miniature.
   attack releases, even GRAND DAM's PLC drains the reservoir back to band. The
   irreversible fact the analysis keys on is therefore *that a spill occurred*,
   not any modeled post-spill state.
-- **Reconnaissance is not detected.** The write-IDS is silent on reads by design,
-  so passive recon (T0846/T0888/T0801) goes unseen — shown red in the Navigator
-  layer. A natural next layer is **deception**: a honeypot PLC and *honeytokens*
-  (decoy registers/engineering-station identities) that turn an attacker's reads
-  and scans into high-confidence alerts. This is proposed future work.
+- **Reconnaissance detection is defense-dependent.** The write-IDS remains silent
+  on reads, but the built D7 honeypot and honeytokens detect the three recon
+  techniques on HIGH DAM. The verified run alerted about 0.3 s after recon began
+  and about 21.7 s before the first process write. GRAND DAM has no honeypot and
+  detects nothing. The committed MVP8 Navigator export predates D7 and retains
+  its historical "missed" labels.
 - **Two-VM validation shipped, not run here.** All numbers come from the local
   (loopback) path. A real two-host procedure — attacker VM over a physical
   interface with the IDS sniffing that interface — is documented in
@@ -397,6 +454,20 @@ testbed, to study defenses — never against real systems.
 | Pipedream (2022) | full discovery→command→safety toolkit | recon + T0831/36/78 | recon → A1–A5 |
 | FrostyGoop (2024) | raw Modbus/TCP manipulation | T0831/T0836 | all attacks |
 
+**MVP12 cross-zone analogues** (generic framing; each incident is independent, and none
+was caused by a dam). Ukraine 2015: remote access with valid credentials into SCADA, then
+breakers opened at dozens of substations. This anchors both the vendor/remote-access leg
+(T0822, T0859, T0886) and the power-consequence leg. Target/Fazio 2013: a refrigeration
+vendor's stolen credentials, then lateral movement that segmentation would have stopped.
+This anchors the segmentation and least-privilege configurations. Havex/Dragonfly 2013–14:
+trojanized vendor installers. This is the actual meaning of T0862 Supply Chain Compromise,
+which is why MVP12 does **not** map vendor remote access to T0862. Colonial Pipeline 2021: an
+IT-side incident led to a precautionary operational shutdown and a fuel-supply cascade,
+analogous in spirit to a consumer shutting down with no cyber path into its plant. Shamoon
+2012: a wiper on the corporate network forced a large operational disruption. Triton 2017:
+long dwell before reaching the safety system's engineering workstation, which matches MVP12
+P2, where the independent SIS bounds the consequence.
+
 These incidents share the pattern this testbed exists to study: adversaries
 reaching the control network and issuing legitimate-looking commands — and, in
 the most serious cases, going after the *protection and safety* layers. The
@@ -418,7 +489,7 @@ from public reporting; this lab makes no claim to replicate any of them.
 ```
 
 See `README.md` for the full quickstart, `metrics/README.md` for the harness and
-the two-VM procedure, and `CLAUDE.md` for the build log (MVP 1–9). The committed
+the two-VM procedure, and `CLAUDE.md` for the build log through MVP 11. The committed
 dataset is in `data/`; figures are in `figures/`.
 
 *Educational ICS/OT security research on a generic, isolated testbed. Not

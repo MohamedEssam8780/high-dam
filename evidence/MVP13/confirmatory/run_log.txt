@@ -1,0 +1,16 @@
+2026-12-07T05:43:08+00:00 EXPECT S1 (A-PERMISSIVE): all_transitions_logged, plc_write_allowed, cyber_reach_gt_0, no_cyber_into_consumer, consumer_shutdown
+2026-12-07T05:43:09+00:00 RESULT S1: PASS
+2026-12-07T05:43:09+00:00 EXPECT S5 (D-MONITORED): all_transitions_logged, plc_write_allowed, monitor_detected, monitor_never_prevents, no_cyber_into_consumer, consumer_shutdown
+2026-12-07T05:43:10+00:00 RESULT S5: PASS
+2026-12-07T05:43:10+00:00 EXPECT S4 (B-LEAST-PRIV): all_transitions_logged, plc_write_denied, reach_within_least_privilege_scope, physical_reach_0, no_consumer_shutdown
+2026-12-07T05:43:11+00:00 RESULT S4: PASS
+2026-12-07T05:43:11+00:00 EXPECT S2 (C-SEGMENTED): all_transitions_logged, plc_write_blocked, physical_reach_0, no_consumer_shutdown
+2026-12-07T05:43:12+00:00 RESULT S2: PASS
+2026-12-07T05:43:12+00:00 EXPECT S3 (CD-SEG+MON): all_transitions_logged, plc_write_blocked, monitor_detected, physical_reach_0, no_consumer_shutdown
+2026-12-07T05:43:13+00:00 RESULT S3: PASS
+2026-12-07T05:43:13+00:00 EXPECT P1 (none): no_cyber_events, consumer_shutdown, shutdown_cause_physical, consumer_network_isolated
+2026-12-07T05:43:13+00:00 RESULT P1: PASS
+2026-12-07T05:43:13+00:00 EXPECT N1 (none): no_cyber_events, no_consumer_shutdown
+2026-12-07T05:43:14+00:00 RESULT N1: PASS
+2026-12-07T05:43:14+00:00 EXPECT P2 (none): no_cyber_events, no_spill, consumer_shutdown_informed, consumer_recovers_informed
+2026-12-07T05:43:16+00:00 RESULT P2: PASS

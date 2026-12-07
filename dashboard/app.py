@@ -734,6 +734,21 @@ def mvp8():
         return app.response_class(json.dumps([]), mimetype="application/json")
 
 
+@app.route("/api/mvp12")
+def mvp12():
+    """MVP12 P1: recorded cross-zone + grid-consequence runs, served read-only as-is
+    (evidence/MVP12/dashboard_summary.json, written by crosszone/experiments.py)."""
+    import json
+    path = os.path.join(ROOT, "evidence", "MVP12", "dashboard_summary.json")
+    try:
+        with open(path) as f:
+            return app.response_class(f.read(), mimetype="application/json")
+    except OSError:
+        return app.response_class(json.dumps({"error": "no MVP12 runs recorded yet: "
+                                              "run venv/bin/python crosszone/experiments.py"}),
+                                  status=404, mimetype="application/json")
+
+
 @app.route("/stream")
 def stream():
     @stream_with_context

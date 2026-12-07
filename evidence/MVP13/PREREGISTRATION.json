@@ -1,0 +1,41 @@
+{
+  "title": "MVP12 P1 propagation experiment: pre-registered expected outcomes",
+  "written": "2026-12-07, MVP13 W2.2, committed before the confirmatory run",
+  "status": "PRE-REGISTERED. Success is defined here, before the confirmatory run; it is not adjusted after seeing results.",
+  "honesty_note": "MVP12 already ran these scenarios once (exploratory, evidence/MVP12/runs). These expectations are directional and follow from the design (policy rules, the A4 register effect, the grid priority policy), not from measured magnitudes. Expectations that could only be known from the exploratory result are flagged informed_by_exploratory=true and are reported separately.",
+  "confirmatory_run": "seeds 0-9 per scenario, same engine and configuration, written to evidence/MVP13/confirmatory/ by crosszone/prereg_check.py",
+  "hypotheses": {
+    "A": "Access is resolved only by the vendor policy, and every attempted transition is logged with sequence, time, source, destination, decision, reason and evidence reference.",
+    "B": "With no cyber path, Lowmarsh is affected electrically: its supply falls and it enters the simulated protective shutdown, attributed to the physical dependency, with no cyber event.",
+    "B-control": "With Lowmarsh on its own supply (not grid-dependent), the same dam event produces no protective shutdown.",
+    "C": "Cyber reach and physical reach appear as two separate paths: allowed cyber transitions never enter the Lowmarsh zone, while physical reach can include Lowmarsh."
+  },
+  "expectations": {
+    "S1": {"config": "A-PERMISSIVE", "hypotheses": ["A", "C"],
+           "expect": ["all_transitions_logged", "plc_write_allowed", "cyber_reach_gt_0", "no_cyber_into_consumer", "consumer_shutdown"],
+           "rationale": "Permissive policy allows the PLC write, so the A4 effect is applied and generation is lost; Lowmarsh is short only through the grid."},
+    "S5": {"config": "D-MONITORED", "hypotheses": ["A", "C"],
+           "expect": ["all_transitions_logged", "plc_write_allowed", "monitor_detected", "monitor_never_prevents", "no_cyber_into_consumer", "consumer_shutdown"],
+           "rationale": "Monitoring records but cannot block, so the outcome matches permissive access."},
+    "S4": {"config": "B-LEAST-PRIV", "hypotheses": ["A", "C"],
+           "expect": ["all_transitions_logged", "plc_write_denied", "reach_within_least_privilege_scope", "physical_reach_0", "no_consumer_shutdown"],
+           "rationale": "Only historian reads are in scope, so the PLC write is denied and no dam event happens."},
+    "S2": {"config": "C-SEGMENTED", "hypotheses": ["A", "C"],
+           "expect": ["all_transitions_logged", "plc_write_blocked", "physical_reach_0", "no_consumer_shutdown"],
+           "rationale": "The DMZ to control conduit is blocked, so nothing reaches the PLC."},
+    "S3": {"config": "CD-SEG+MON", "hypotheses": ["A", "C"],
+           "expect": ["all_transitions_logged", "plc_write_blocked", "monitor_detected", "physical_reach_0", "no_consumer_shutdown"],
+           "rationale": "Blocked as in S2; the monitor additionally records the blocked attempts."},
+    "P1": {"config": "none", "hypotheses": ["B", "C"],
+           "expect": ["no_cyber_events", "consumer_shutdown", "shutdown_cause_physical", "consumer_network_isolated"],
+           "rationale": "The A4 effect is applied inside the dam zone; Lowmarsh can only be reached through electricity."},
+    "N1": {"config": "none", "hypotheses": ["B-control"],
+           "expect": ["no_cyber_events", "no_consumer_shutdown"],
+           "rationale": "Same dam event, but Lowmarsh is not grid-dependent."},
+    "P2": {"config": "none", "hypotheses": ["B"],
+           "expect": ["no_cyber_events", "no_spill", "consumer_shutdown_informed", "consumer_recovers_informed"],
+           "rationale": "The independent SIS prevents the spill (tested in the 90-trial baseline). Whether Lowmarsh still trips and then recovers was first seen in the exploratory run, so those two are flagged.",
+           "informed_by_exploratory": ["consumer_shutdown_informed", "consumer_recovers_informed"]}
+  },
+  "pass_rule": "A scenario passes when every expectation holds in all 10 confirmatory seeds."
+}

@@ -1,0 +1,1045 @@
+{
+ "preregistration": "evidence/MVP13/PREREGISTRATION.json",
+ "results": {
+  "S1": {
+   "config": "A-PERMISSIVE",
+   "hypotheses": [
+    "A",
+    "C"
+   ],
+   "checks": {
+    "all_transitions_logged": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "plc_write_allowed": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "cyber_reach_gt_0": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "no_cyber_into_consumer": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "consumer_shutdown": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    }
+   },
+   "confirmatory_pass": true,
+   "design_only_checks_pass": true,
+   "informed_checks_pass": true,
+   "secondary": [
+    {
+     "seed": 0,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.5,
+      "STANDARD": 0.9818
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 1,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.4828,
+      "STANDARD": 0.9624
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 2,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.475,
+      "STANDARD": 0.9536
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 3,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.5152,
+      "STANDARD": 1.0168
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 4,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.5348,
+      "STANDARD": 1.0579
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 5,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.4986,
+      "STANDARD": 0.9792
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 6,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.491,
+      "STANDARD": 0.9714
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 7,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.5363,
+      "STANDARD": 1.0598
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 8,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.475,
+      "STANDARD": 0.9449
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 9,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.5168,
+      "STANDARD": 1.0186
+     },
+     "recovery_state": "not_recovered_in_window"
+    }
+   ]
+  },
+  "S5": {
+   "config": "D-MONITORED",
+   "hypotheses": [
+    "A",
+    "C"
+   ],
+   "checks": {
+    "all_transitions_logged": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "plc_write_allowed": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "monitor_detected": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "monitor_never_prevents": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "no_cyber_into_consumer": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "consumer_shutdown": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    }
+   },
+   "confirmatory_pass": true,
+   "design_only_checks_pass": true,
+   "informed_checks_pass": true,
+   "secondary": [
+    {
+     "seed": 0,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.5,
+      "STANDARD": 0.9818
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 1,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.4828,
+      "STANDARD": 0.9624
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 2,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.475,
+      "STANDARD": 0.9536
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 3,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.5152,
+      "STANDARD": 1.0168
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 4,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.5348,
+      "STANDARD": 1.0579
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 5,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.4986,
+      "STANDARD": 0.9792
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 6,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.491,
+      "STANDARD": 0.9714
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 7,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.5363,
+      "STANDARD": 1.0598
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 8,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.475,
+      "STANDARD": 0.9449
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 9,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.5168,
+      "STANDARD": 1.0186
+     },
+     "recovery_state": "not_recovered_in_window"
+    }
+   ]
+  },
+  "S4": {
+   "config": "B-LEAST-PRIV",
+   "hypotheses": [
+    "A",
+    "C"
+   ],
+   "checks": {
+    "all_transitions_logged": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "plc_write_denied": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "reach_within_least_privilege_scope": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "physical_reach_0": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "no_consumer_shutdown": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    }
+   },
+   "confirmatory_pass": true,
+   "design_only_checks_pass": true,
+   "informed_checks_pass": true,
+   "secondary": [
+    {
+     "seed": 0,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 1,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 2,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 3,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 4,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 5,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 6,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 7,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 8,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 9,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    }
+   ]
+  },
+  "S2": {
+   "config": "C-SEGMENTED",
+   "hypotheses": [
+    "A",
+    "C"
+   ],
+   "checks": {
+    "all_transitions_logged": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "plc_write_blocked": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "physical_reach_0": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "no_consumer_shutdown": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    }
+   },
+   "confirmatory_pass": true,
+   "design_only_checks_pass": true,
+   "informed_checks_pass": true,
+   "secondary": [
+    {
+     "seed": 0,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 1,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 2,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 3,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 4,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 5,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 6,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 7,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 8,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 9,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    }
+   ]
+  },
+  "S3": {
+   "config": "CD-SEG+MON",
+   "hypotheses": [
+    "A",
+    "C"
+   ],
+   "checks": {
+    "all_transitions_logged": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "plc_write_blocked": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "monitor_detected": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "physical_reach_0": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "no_consumer_shutdown": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    }
+   },
+   "confirmatory_pass": true,
+   "design_only_checks_pass": true,
+   "informed_checks_pass": true,
+   "secondary": [
+    {
+     "seed": 0,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 1,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 2,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 3,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 4,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 5,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 6,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 7,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 8,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 9,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.0
+     },
+     "recovery_state": "not_affected"
+    }
+   ]
+  },
+  "P1": {
+   "config": "none",
+   "hypotheses": [
+    "B",
+    "C"
+   ],
+   "checks": {
+    "no_cyber_events": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "consumer_shutdown": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "shutdown_cause_physical": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "consumer_network_isolated": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    }
+   },
+   "confirmatory_pass": true,
+   "design_only_checks_pass": true,
+   "informed_checks_pass": true,
+   "secondary": [
+    {
+     "seed": 0,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.5,
+      "STANDARD": 0.9818
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 1,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.4828,
+      "STANDARD": 0.9624
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 2,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.475,
+      "STANDARD": 0.9536
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 3,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.5152,
+      "STANDARD": 1.0168
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 4,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.5348,
+      "STANDARD": 1.0579
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 5,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.4986,
+      "STANDARD": 0.9792
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 6,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.491,
+      "STANDARD": 0.9714
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 7,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.5363,
+      "STANDARD": 1.0598
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 8,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.475,
+      "STANDARD": 0.9449
+     },
+     "recovery_state": "not_recovered_in_window"
+    },
+    {
+     "seed": 9,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.5168,
+      "STANDARD": 1.0186
+     },
+     "recovery_state": "not_recovered_in_window"
+    }
+   ]
+  },
+  "N1": {
+   "config": "none",
+   "hypotheses": [
+    "B-control"
+   ],
+   "checks": {
+    "no_cyber_events": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "no_consumer_shutdown": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    }
+   },
+   "confirmatory_pass": true,
+   "design_only_checks_pass": true,
+   "informed_checks_pass": true,
+   "secondary": [
+    {
+     "seed": 0,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.9564
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 1,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.9273
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 2,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.9185
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 3,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.982
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 4,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 1.0237
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 5,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.9528
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 6,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.9374
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 7,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 1.0252
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 8,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.9143
+     },
+     "recovery_state": "not_affected"
+    },
+    {
+     "seed": 9,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.0,
+      "STANDARD": 0.9854
+     },
+     "recovery_state": "not_affected"
+    }
+   ]
+  },
+  "P2": {
+   "config": "none",
+   "hypotheses": [
+    "B"
+   ],
+   "checks": {
+    "no_cyber_events": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "no_spill": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": false
+    },
+    "consumer_shutdown_informed": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": true
+    },
+    "consumer_recovers_informed": {
+     "held_in": 10,
+     "of": 10,
+     "pass": true,
+     "informed_by_exploratory": true
+    }
+   },
+   "confirmatory_pass": true,
+   "design_only_checks_pass": true,
+   "informed_checks_pass": true,
+   "secondary": [
+    {
+     "seed": 0,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.175,
+      "STANDARD": 0.4149
+     },
+     "recovery_state": "recovered"
+    },
+    {
+     "seed": 1,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.1578,
+      "STANDARD": 0.3884
+     },
+     "recovery_state": "recovered"
+    },
+    {
+     "seed": 2,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.1606,
+      "STANDARD": 0.4075
+     },
+     "recovery_state": "recovered"
+    },
+    {
+     "seed": 3,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.1652,
+      "STANDARD": 0.4101
+     },
+     "recovery_state": "recovered"
+    },
+    {
+     "seed": 4,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.1598,
+      "STANDARD": 0.3984
+     },
+     "recovery_state": "recovered"
+    },
+    {
+     "seed": 5,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.1736,
+      "STANDARD": 0.4104
+     },
+     "recovery_state": "recovered"
+    },
+    {
+     "seed": 6,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.166,
+      "STANDARD": 0.4121
+     },
+     "recovery_state": "recovered"
+    },
+    {
+     "seed": 7,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.1613,
+      "STANDARD": 0.3966
+     },
+     "recovery_state": "recovered"
+    },
+    {
+     "seed": 8,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.1644,
+      "STANDARD": 0.4012
+     },
+     "recovery_state": "recovered"
+    },
+    {
+     "seed": 9,
+     "unserved_mwh_by_class": {
+      "CRITICAL": 0.0,
+      "HIGH": 0.1668,
+      "STANDARD": 0.4071
+     },
+     "recovery_state": "recovered"
+    }
+   ]
+  }
+ }
+}

@@ -3,10 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HIGH DAM — ICS Operations Dashboard</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+  <title>HIGH DAM — cyber-physical security testbed</title>
+  <script>
+    /* MVP13: apply the selected theme before first paint (no flash). */
+    try { if (localStorage.getItem("hd-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fonts.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
-  <script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='mvp12.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
 </head>
 <body data-status="connecting">
 
@@ -15,17 +20,19 @@
     <div class="brand">
       <span class="logo">▣</span>
       <span class="title">HIGH&nbsp;DAM</span>
-      <span class="subtitle">ICS / OT Operations Dashboard</span>
+      <span class="subtitle">Cyber-physical security testbed: dam, grid and fuel facility</span>
     </div>
     <div class="topmeta">
       <span id="activeAttack" class="chip chip-idle">no active attack</span>
       <div id="modeSel" class="modesel" title="Demo = auto scenario · Manual = you trigger · Monitoring = never self-triggers">
-        <span class="modesel-k">MODE</span>
-        <button class="modebtn" data-mode="demo">DEMO</button>
-        <button class="modebtn" data-mode="manual">MANUAL</button>
-        <button class="modebtn" data-mode="monitoring">MONITOR</button>
+        <span class="modesel-k">Mode</span>
+        <button class="modebtn" data-mode="demo">Demo</button>
+        <button class="modebtn" data-mode="manual">Manual</button>
+        <button class="modebtn" data-mode="monitoring">Monitor</button>
       </div>
-      <span class="tag">ISOLATED · EDUCATIONAL TESTBED · not real infrastructure</span>
+      <span class="tag">Fictional simulation, not real infrastructure</span>
+      <button id="themeBtn" class="present-btn" type="button" aria-pressed="false" title="Switch between the light and dark control-room palettes">Dark</button>
+      <button id="presentBtn" class="present-btn" title="Presentation mode — enlarge everything for a projector" aria-pressed="false">Present</button>
       <span id="fresh" class="chip chip-idle" title="data freshness: last live update">● data —</span>
       <span id="conn" class="chip chip-idle">● connecting</span>
       <span id="uptime" class="mono dim">00:00</span>
@@ -51,25 +58,30 @@
   </section>
 
   <!-- view tabs -->
-  <nav id="tabs">
-    <button class="tab tab-active" data-view="ops">OVERVIEW</button>
-    <button class="tab" data-view="arch">ARCHITECTURE</button>
-    <button class="tab" data-view="grid">GRID IMPACT</button>
-    <button class="tab" data-view="redblue">SECURITY ANALYSIS</button>
+  <nav id="tabs" aria-label="Views">
+    <div class="tabgrp"><span class="tabgrp-k">Start here</span>
+      <button class="tab tab-active" data-view="overview">Overview</button></div>
+    <div class="tabgrp"><span class="tabgrp-k">Recorded experiments</span>
+      <button class="tab" data-view="xzone">Propagation experiment</button>
+      <button class="tab" data-view="redblue">Defense evidence</button></div>
+    <div class="tabgrp"><span class="tabgrp-k">Live testbed</span>
+      <button class="tab" data-view="ops">Live operations</button>
+      <button class="tab" data-view="arch">Dam architecture</button>
+      <button class="tab" data-view="grid">Live grid impact</button></div>
   </nav>
 
   <!-- ===================== OVERVIEW ===================== -->
-  <div id="view-ops" class="view">
+  <div id="view-ops" class="view hidden">
 
   <!-- C2: AT A GLANCE — three questions answered immediately -->
   <section id="glance" class="glance">
     <div class="glance-card" id="gNow">
-      <div class="glance-q">WHAT'S HAPPENING NOW</div>
+      <div class="glance-q">What's happening now</div>
       <div class="glance-a mono" id="gNowA">—</div>
       <div class="glance-sub" id="gNowSub"></div>
     </div>
     <div class="glance-card" id="gDanger">
-      <div class="glance-q">IS THERE DANGER</div>
+      <div class="glance-q">Is there danger</div>
       <div class="glance-a mono" id="gDangerA">—</div>
       <div class="glance-sub" id="gDangerSub"></div>
     </div>
@@ -83,11 +95,11 @@
   <!-- C3: OPERATOR view (reported HMI only) vs SOC view (true + falsified) -->
   <section id="opsoc" class="opsoc">
     <div class="opsoc-col opsoc-operator">
-      <div class="opsoc-head">OPERATOR VIEW <span class="opsoc-k">— what the control-room HMI shows (reg 5 only)</span></div>
+      <div class="opsoc-head">Operator view <span class="opsoc-k">— what the control-room HMI shows (reg 5 only)</span></div>
       <div class="opsoc-grid" id="opOperator"></div>
     </div>
     <div class="opsoc-col opsoc-soc">
-      <div class="opsoc-head">SOC VIEW <span class="opsoc-k">— ground truth (reg 0) beside the reported value; the gap IS Manipulation of View (T0832)</span></div>
+      <div class="opsoc-head">SOC view <span class="opsoc-k">— ground truth (reg 0) beside the reported value; the gap is manipulation of view (T0832)</span></div>
       <div class="opsoc-grid" id="opSoc"></div>
     </div>
   </section>
@@ -95,19 +107,19 @@
   <!-- D: ATTACK CONSOLE (interactive; active in Manual/Demo, blocked in Monitoring) -->
   <section id="console" class="console">
     <div class="console-head">
-      <span class="console-title">ATTACK CONSOLE</span>
+      <span class="console-title">Attack console</span>
       <span id="consoleMode" class="console-mode dim">—</span>
     </div>
     <div class="console-body">
       <div class="console-ctl">
-        <label class="console-k">TARGET</label>
+        <label class="console-k">Target</label>
         <div class="seg" id="consoleTarget">
           <button class="segbtn seg-on" data-target="high">HIGH DAM</button>
           <button class="segbtn" data-target="grand">GRAND DAM</button>
         </div>
       </div>
       <div class="console-ctl">
-        <label class="console-k">ATTACK</label>
+        <label class="console-k">Attack</label>
         <select id="consoleType" class="console-sel">
           <option value="recon">Recon — discovery (read-only)</option>
           <option value="a1">A1 — Unauthorized Write (T0831/T0836/T0855)</option>
@@ -118,9 +130,9 @@
         </select>
       </div>
       <div class="console-btns">
-        <button id="btnLaunch" class="btn btn-launch">▶ LAUNCH</button>
-        <button id="btnStop" class="btn btn-stop" disabled>■ STOP</button>
-        <button id="btnCampaign" class="btn btn-campaign" title="Chain Recon → A1 → A2 → A3 → A4 as one timed sequence">⚡ CAMPAIGN</button>
+        <button id="btnLaunch" class="btn btn-launch">▶ Launch</button>
+        <button id="btnStop" class="btn btn-stop" disabled>■ Stop</button>
+        <button id="btnCampaign" class="btn btn-campaign" title="Chain Recon → A1 → A2 → A3 → A4 as one timed sequence">⚡ Campaign</button>
       </div>
       <div class="console-status" id="consoleStatus">idle</div>
     </div>
@@ -130,14 +142,14 @@
   <!-- D4: deception / misdirection monitor (Manipulation of View, T0832) -->
   <section id="decep" class="decep quiet">
     <div class="decep-head">
-      <span class="decep-title">DECEPTION MONITOR — Manipulation of View <span class="mono">T0832</span></span>
+      <span class="decep-title">Deception monitor — manipulation of view <span class="mono">T0832</span></span>
       <span id="decepState" class="chip chip-idle">—</span>
     </div>
     <div id="decepQuiet" class="decep-quiet dim">waiting for data…</div>
     <div id="decepBody" class="decep-body hidden">
       <div class="decep-side decep-op">
         <div class="decep-eye">◉ OPERATOR IS LOOKING HERE <em>— looks benign</em></div>
-        <div class="decep-k">HMI DISPLAY · reg 5 · what the operator is fed</div>
+        <div class="decep-k">HMI display (reg 5): what the operator is fed</div>
         <div class="decep-row">
           <svg id="dTankOp" class="decep-tank" viewBox="0 0 60 120"></svg>
           <div class="decep-vals">
@@ -148,7 +160,7 @@
         </div>
       </div>
       <div class="decep-mid">
-        <div class="decep-k">THE LIE · true − displayed</div>
+        <div class="decep-k">The lie: true minus displayed</div>
         <div id="dGap" class="decep-gap mono">--</div>
         <div id="dMech" class="decep-note"></div>
         <div id="dPd" class="decep-ev"></div>
@@ -156,7 +168,7 @@
       </div>
       <div class="decep-side decep-real">
         <div class="decep-eye crit">⚠ THE REAL INCIDENT IS HERE</div>
-        <div class="decep-k">TRUE LEVEL · reg 0 · physical sensor</div>
+        <div class="decep-k">True level (reg 0): physical sensor</div>
         <div class="decep-row">
           <svg id="dTankReal" class="decep-tank" viewBox="0 0 60 120"></svg>
           <div class="decep-vals">
@@ -182,55 +194,59 @@
         </div>
 
         <div class="dam-body">
-          <!-- process mimic -->
+          <!-- HERO: reservoir cross-section — true vs reported water lines -->
           <div class="panel mimic-panel">
-            <div class="panel-label">PROCESS MIMIC</div>
-            <svg class="mimic" viewBox="0 0 260 200" preserveAspectRatio="xMidYMid meet"></svg>
+            <div class="panel-label">Reservoir section<span class="legend"><i class="sw-true"></i>true level <i class="sw-rep"></i>operator sees</span></div>
+            <div class="hero-row">
+              <svg class="mimic" viewBox="0 0 400 210" preserveAspectRatio="xMidYMid meet"></svg>
+              <div class="readout">
+                <div class="ro-k">True level · sensor</div>
+                <div class="ro-true mono">--</div>
+                <div class="ro-op"><span class="ro-op-k">Operator sees</span> <span class="ro-op-v mono">--</span></div>
+                <div class="ro-lie mono hidden">--</div>
+                <div class="ro-foot"><span class="ro-peak mono">peak --</span><span class="ro-status">--</span></div>
+              </div>
+            </div>
           </div>
 
-          <!-- analog gauge -->
-          <div class="panel gauge-panel">
-            <div class="panel-label">RESERVOIR LEVEL</div>
-            <svg class="gauge" viewBox="0 0 200 130" preserveAspectRatio="xMidYMid meet"></svg>
-          </div>
-
-          <!-- true vs reported -->
+          <!-- true vs reported + actuators -->
           <div class="panel view-panel">
-            <div class="panel-label">SENSOR vs OPERATOR VIEW</div>
+            <div class="panel-label">Sensor vs operator view</div>
             <div class="view-grid">
               <div class="view-cell">
-                <div class="view-k">TRUE (sensor)</div>
+                <div class="view-k">True (sensor)</div>
                 <div class="view-v mono true-v">--</div>
               </div>
               <div class="view-cell">
-                <div class="view-k">HMI REPORTED</div>
+                <div class="view-k">HMI reported</div>
                 <div class="view-v mono rep-v">--</div>
               </div>
             </div>
-            <div class="view-flag hidden">VIEW MANIPULATED — operator is being lied to (T0832)</div>
+            <div class="view-flag hidden">View manipulated — the operator is being lied to (T0832)</div>
             <div class="actuators mono">
-              <span class="act-pump">PUMP --</span>
-              <span class="act-gate">GATE --</span>
-              <span class="act-safety">SAFETY --</span>
+              <span class="act-pump">pump --</span>
+              <span class="act-gate">gate --</span>
+              <span class="act-safety">safety --</span>
               <span class="act-sp">SP --</span>
             </div>
           </div>
 
           <!-- trend -->
           <div class="panel trend-panel">
-            <div class="panel-label">LEVEL TREND&nbsp;<span class="legend"><i class="sw-true"></i>true <i class="sw-rep"></i>reported</span></div>
+            <div class="panel-label">Level trend&nbsp;<span class="legend"><i class="sw-true"></i>true <i class="sw-rep"></i>reported</span></div>
             <svg class="trend" viewBox="0 0 400 120" preserveAspectRatio="none"></svg>
+            <div class="trend-cap">Level 0 to 100 %, gridlines at 0, 50 and 100 %. Amber dashed: danger 90 %. Red: spill 99 %. Newest on the right.</div>
           </div>
 
           <!-- cascade -->
           <div class="panel cascade-panel">
-            <div class="panel-label">CONSEQUENCE CASCADE <span class="dim" style="font-weight:400">· simplified model</span></div>
+            <div class="panel-label">Consequence cascade <span class="dim" style="font-weight:400">· simplified model</span></div>
             <div class="cascade">
-              <div class="casc-stage" data-stage="dam"><span>DAM</span><em>--</em></div>
+              <div class="casc-stage" data-stage="dam"><span>Dam</span><em>--</em></div>
               <span class="casc-arrow">→</span>
-              <div class="casc-stage" data-stage="gen"><span>GENERATION</span><em>--</em></div>
+              <div class="casc-stage" data-stage="gen"><span>Generation</span><em>--</em></div>
               <span class="casc-arrow">→</span>
-              <div class="casc-stage" data-stage="region"><span>REGION</span><em>--</em></div>
+              <div class="casc-stage" data-stage="region"><span>Region</span><em>--</em></div>
             </div>
           </div>
         </div>
@@ -253,7 +269,7 @@
     </section>
 
     <section class="panel feed-panel">
-      <div class="panel-label">SOC ALERT FEED
+      <div class="panel-label">SOC alert feed
         <span class="legend"><i class="dot st-detected"></i>IDS / Physics Detector / SIS</span>
       </div>
       <div id="feed" class="feed"><div class="feed-empty dim">waiting for detections…</div></div>
@@ -264,7 +280,7 @@
   <!-- ===================== ARCHITECTURE VIEW ===================== -->
   <section id="view-arch" class="view hidden">
     <div class="panel arch-panel">
-      <div class="panel-label">CYBER-PHYSICAL ARCHITECTURE — by Purdue level
+      <div class="panel-label">Cyber-physical architecture — by Purdue level
         <span class="legend">
           <i class="dot st-target"></i>attack target (ATT&amp;CK for ICS)
           <i class="arch-k arch-k-ctrl"></i>Modbus control conduit :5020 (unauthenticated)
@@ -274,52 +290,77 @@
       <svg id="archSvg" viewBox="0 0 960 640" preserveAspectRatio="xMidYMid meet"></svg>
       <div class="arch-note dim">Shows HIGH DAM (defended) and automatically follows the dam an
         attack is targeting (GRAND DAM = same plant, defenses not deployed). Live values and the
-        pulsing attack targets come from the real stream (runner state + detector alerts) · generic,
+        pulsing attack targets come from the real stream (runner state + detector alerts). Hover
+        component cards for their function and data-path notes · generic,
         fictional, isolated educational testbed — not real infrastructure.</div>
     </div>
   </section>
 
-  <!-- ===================== GRID IMPACT VIEW (E — Leaflet GIS) ===================== -->
+  <!-- ===================== GRID IMPACT VIEW (fictional SVG map) ===================== -->
   <section id="view-grid" class="view hidden">
     <div class="panel grid-panel">
-      <div class="panel-label">GRID IMPACT — interactive GIS map (fictional region)
+      <div class="panel-label">Live grid impact: both dams' regions, right now
         <span class="legend">
-          <i class="dot g-pow"></i>powered
+          <i class="dot g-pow"></i>powered (generation available)
           <i class="dot g-risk"></i>at risk (unit tripped)
-          <i class="dot g-out"></i>blackout (station lost)
+          <i class="dot g-out"></i>blackout (after a real spill)
           <i class="dot g-flood"></i>flood hazard
         </span>
       </div>
+      <p class="grid-model-note">Live threshold model: a district's state follows its dam's live level (unit trips at 90 %,
+        blackout after a spill). For the supply-and-demand model with MW, priority shedding and the fuel facility, open
+        <a href="#xzone/P1">Propagation experiment</a>.</p>
+      <div class="grid-fic">Fictional simulation, not real infrastructure</div>
       <div class="grid-wrap">
-        <div id="gridMap" class="grid-map"></div>
+        <div id="gridMap" class="grid-map">
+          <div class="grid-map-viewport">
+            <svg id="gridSvg" class="grid-svg" viewBox="0 0 1400 1220" role="img"
+              aria-labelledby="gridSvgTitle gridSvgDesc" preserveAspectRatio="xMidYMid meet">
+              <title id="gridSvgTitle">Fictional two-territory hydroelectric network</title>
+              <desc id="gridSvgDesc">A continuous river flows from the upper territory through HIGH DAM to the lower territory and GRAND DAM. Four service regions, eight static workstation clusters, substations, and transmission routes are shown. Status is derived only from each serving dam's live aggregate signals.</desc>
+            </svg>
+          </div>
+          <details class="grid-map-controls">
+            <summary>Map layers</summary>
+            <div class="grid-layer-options" role="group" aria-label="Map layers">
+              <label><input type="checkbox" data-grid-layer="territories" checked> Territories</label>
+              <label><input type="checkbox" data-grid-layer="water" checked> Water system</label>
+              <label><input type="checkbox" data-grid-layer="infrastructure" checked> Infrastructure</label>
+              <label><input type="checkbox" data-grid-layer="regions" checked> Service regions</label>
+              <label><input type="checkbox" data-grid-layer="workstations" checked> Workstation clusters</label>
+              <label><input type="checkbox" data-grid-layer="impact" checked> Power impact</label>
+              <label><input type="checkbox" data-grid-layer="flood"> Flood hazard</label>
+            </div>
+          </details>
+          <div class="grid-map-legend" aria-label="Map feature key">
+            <span><i class="grid-key-mark grid-key-dam"></i>hydroelectric dam</span>
+            <span><i class="grid-key-mark grid-key-workstations"></i>modeled workstations</span>
+            <span><i class="grid-key-mark grid-key-substation"></i>substation</span>
+            <span><i class="grid-key-mark grid-key-station"></i>distribution station</span>
+            <span><i class="grid-key-mark grid-key-line"></i>transmission route</span>
+            <span><i class="grid-key-mark grid-key-river"></i>river / reservoir</span>
+          </div>
+        </div>
         <aside id="gridSide" class="grid-side">
-          <div class="grid-side-empty dim">Click a district to inspect its supply, feeding station, and the real signal driving its state.</div>
+          <div class="grid-side-empty dim">Select a dam, workstation cluster, service region, or district for its context and the live signal behind it. Workstation counts describe static topology only.</div>
         </aside>
-        <div class="grid-fic">FICTIONAL SIMULATION — not real infrastructure</div>
       </div>
-      <div class="arch-note dim">Interactive Leaflet map on an <b>abstract, non-geographic plane</b>
-        (<span class="mono">L.CRS.Simple</span>, synthetic GeoJSON — no real coordinates, countries or
-        places). District power is a <b>Simplified Consequence Model derived live, never scripted</b>
-        from each dam's real true level (reg 0), generation (reg 11, MW) and spill state: unit available
-        → <b>powered</b>; unit tripped at ≥ DANGER (90 %) → <b>at risk</b>; reservoir SPILL (≥ 99 %) →
-        station lost → <b>blackout</b>, spreading outward at an <i>illustrative</i> 2 s/ring. REGION WEST
-        is served by GRAND DAM, REGION EAST by HIGH DAM. The <b>Flood-hazard</b> layer is separate from
-        the <b>Power-grid</b> layer (toggle top-right). All places and names are invented.</div>
+      <div class="arch-note dim">All geography and network topology are fictional. Four service-region and district states are derived from their serving dam's live aggregate signals, not measured independently; the 76 workstation symbols are static modeled topology with no individual telemetry. Power Impact and Flood Hazard are independent display layers; the flood overlay appears only on a real spill and is illustrative, not flood routing. Blackout spread retains the existing illustrative 2 s/ring consequence model. No cross-territory grid connection is modeled.</div>
     </div>
   </section>
 
   <!-- ===================== RED vs BLUE VIEW (D6) ===================== -->
   <section id="view-redblue" class="view hidden">
-    <div id="rbLesson" class="rb-lesson">DETECTION ≠ PREVENTION — waiting for data…</div>
+    <div id="rbLesson" class="rb-lesson">Detection is not prevention. Waiting for data…</div>
     <div id="rbEarly"></div>
     <div class="rb-grid">
       <div class="rb-col rb-red">
-        <div class="rb-colhead">RED · OFFENSE</div>
+        <div class="rb-colhead">Attacks (red team)</div>
         <div id="rbAttacker"></div>
         <div id="rbAttacks"></div>
       </div>
       <div class="rb-col rb-centre">
-        <div class="rb-colhead">SCORECARD · attack × defense layer</div>
+        <div class="rb-colhead">Scorecard: each attack against each defense layer</div>
         <div id="rbMatrixHigh"></div>
         <div id="rbMatrixGrand"></div>
         <div class="rb-note dim">Live cells = the most recent real run of that attack this session (first-alert latency
@@ -329,12 +370,18 @@
           trips). Generic, fictional, isolated educational testbed.</div>
       </div>
       <div class="rb-col rb-blue">
-        <div class="rb-colhead">BLUE · DEFENSE-IN-DEPTH (HIGH DAM)</div>
+        <div class="rb-colhead">Defense in depth on HIGH DAM (blue team)</div>
         <div id="rbLayers"></div>
       </div>
     </div>
   </section>
 
+  {% include "overview.html" %}
+  {% include "mvp12.html" %}
+
   <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+  <script src="{{ url_for('static', filename='site.js') }}"></script>
+  <script src="{{ url_for('static', filename='overview.js') }}"></script>
+  <script src="{{ url_for('static', filename='mvp12.js') }}"></script>
 </body>
 </html>

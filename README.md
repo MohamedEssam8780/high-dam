@@ -3,7 +3,7 @@
 A small, **fully isolated, educational** testbed for industrial-control (ICS/OT)
 security. It simulates a **water-control system** — reservoir physics, a PLC, a
 Modbus/TCP server, an operator HMI, and an independent safety system — and runs a
-realistic four-stage attack chain against it with **real Modbus traffic**, so you
+five-attack chain (plus reconnaissance) against it with **real Modbus traffic**, so you
 can study how detection and safety defenses actually hold up. Two identical dams
 run side by side: **HIGH DAM** (defended) and **GRAND DAM** (undefended), so every
 result is a direct contrast. Everything is generic and fictional.
@@ -25,11 +25,13 @@ result is a direct contrast. Everything is generic and fictional.
                     ▼  :5020 (control network)    │ ① Modbus IDS   unauthorized   │
    ┌───────────────────────────────────┐          │                writes         │
    │  PLC  ──reg0 true level──► physics │          │ ② Physics Det. forged view    │
-   │  bang-bang + reg6 software safety  │          │ ③ Independent  prevents the   │
-   │  reg5 reported ──► HMI (operator)  │          │    SIS         overflow        │
+   │  bang-bang + reg6 software safety  │          │ ③ Honeypot    detects recon   │
+   │  reg5 reported ──► HMI (operator)  │          │ ④ Alarm mon.  detects dark   │
+   │                                    │          │ ⑤ Independent prevents spill │
+   │                                    │          │    SIS                         │
    └───────────────┬───────────────────┘          └───────────────────────────────┘
                    │  true level
-       ╔═══════════▼═══════════════════╗     HIGH DAM = all three defenses ON
+       ╔═══════════▼═══════════════════╗     HIGH DAM = defenses enabled
        ║ SIS  :5021 isolated loopback  ║     GRAND DAM = same engine, defenses OFF
        ║ absolute trip ≥90% → relief   ║
        ║ (un-inhibitable from control) ║     Registers: 0 true level · 1 pump · 2 gate
@@ -110,6 +112,18 @@ Generation → Region cascade, and an ATT&CK coverage mini-map. `Ctrl+C` tears
 everything down. Nothing is fabricated: if a dam or log is absent, that panel
 simply shows no data.
 
+The tabs are grouped in reading order (MVP13):
+
+| Group | Tab | What it shows |
+|---|---|---|
+| Start here | **Overview** (default) | The whole fictional site as one engineering drawing (vendor zone, DMZ, dam control and safety zones, a single-line grid, the Lowmarsh fuel facility as a P&ID), the measured findings and a detect/prevent/mitigate/recover matrix |
+| Recorded experiments | **Propagation experiment** | Step through any of the 80 recorded runs: violet cyber path vs aqua energy path, supply/demand chart, loads, reach by defense setup |
+| | **Defense evidence** | Attack × defense scorecard (live cells + 90-trial aggregate), early warning |
+| Live testbed | **Live operations**, **Dam architecture**, **Live grid impact** | Operator view vs SOC view, attack console, alerts; Purdue drawing; live threshold grid map |
+
+A **Dark** button switches the whole site to a selected dark control-room palette. UI regression
+test (needs the dashboard running): `venv/bin/python tests/ui/ui_smoke.py --url http://127.0.0.1:8080`.
+
 > **ATT&CK coverage, honestly attributed.** Attack 4 is **T0836 Modify
 > Parameter** — it writes reg 6 to switch the PLC's safety-trip *enable* off —
 > aiming at the impacts **T0837 Loss of Protection** / **T0880 Loss of Safety**.
@@ -125,27 +139,54 @@ simply shows no data.
 
 ## Results
 
-**Detection on HIGH DAM is 100 % across all four attacks, with 0 % false
-positives on normal operation** (N = 10 trials/cell, mean ± sd; real runs):
+The committed MVP8 trial matrix covers A1–A4 (N = 10 per cell); A5 was added
+later and is not included in this matrix. Rates and means below are rebuilt
+from [`data/mvp8_results.csv`](data/mvp8_results.csv). Latencies and peaks are
+mean ± population SD; `—` means the detector/layer was not deployed.
 
-| Attack | IDS det. / latency | Physics det. / latency | Peak (GRAND → HIGH) | Overflow prevented |
-|--------|:------------------:|:----------------------:|:-------------------:|:------------------:|
-| A1 unauthorized write | 100 % / 1.0 s | 100 % / 2.8 s | 91.1 → 90.8 % | both (PLC trip) |
-| A2 manipulation of view | 100 % / 0.7 s | 100 % / 1.6 s | 90.5 → 90.5 % | both (PLC trip) |
-| A3 stealth drift | 100 % / 0.7 s | 100 % / 3.8 s | 90.2 → 90.0 % | both (PLC trip) |
-| **A4 disable safety trip** | 100 % / 0.7 s | 100 % / 2.8 s | **100.0 → 90.9 %** | **HIGH only (SIS)** |
-| normal (baseline) | 0 % | 0 % | 80.7 % | — |
+| Attack | Dam | IDS rate | IDS latency (s) | Physics rate | Physics latency (s) | Peak level (%) | Spill rate | SIS intervention |
+|--------|-----|---------:|:---------------:|-------------:|:------------------:|:--------------:|-----------:|-----------------:|
+| A1 unauthorized write | GRAND | — | — | — | — | 91.09 ± 0.03 | 0 % | — |
+| A1 unauthorized write | HIGH | 100 % | 0.16 ± 0.18 | 100 % | 2.54 ± 0.41 | 90.87 ± 0.16 | 0 % | 100 % |
+| A2 manipulation of view | GRAND | — | — | — | — | 90.43 ± 0.28 | 0 % | — |
+| A2 manipulation of view | HIGH | 100 % | 0.13 ± 0.10 | 100 % | 1.18 ± 0.17 | 90.43 ± 0.28 | 0 % | 100 % |
+| A3 stealth drift | GRAND | — | — | — | — | 90.12 ± 0.06 | 0 % | — |
+| A3 stealth drift | HIGH | 100 % | 0.08 ± 0.03 | 90 % | 4.48 ± 1.81 | 90.15 ± 0.08 | 0 % | 100 % |
+| A4 disable safety trip | GRAND | — | — | — | — | 100.00 ± 0.00 | 100 % | — |
+| A4 disable safety trip | HIGH | 100 % | 0.14 ± 0.12 | 100 % | 2.73 ± 0.83 | 91.01 ± 0.07 | 0 % | 100 % |
+| normal (baseline) | HIGH | 0 % | — | 0 % | — | 80.77 ± 0.31 | 0 % | 0 % |
 
 Two complementary findings:
 
-- **Attacks 1–3 = detection.** HIGH DAM sees everything; GRAND DAM is blind. The
+- **Attacks 1–3 = detection.** HIGH's IDS detected every write; the Physics
+  Detector detected 90–100 % in the trials. GRAND DAM has no detectors. The
   *physical* impact is capped on **both** by the PLC's control-layer software
   limit — realistic, and it means 1–3 are about *seeing* the attack.
 - **Attack 4 = prevention.** The attacker disables that control-layer safety
   (ATT&CK **T0836 Modify Parameter**, aiming at **T0837 Loss of Protection /
   T0880 Loss of Safety**), so only HIGH DAM's **independent SIS** prevents the spill
-  (**0 % vs 100 %** overflow). Detection ≠ prevention — the lesson of
+  (**0 % vs 100 %** spill rate in this dataset). Detection ≠ prevention — the lesson of
   **BPCS-vs-SIS separation** (IEC 61511 / ISA 84; cf. Triton/TRISIS, 2017).
+
+The defense ablation uses 10 real HIGH DAM A4 trials per configuration
+([`data/mvp11_ablation_results.json`](data/mvp11_ablation_results.json)).
+Every configuration without the SIS spills in every trial; every configuration
+including the SIS has no spills:
+
+| Enabled defenses | IDS detection | Physics detection | SIS intervention | Spill rate | Peak level (%) |
+|------------------|--------------:|------------------:|-----------------:|-----------:|:--------------:|
+| none | — | — | — | 100 % | 99.92 ± 0.24 |
+| IDS | 100 % | — | — | 100 % | 99.96 ± 0.12 |
+| Physics Detector | — | 40 % | — | 100 % | 100.00 ± 0.00 |
+| SIS | — | — | 100 % | 0 % | 91.00 ± 0.06 |
+| IDS + Physics Detector | 100 % | 0 % | — | 100 % | 99.93 ± 0.21 |
+| IDS + SIS | 100 % | — | 100 % | 0 % | 91.00 ± 0.06 |
+| IDS + Physics Detector + SIS | 100 % | 100 % | 100 % | 0 % | 91.00 ± 0.06 |
+
+The separate real IDS false-positive test
+([`data/mvp11_fp.json`](data/mvp11_fp.json)) sent **5 allow-listed engineering
+writes and produced 0 false-positive alerts**; the same test detected the rogue
+source. This is distinct from the quiet-operation baseline in the MVP8 matrix.
 
 ![Detection & containment metrics](figures/mvp8_summary.png)
 
@@ -157,14 +198,41 @@ regional impact (red); defended → contained (green).
 
 ![Consequence cascade](figures/impact_cascade.png)
 
-**MITRE ATT&CK for ICS coverage:** 4 of the 4 active techniques detected
-(T0831/T0832/T0836/T0855); the 2 impact techniques of Attack 4 (T0837 Loss of
-Protection / T0880 Loss of Safety) are **prevented** by the independent SIS; the
-3 passive-reconnaissance techniques (T0846/T0888/T0801) are missed by design — a
-deliberate, honestly-reported gap. Layer JSON:
+**MITRE ATT&CK for ICS coverage:** HIGH DAM's D7 honeypot detects the three
+reconnaissance techniques (T0846/T0888/T0801); the write-IDS remains silent on
+reads. In the verified D7 run, the HIGH alert arrived about 0.3 s after recon
+started and about 21.7 s before the first process write. GRAND DAM has no
+honeypot or other defenses and detects nothing. The five active attack
+techniques (T0831/T0832/T0836/T0855/T0878) are detected by the appropriate
+detector on HIGH; the two A4 impact techniques (T0837/T0880) are **prevented**
+by the SIS. The committed MVP8 Navigator JSON predates D7 and still labels
+reconnaissance missed; it is a historical export, not the current coverage
+status.
+Layer JSON:
 [`data/mvp8_attack_ics_navigator.json`](data/mvp8_attack_ics_navigator.json).
 
 ---
+
+### MVP12 P1: cross-zone trust and grid consequence
+
+A fictional third-party OT service provider (Corvane) holds a modeled remote-access
+relationship into the dam's control zone. A network-isolated fictional industrial consumer
+(Lowmarsh Fuel Processing Facility) draws power from the dam's grid region. Over 8 scenarios
+× 10 seeds (80 in-process runs of the unmodified engine), measured results:
+
+| Scenario | Cyber reach (assets) | Physical reach (loads short) | Lowmarsh protective shutdowns |
+|---|---|---|---|
+| Permissive vendor access | 4 | 3 | 10/10 |
+| Monitoring only (detected 10/10, 0.85 s) | 4 | 3 | 10/10 |
+| Least privilege | 2 | 0 | 0/10 |
+| Segmentation (± monitoring) | 1 | 0 | 0/10 |
+| **Physical only, no cyber path** | **0** | 3 | **10/10** |
+| Negative control (Lowmarsh on own supply) | 0 | 2 | **0/10** |
+
+A physical consequence crossed into a zone that no cyber transition ever reached. The shared
+vendor created no path. Segmentation and least privilege prevented the consequence; monitoring
+only detected it. Evidence, methodology and limitations are in
+[evidence/MVP12/README.md](evidence/MVP12/README.md). Dashboard tabs: `/#xzone`, `/#gridc`.
 
 ## Why this matters — real-world motivation
 
@@ -182,6 +250,12 @@ to a real case:
 | **Oldsmar** water (2021) | setpoint tampering (lye setpoint ×100) | A1 (setpoint writes) |
 | **Pipedream** (2022) | full discovery→command→disable-safety toolkit | recon → A1–A5 |
 | **FrostyGoop** (2024) | raw **Modbus/TCP** manipulation of field devices | every attack here |
+| **Target / Fazio** (2013) | HVAC vendor's stolen portal credentials, then lateral movement (missing segmentation) | MVP12 vendor relationship; segmentation and least-privilege configs |
+| **Havex / Dragonfly** (2013–14) | trojanized ICS vendor installers (supply chain) | T0862, deliberately **not** simulated (future work) |
+| **Ukraine grid** (2015), again | VPN remote access with valid credentials, then customer outages | MVP12 T0822/T0859/T0886 path and the grid-consequence leg |
+| **Shamoon** (2012) | wiper on the corporate network forced a large operational disruption | context: network breach to operational impact |
+| **Triton / TRISIS** (2017), again | long dwell in IT, then the SIS engineering workstation | MVP12 P2: the independent SIS bounds the consequence |
+| **Colonial Pipeline** (2021) | IT ransomware led to a precautionary OT shutdown and an economic cascade | MVP12 protective shutdown with no cyber path into the plant |
 
 The through-line: adversaries reach the control network, issue legitimate-looking
 commands, lie to the operator, and — in the worst cases — go after the protection
@@ -197,8 +271,8 @@ from public reporting; no claim to replicate any specific incident.)*
 | Path | What |
 |------|------|
 | `high_dam.py` / `grand_dam.py` | the simulation engine (defended / undefended twin) |
-| `attacker/` | recon + the four attacks (stdlib, Python 3.6-compatible) |
-| `defense/` | Modbus IDS, physics detector, independent SIS, detection-boundary sweep |
+| `attacker/` | recon + five attacks (stdlib, Python 3.6-compatible) |
+| `defense/` | Modbus IDS, physics detector, honeypot, alarm monitor, independent SIS, detection-boundary sweep |
 | `impact/` | consequence cascade (Dam → Generation → Region) from real traces |
 | `metrics/` | N=10 real-trial harness, aggregation, ATT&CK for ICS layer, two-VM procedure |
 | `dashboard/` | live Flask + SSE operations dashboard (ISA-101 HMI) reading real registers + logs |
@@ -216,7 +290,7 @@ from public reporting; no claim to replicate any specific incident.)*
   threat-informed context (Triton, FrostyGoop, Industroyer, Aliquippa).
 - **[metrics/README.md](metrics/README.md)** — the evaluation harness, how to
   reproduce, and the real two-VM (`ens33`) validation procedure.
-- **[CLAUDE.md](CLAUDE.md)** — build log and conventions (MVP 1–9).
+- **[CLAUDE.md](CLAUDE.md)** — build log and conventions (through MVP 11 / D7).
 
 ---
 

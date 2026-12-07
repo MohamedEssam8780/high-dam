@@ -23,3 +23,16 @@ data/trials/
 
 # dashboard runtime logs (process output + alert logs) are scratch
 dashboard/_run/
+
+# EXCEPTION: before/after redesign evidence (MVP 12) is committed, like figures/
+!docs/screens/
+!docs/screens/**/
+!docs/screens/**/*_1366x768.png
+!docs/screens/**/*_1920x1080.png
+
+# MVP12 P1 evidence: screenshots + aggregated metrics are committed evidence
+!evidence/MVP12/screens/*.png
+!evidence/MVP12/metrics.csv
+
+# MVP13: confirmatory run files are byte-identical to evidence/MVP12/runs (see runs_sha256.txt)
+evidence/MVP13/confirmatory/runs/

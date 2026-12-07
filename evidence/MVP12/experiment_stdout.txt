@@ -1,0 +1,88 @@
+P1  seed 0  dam=GRAND spill=True  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+P1  seed 1  dam=GRAND spill=True  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+P1  seed 2  dam=GRAND spill=True  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+P1  seed 3  dam=GRAND spill=True  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+P1  seed 4  dam=GRAND spill=True  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+P1  seed 5  dam=GRAND spill=True  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+P1  seed 6  dam=GRAND spill=True  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+P1  seed 7  dam=GRAND spill=True  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+P1  seed 8  dam=GRAND spill=True  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+P1  seed 9  dam=GRAND spill=True  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+N1  seed 0  dam=GRAND spill=True  cyber_reach=0  phys_reach=2  consumer=normal
+N1  seed 1  dam=GRAND spill=True  cyber_reach=0  phys_reach=2  consumer=normal
+N1  seed 2  dam=GRAND spill=True  cyber_reach=0  phys_reach=2  consumer=normal
+N1  seed 3  dam=GRAND spill=True  cyber_reach=0  phys_reach=2  consumer=normal
+N1  seed 4  dam=GRAND spill=True  cyber_reach=0  phys_reach=2  consumer=normal
+N1  seed 5  dam=GRAND spill=True  cyber_reach=0  phys_reach=2  consumer=normal
+N1  seed 6  dam=GRAND spill=True  cyber_reach=0  phys_reach=2  consumer=normal
+N1  seed 7  dam=GRAND spill=True  cyber_reach=0  phys_reach=2  consumer=normal
+N1  seed 8  dam=GRAND spill=True  cyber_reach=0  phys_reach=2  consumer=normal
+N1  seed 9  dam=GRAND spill=True  cyber_reach=0  phys_reach=2  consumer=normal
+P2  seed 0  dam=HIGH spill=False  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+P2  seed 1  dam=HIGH spill=False  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+P2  seed 2  dam=HIGH spill=False  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+P2  seed 3  dam=HIGH spill=False  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+P2  seed 4  dam=HIGH spill=False  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+P2  seed 5  dam=HIGH spill=False  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+P2  seed 6  dam=HIGH spill=False  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+P2  seed 7  dam=HIGH spill=False  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+P2  seed 8  dam=HIGH spill=False  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+P2  seed 9  dam=HIGH spill=False  cyber_reach=0  phys_reach=3  consumer=SHUTDOWN
+S1  seed 0  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+S1  seed 1  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+S1  seed 2  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+S1  seed 3  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+S1  seed 4  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+S1  seed 5  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+S1  seed 6  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+S1  seed 7  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+S1  seed 8  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+S1  seed 9  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+S2  seed 0  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S2  seed 1  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S2  seed 2  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S2  seed 3  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S2  seed 4  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S2  seed 5  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S2  seed 6  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S2  seed 7  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S2  seed 8  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S2  seed 9  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S3  seed 0  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S3  seed 1  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S3  seed 2  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S3  seed 3  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S3  seed 4  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S3  seed 5  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S3  seed 6  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S3  seed 7  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S3  seed 8  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S3  seed 9  dam=GRAND spill=False  cyber_reach=1  phys_reach=0  consumer=normal
+S4  seed 0  dam=GRAND spill=False  cyber_reach=2  phys_reach=0  consumer=normal
+S4  seed 1  dam=GRAND spill=False  cyber_reach=2  phys_reach=0  consumer=normal
+S4  seed 2  dam=GRAND spill=False  cyber_reach=2  phys_reach=0  consumer=normal
+S4  seed 3  dam=GRAND spill=False  cyber_reach=2  phys_reach=0  consumer=normal
+S4  seed 4  dam=GRAND spill=False  cyber_reach=2  phys_reach=0  consumer=normal
+S4  seed 5  dam=GRAND spill=False  cyber_reach=2  phys_reach=0  consumer=normal
+S4  seed 6  dam=GRAND spill=False  cyber_reach=2  phys_reach=0  consumer=normal
+S4  seed 7  dam=GRAND spill=False  cyber_reach=2  phys_reach=0  consumer=normal
+S4  seed 8  dam=GRAND spill=False  cyber_reach=2  phys_reach=0  consumer=normal
+S4  seed 9  dam=GRAND spill=False  cyber_reach=2  phys_reach=0  consumer=normal
+S5  seed 0  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+S5  seed 1  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+S5  seed 2  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+S5  seed 3  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+S5  seed 4  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+S5  seed 5  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+S5  seed 6  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+S5  seed 7  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+S5  seed 8  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+S5  seed 9  dam=GRAND spill=True  cyber_reach=4  phys_reach=3  consumer=SHUTDOWN
+N1 {'cyber_reach_mean': 0, 'physical_reach_mean': 2, 'unserved_mwh_mean': 0.9623, 'consumer_shutdown_rate': 0.0, 'spill_rate': 1.0}
+P1 {'cyber_reach_mean': 0, 'physical_reach_mean': 3, 'unserved_mwh_mean': 1.4972, 'consumer_shutdown_rate': 1.0, 'spill_rate': 1.0}
+P2 {'cyber_reach_mean': 0, 'physical_reach_mean': 3, 'unserved_mwh_mean': 0.5697, 'consumer_shutdown_rate': 1.0, 'spill_rate': 0.0}
+S1 {'cyber_reach_mean': 4, 'physical_reach_mean': 3, 'unserved_mwh_mean': 1.4972, 'consumer_shutdown_rate': 1.0, 'spill_rate': 1.0}
+S2 {'cyber_reach_mean': 1, 'physical_reach_mean': 0, 'unserved_mwh_mean': 0.0, 'consumer_shutdown_rate': 0.0, 'spill_rate': 0.0}
+S3 {'cyber_reach_mean': 1, 'physical_reach_mean': 0, 'unserved_mwh_mean': 0.0, 'consumer_shutdown_rate': 0.0, 'spill_rate': 0.0}
+S4 {'cyber_reach_mean': 2, 'physical_reach_mean': 0, 'unserved_mwh_mean': 0.0, 'consumer_shutdown_rate': 0.0, 'spill_rate': 0.0}
+S5 {'cyber_reach_mean': 4, 'physical_reach_mean': 3, 'unserved_mwh_mean': 1.4972, 'consumer_shutdown_rate': 1.0, 'spill_rate': 1.0}
