@@ -572,3 +572,16 @@ Dashboard tabs `/#xzone` + `/#gridc` (`templates/mvp12.html`, `static/mvp12.{css
 Headline (measured): physical-only → isolated consumer shutdown 10/10 with 0 cyber transitions; negative
 control 0/10; segmentation/least-privilege → physical reach 0; monitoring detects 10/10 @0.85 s but same
 consequence as permissive. 54/54 tests. Evidence + limitations: `evidence/MVP12/README.md`.
+
+## MVP13 — communicate the science (branch `feature/mvp13-communicate-science`)
+W1 frontend only (no backend/physics/results change). Grouped nav: Overview (`#overview`, new default) |
+Propagation experiment (`#xzone`, `#xzone/<SID>`, alias `#gridc`) + Defense evidence (`#redblue`) |
+Live operations (`#ops`), Dam architecture (`#arch`), Live grid impact (`#grid`). Shared site drawing
+`static/site.js` (zones, violet cyber path, aqua single-line grid, P&ID fuel facility) drawn from passed-in
+state only. Overview numbers computed client-side from `/api/mvp8` + `/api/mvp12`. Role tokens `--cyber`,
+`--energy`, `--energy-ink`, `--energy-tint`, `--blackout` + `:root[data-theme="dark"]` palette (theme set
+pre-paint from localStorage `hd-theme`; switching reloads because SVG mimics read tokens at build).
+Live banner/strip hidden on recorded pages (`body[data-page]`). UI test: `tests/ui/ui_smoke.py` (Playwright,
+135 checks; not in run_all/CI). W2: `grid.py` optional `substation_caps` (default None, original path
+untouched); `crosszone/prereg_check.py` confirms `evidence/MVP13/PREREGISTRATION.json` (8/8 PASS). Evidence:
+`evidence/MVP13/` (audit, design system, before/after, W2 docs, PROGRESS.md). Unit 65/65.

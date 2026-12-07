@@ -15,3 +15,35 @@ Branch `feature/mvp13-communicate-science` (from MVP12 P1 head `3f638c4`). Basel
 | 9 | W2.2 confirmatory run `crosszone/prereg_check.py` → `confirmatory/results.{md,json}`, `run_log.txt`: **8/8 scenarios PASS** every pre-registered check in 10/10 seeds; run files byte-identical to MVP12 (80/80, hash manifest) so the value is the locked definition, not new sampling | 62/62 | W2.3-5 docs |
 | 10 | W2.3 RQ wording (independent safety controls = dam SIS-01; Lowmarsh has no SIS) in `evidence/MVP12/README.md`; W2.4 single cyber path + analogue does/does-not-prove table; W2.5 access definition, cyber/physical reach definitions, unserved-energy-by-priority-class indicator (no money), recovery decision → `W2_RIGOR_CLOSEOUT.md` | docs | final review |
 | 11 | Code review (code-review skill): 3 important + 7 nits, all fixed (`CODE_REVIEW.md`), incl. a misleading S4 drawing; 3 new unit tests + 2 UI checks | unit 65/65, UI 135/135, recorded runs byte-identical, confirmatory 8/8 PASS (strict rule) | docs + final report |
+| 12 | README dashboard section (grouped tabs, Dark switch, UI test command) and CLAUDE.md MVP13 entry, written after verification | unit 65/65, UI 135/135 | — |
+
+## Final report (MVP13)
+**What changed (W1, frontend only).** New default **Overview**: the whole fictional site as one engineering drawing
+(vendor zone, DMZ, dam control and safety zones, dam + generator, single-line grid with towers, substations and lit
+or dark districts, Lowmarsh as a P&ID fuel facility), how-to-read guide, live HIGH/GRAND chips, a 6-row findings
+ledger and a detect/prevent/mitigate/recover matrix, all computed from `/api/mvp8` + `/api/mvp12`. **Propagation
+experiment** merges the two MVP12 tabs: the same drawing driven by a recorded run per 10 s step (scrubber, Play,
+synced events, chart cursor, load table, reach comparison). Grouped navigation in reading order; live banner/strip
+only on live pages; site-wide selected dark palette; legacy tabs brought into one system (sentence case, ≥ 12 px,
+unclipped scorecard, legible live map with the same energy colours, tokenised architecture colours).
+**What changed (W2).** Documented allocation algorithm + optional substation limits + 11 grid edge tests;
+pre-registration committed before a confirmatory run (8/8 PASS under the strict rule); RQ wording (SIS-01 = the
+independent safety control; Lowmarsh has none); single cyber path + analogue does/does-not-prove table; reach,
+business-impact (unserved MWh by priority class, no money) and recovery definitions.
+
+**Exact commands and raw results (last run).**
+- `venv/bin/python tests/run_all.py` → 65 passed, 0 failed (`unit_results.txt`)
+- `venv/bin/python tests/ui/ui_smoke.py --url http://127.0.0.1:8091` → 135 passed, 0 failed (`ui_smoke_results.txt`)
+- `venv/bin/python crosszone/prereg_check.py` → 8/8 scenarios PASS (`confirmatory/results.md`)
+- `venv/bin/python crosszone/experiments.py` → 0 files changed in `evidence/MVP12` (byte-identical)
+- dataviz validator, 4 surfaces (light/dark × panel/panel2) → all ok (`palette_validation.txt`)
+- `git diff 3f638c4 -- dashboard/app.py dashboard/attack_scenario.py dashboard/run_dashboard.py high_dam.py grand_dam.py attacker defense data impact metrics figures` → empty
+
+**Evidence:** `01_UI_AUDIT.md`, `02_DESIGN_SYSTEM_IA_PLAN.md`, `03_REVIEW_BEFORE_AFTER.md`, `screens/before/` (12),
+`screens/after/` (23), `W2_1_GRID_ALGORITHM.md`, `PREREGISTRATION.json`, `confirmatory/`, `W2_RIGOR_CLOSEOUT.md`,
+`CODE_REVIEW.md`, `palette_validation.txt`.
+
+**Remaining risks.** Live grid map is legible but still a legacy layout; "Fennick" names a district in both the
+live map and the recorded model (separate fictional models, not renamed because W1 forbids changing results);
+the confirmatory run is deterministic, so it locks definitions rather than adding samples; the UI test needs a
+running dashboard and is not in CI; dark mode switches by reload (SVG mimics read tokens at build); nothing pushed.

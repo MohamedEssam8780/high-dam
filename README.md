@@ -112,6 +112,18 @@ Generation → Region cascade, and an ATT&CK coverage mini-map. `Ctrl+C` tears
 everything down. Nothing is fabricated: if a dam or log is absent, that panel
 simply shows no data.
 
+The tabs are grouped in reading order (MVP13):
+
+| Group | Tab | What it shows |
+|---|---|---|
+| Start here | **Overview** (default) | The whole fictional site as one engineering drawing (vendor zone, DMZ, dam control and safety zones, a single-line grid, the Lowmarsh fuel facility as a P&ID), the measured findings and a detect/prevent/mitigate/recover matrix |
+| Recorded experiments | **Propagation experiment** | Step through any of the 80 recorded runs: violet cyber path vs aqua energy path, supply/demand chart, loads, reach by defense setup |
+| | **Defense evidence** | Attack × defense scorecard (live cells + 90-trial aggregate), early warning |
+| Live testbed | **Live operations**, **Dam architecture**, **Live grid impact** | Operator view vs SOC view, attack console, alerts; Purdue drawing; live threshold grid map |
+
+A **Dark** button switches the whole site to a selected dark control-room palette. UI regression
+test (needs the dashboard running): `venv/bin/python tests/ui/ui_smoke.py --url http://127.0.0.1:8080`.
+
 > **ATT&CK coverage, honestly attributed.** Attack 4 is **T0836 Modify
 > Parameter** — it writes reg 6 to switch the PLC's safety-trip *enable* off —
 > aiming at the impacts **T0837 Loss of Protection** / **T0880 Loss of Safety**.
