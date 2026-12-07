@@ -65,7 +65,7 @@
         num: `IDS <b>${range(hi.map(r => r.ids_rate * 100), 0, " %")}</b> in ${range(hi.map(r => r.ids_lat_mean), 2, " s")}<br>Physics detector <b>${range(hi.map(r => r.pd_rate * 100), 0, " %")}</b> in ${range(hi.map(r => r.pd_lat_mean), 1, " s")}; ${fp.n ? Math.round((fp.ids_rate || 0) * fp.n) + "/" + fp.n + " IDS and " + Math.round((fp.pd_rate || 0) * fp.n) + "/" + fp.n + " physics-detector" : "—"} false alarms in normal runs`,
         go: "#redblue", goTxt: "See the scorecard" },
       { claim: "Only the independent safety system prevented the spill.",
-        why: "Attack A4 switches off the PLC's own safety trip. Detection does not stop the rise; the SIS on its separate channel does.",
+        why: "Attack A4 (unauthorized PLC parameter write, T0836) switches off the PLC's own safety trip. Detection does not stop the rise; the SIS on its separate channel does.",
         num: `Undefended: <b>${of10(g4.spill_rate, g4.n)}</b> spills, peak ${f(g4.peak_mean)} %<br>Defended: <b>${of10(h4.spill_rate, h4.n)}</b> spills, peak ${f(h4.peak_mean)} %, SIS acted ${of10(h4.sis_intervention_rate, h4.n)}`,
         go: "#redblue", goTxt: "See the evidence" },
       { claim: "The safety system also shortened the outage downstream.",
@@ -89,12 +89,12 @@
     const no = txt => `<td><span class="no">${txt}</span></td>`;
     const na = '<td><span class="no" aria-label="not this control\'s role">—</span></td>';
     const rows = [
-      ["Modbus write IDS", yes(`A1 to A4 detected ${range(k.hi.map(r => r.ids_rate * 100), 0, " %")}, in ${range(k.hi.map(r => r.ids_lat_mean), 2, " s")}`, "90 trials, defended dam"),
+      ["Modbus write IDS", yes(`Attacks A1 to A4 (unauthorized writes and view manipulation) detected ${range(k.hi.map(r => r.ids_rate * 100), 0, " %")}, in ${range(k.hi.map(r => r.ids_lat_mean), 2, " s")}`, "90 trials, defended dam"),
         no("No: a passive tap, it cannot block"), na, na],
       ["Physics-based detector", yes(`${range(k.hi.map(r => r.pd_rate * 100), 0, " %")}, in ${range(k.hi.map(r => r.pd_lat_mean), 1, " s")}`, "90 trials, defended dam"),
         no("No: it raises alerts only"), na, na],
       ["Honeypot", yes("Recon touches decoy registers", "Live; see Defense evidence"), na, na, na],
-      ["Independent SIS", na, yes(`A4 spills ${of10(k.h4.spill_rate, k.h4.n)} with it, ${of10(k.g4.spill_rate, k.g4.n)} without`, "90 trials"), na,
+      ["Independent SIS", na, yes(`A4 (PLC safety-trip write, T0836): spills ${of10(k.h4.spill_rate, k.h4.n)} with it, ${of10(k.g4.spill_rate, k.g4.n)} without`, "90 trials"), na,
         yes(`Lowmarsh restarted ${k.recov("P2")}/${k.nP2} vs ${k.recov("P1")}/${k.nP1} without`, "Recorded runs P2 vs P1")],
       ["Segmentation", na, yes(`Vendor blocked at the conduit; ${of10(k.S2.consumer_shutdown_rate, k.S2.n)} shutdowns`, "Recorded runs S2"), na, na],
       ["Least privilege", na, yes(`PLC write denied; ${of10(k.S4.consumer_shutdown_rate, k.S4.n)} shutdowns`, "Recorded runs S4"), na, na],

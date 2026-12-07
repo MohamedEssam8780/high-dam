@@ -41,21 +41,25 @@
     if (sub) t(g, x + 10, y + 33, sub, "sz-s");
     return g;
   }
-  function workstation(p, x, y, label, id, on) {
-    const g = el("g", { class: "eq" + (on ? " eq-on" : "") }, p);
+  // Access state of an asset in a run: "reached" (granted), "avail" (the policy would allow it but
+  // the campaign never requested it), "denied", "blocked", or "" (no state / not in scope).
+  const STATE_TXT = { reached: "access granted", avail: "allowed, not attempted", denied: "request denied", blocked: "blocked" };
+  const STATE_CLS = { reached: " eq-on", avail: " eq-avail", denied: " eq-den", blocked: " eq-den" };
+  function workstation(p, x, y, label, id, state) {
+    const g = el("g", { class: "eq" + (STATE_CLS[state] || "") }, p);
     el("rect", { x, y, width: 44, height: 30, rx: 2, class: "eq-b" }, g);
     el("rect", { x: x + 4, y: y + 4, width: 36, height: 20, class: "eq-screen" }, g);
     el("path", { d: `M${x + 14},${y + 36} h16 M${x + 22},${y + 30} v6`, class: "eq-l" }, g);
     t(g, x, y + 54, label, "eq-t");
-    t(g, x, y + 68, on ? "access granted" : id, on ? "eq-ok" : "eq-id");
+    t(g, x, y + 68, STATE_TXT[state] || id, state ? "eq-st eq-st-" + state : "eq-id");
     return { x, y, cx: x + 22, cy: y + 15, r: x + 44 };
   }
-  function plc(p, x, y, on) {
-    const g = el("g", { class: "eq" + (on ? " eq-on" : "") }, p);
+  function plc(p, x, y, state) {
+    const g = el("g", { class: "eq" + (STATE_CLS[state] || "") }, p);
     el("rect", { x, y, width: 44, height: 34, rx: 2, class: "eq-b" }, g);
     for (let i = 0; i < 4; i++) el("rect", { x: x + 5 + i * 9, y: y + 6, width: 6, height: 22, class: "eq-l2" }, g);
     t(g, x + 54, y + 14, "Dam PLC", "eq-t");
-    t(g, x + 54, y + 28, on ? "access granted" : "PLC-01, Modbus", on ? "eq-ok" : "eq-id");
+    t(g, x + 54, y + 28, STATE_TXT[state] || "PLC-01, Modbus", state ? "eq-st eq-st-" + state : "eq-id");
     return { x, y, cx: x + 22, cy: y + 17 };
   }
   function generator(p, cx, cy, live) {
@@ -179,7 +183,7 @@
     el("path", { d: `M${x0 + 150},${y0 + 96} L${x0 + 214},${y0 + 120}`, class: "pipe" }, g);
     t(g, x0 - 8, y0 - 6, st.dam.name, "eq-t");
     t(g, x0 - 8, y0 + 8, st.dam.sub, "eq-id");
-    t(g, x0 + 66, y0 + 84, "reservoir (schematic)", "water-t", "middle");
+    t(g, x0 + 66, y0 + 84, st.dam.note || "reservoir (schematic)", "water-t", "middle");
     return { gx: x0 + 216, gy: y0 + 124 };
   }
 
@@ -212,21 +216,38 @@
     zone(svg, 16, 40, 176, 190, "Corvane (vendor)", "Third party, external", "sz-ext");
     zone(svg, 206, 40, 176, 190, "Remote-access DMZ", "Meridian, Purdue 3.5");
     zone(svg, 396, 40, 420, 190, "Dam control zone", "Purdue 0 to 2, Modbus/TCP");
-    zone(svg, 396, 244, 150, 150, "Safety zone", "Independent SIS-01");
+    const sis = st.sis || null;   // {present, trips} in experiment mode; null = topology only
+    zone(svg, 396, 244, 150, 150, "Safety zone", sis && !sis.present ? "HIGH DAM only" : "Independent SIS-01",
+      sis && !sis.present ? "sz-absent" : "");
     zone(svg, 830, 40, 354, 390, "Lowmarsh Fuel Processing Facility", "Separate owner, network isolated", "sz-iso");
     zone(svg, 16, 444, 1168, 244, "REGION WEST grid", "Energy only: no network, no conduit", "sz-grid");
 
     // ---- cyber assets ----
-    const ws = workstation(svg, 40, 80, "Support workstation", "VND-WS-01", false);
-    const gw = workstation(svg, 236, 80, "Jump host", "GW-RA-01", reached.has("GW-RA-01"));
-    const ews = workstation(svg, 430, 80, "Engineering WS", "EWS-01", reached.has("EWS-01"));
-    const his = workstation(svg, 560, 80, "Historian", "HIS-01", reached.has("HIS-01"));
-    workstation(svg, 690, 80, "Operator HMI", "HMI-01", reached.has("HMI-01"));
-    const pl = plc(svg, 430, 166, reached.has("PLC-01"));
-    // SIS (no conduit)
-    el("rect", { x: 410, y: 290, width: 44, height: 34, rx: 2, class: "eq-b" }, svg);
-    t(svg, 432, 312, "SIS", "eq-t", "middle");
-    t(svg, 410, 345, "SIS-01: own sensor,", "eq-id"); t(svg, 410, 359, "no network path in", "eq-id");
+    const as = st.assetState || {};
+    const sOf = id => as[id] || (reached.has(id) ? "reached" : "");
+    const ws = workstation(svg, 40, 80, "Support workstation", "VND-WS-01", "");
+    const gw = workstation(svg, 236, 80, "Jump host", "GW-RA-01", sOf("GW-RA-01"));
+    const ews = workstation(svg, 430, 80, "Engineering WS", "EWS-01", sOf("EWS-01"));
+    const his = workstation(svg, 560, 80, "Historian", "HIS-01", sOf("HIS-01"));
+    workstation(svg, 690, 80, "Operator HMI", "HMI-01", sOf("HMI-01"));
+    const pl = plc(svg, 430, 166, sOf("PLC-01"));
+    // SIS-01 (no conduit). In a recorded run its state follows the selected dam:
+    // GRAND DAM has no SIS; HIGH DAM's SIS is active and its recorded trip count is shown.
+    const sg = el("g", { class: "eq sis" + (sis ? (sis.present ? " sis-on" : " sis-absent") : "") }, svg);
+    el("rect", { x: 410, y: 290, width: 44, height: 34, rx: 2, class: "eq-b" }, sg);
+    t(sg, 432, 312, "SIS", "eq-t", "middle");
+    if (sis && !sis.present) {
+      t(sg, 462, 302, "Not present", "eq-t");
+      t(sg, 462, 316, "on GRAND DAM", "eq-id");
+      t(sg, 410, 345, "HIGH DAM's safety system;", "eq-id"); t(sg, 410, 359, "this run has none", "eq-id");
+    } else if (sis && sis.present) {
+      t(sg, 462, 302, "Active", "eq-t sis-act");
+      t(sg, 462, 316, "on HIGH DAM", "eq-id");
+      t(sg, 410, 345, "Own sensor, isolated;", "eq-id");
+      t(sg, 410, 359, sis.trips == null ? "trip count not recorded" : "tripped " + sis.trips + (sis.trips === 1 ? " time" : " times") + " this run", "eq-id");
+    } else {
+      t(sg, 410, 345, "SIS-01: own sensor,", "eq-id"); t(sg, 410, 359, "no network path in", "eq-id");
+    }
 
     // ---- cyber path (violet) ----
     const cy = 95;

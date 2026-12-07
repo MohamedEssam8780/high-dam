@@ -18,13 +18,17 @@
     S2: "Segmented: the conduit from the DMZ into the dam control zone is blocked.",
     S5: "Monitored: permissive access, plus a monitor that records alerts but blocks nothing.",
     S3: "Segmented and monitored: the conduit is blocked and a monitor records the attempts.",
-    P1: "Physical only: no vendor campaign. The A4 effect (safety trip off, gate shut) is applied inside the dam zone of GRAND DAM.",
+    P1: "Physical only: no vendor campaign. The effect of " + "A4 (unauthorized PLC parameter write, T0836)" + ", safety trip off and gate shut, is applied inside the dam zone of GRAND DAM.",
     P2: "Physical only on HIGH DAM, whose independent SIS acts on its own isolated channel.",
     N1: "Negative control: the same dam event as Physical only, but Lowmarsh runs on its own on-site supply.",
   };
   const STATE_TXT = { NORMAL: "Running", PROTECTIVE_SHUTDOWN: "Simulated protective shutdown",
     RESTART_PENDING: "Restart pending" };
   const DEC_TXT = { ALLOW: "Allowed", DENY: "Denied", BLOCK: "Blocked", NO_PATH: "No path" };
+  // Plain-language names for attack codes (never shown bare on this page)
+  const A4 = "A4 (unauthorized PLC parameter write, T0836)";
+  const ASSET = { "GW-RA-01": "the jump host (GW-RA-01)", "EWS-01": "the engineering workstation (EWS-01)",
+    "HIS-01": "the historian (HIS-01)", "HMI-01": "the operator HMI (HMI-01)", "PLC-01": "the dam PLC (PLC-01)" };
   const sel = { sid: "S1", seed: 0, step: 0 };
   let DATA = null, loading = null, built = false, timer = null;
 
@@ -136,19 +140,112 @@
     const evT = r.dam_event.applied ? r.dam_event.t_s : null;
     const isHigh = DATA.scenarios[sel.sid].dam === "HIGH";
     const damSub = evT == null ? "No dam event: the PLC write was stopped"
-      : T < evT ? "Normal operation; A4 effect arrives at t " + fmt(evT) + " s"
-      : "A4 effect applied at t " + fmt(evT) + " s" + (r.dam_result.spilled ? "; run ends spilled" : "; SIS held, no spill");
+      : T < evT ? "Normal until t " + fmt(evT) + " s"
+      : "Unauthorized PLC write (A4, T0836) from t " + fmt(evT) + " s";
+    const damNote = evT == null ? "no event" : r.dam_result.spilled ? "run ends spilled" : "SIS held, no spill";
     return {
       mode: "experiment",
-      dam: { name: isHigh ? "HIGH DAM, with independent SIS" : "GRAND DAM, no SIS", sub: damSub },
+      dam: { name: isHigh ? "HIGH DAM, with independent SIS" : "GRAND DAM, no SIS", sub: damSub, note: damNote },
       hops: { vnd: ini ? ini.decision : (camp ? "PENDING" : null), ctrl, probe: probe ? "NO_PATH" : null,
         plc: by("WRITE_PARAMETER") ? by("WRITE_PARAMETER").decision : null },
       reached,
+      assetState: assetStates(r, T),
+      sis: { present: isHigh, trips: isHigh ? r.dam_result.sis_trips : null },
       grid: { gen: s.gen, avail: s.avail, loads: s.loads },
       consumer: { state: r.consumer_states[sel.step], gridDependent: r.consumer_grid_dependent },
       provenance: "Recorded run " + sel.sid + ", seed " + r.seed + ", step at t " + s.t + " s. Generation: measured from the dam engine.",
       _evs: evs, _T: T, _reachedN: reached.size,
     };
+  }
+
+  /* Access state per asset at time T. "avail" = the recorded policy allows it, the conduit into its
+     zone is open, but no request in this run ever targeted it (so it is NOT part of cyber reach). */
+  function assetStates(r, T) {
+    const out = {};
+    const evs = (r.events || []).filter(e => e.type !== "MONITOR_ALERT");
+    if (!evs.length) return out;
+    const cfg = DATA.configs[DATA.scenarios[sel.sid].config];
+    const requested = new Set(evs.map(e => e.dst_asset));
+    const ctrlBlocked = (cfg.blocked_conduits || []).includes("C-DMZ-CTRL");
+    for (const a of cfg.allowed_targets || []) {
+      const inCtrl = a !== "GW-RA-01";
+      if (!requested.has(a) && !(inCtrl && ctrlBlocked)) out[a] = "avail";
+    }
+    for (const e of evs.filter(e => e.t <= T)) {
+      if (e.decision === "ALLOW") out[e.dst_asset] = "reached";
+      else if (out[e.dst_asset] !== "reached" && (e.decision === "DENY" || e.decision === "BLOCK"))
+        out[e.dst_asset] = e.decision === "DENY" ? "denied" : "blocked";
+    }
+    return out;
+  }
+
+  /* The run's core finding, assembled from its recorded fields (never a canned sentence per scenario). */
+  function thesis(r) {
+    const evs = (r.events || []).filter(e => e.type !== "MONITOR_ALERT");
+    const w = evs.find(e => e.type === "WRITE_PARAMETER");
+    const ph = r.physical, cy = r.cyber;
+    const shut = r.consumer_audit.find(a => a.to === "PROTECTIVE_SHUTDOWN");
+    const back = r.consumer_audit.find(a => a.to === "NORMAL");
+    const mon = cy.monitor_detections > 0 ? " A monitor recorded it within " + fmt(cy.detection_latency_s, 2) + " s, but blocked nothing." : "";
+    const phys = ph.physical_reach_loads === 0 ? "no physical effect: every load kept full supply"
+      : ph.physical_reach_loads + " grid load" + (ph.physical_reach_loads === 1 ? "" : "s") + " left short of power";
+    if (w && w.decision === "BLOCK")
+      return { cls: "ok", text: "Attack blocked at the segmentation boundary before the PLC; " + phys + "." + mon };
+    if (w && w.decision === "DENY")
+      return { cls: "ok", text: "PLC write denied by least privilege; the vendor reached only " +
+        (cy.assets_reached.map(a => ASSET[a] || a).join(" and ") || "nothing") + ", and there was " + phys + "." + mon };
+    if (shut) {
+      const cause = "Lowmarsh shut down with cyber reach to it = " + r.cyber_transitions_to_consumer_allowed +
+        ". Cause: lost grid power, not a cyber path.";
+      const how = w && w.decision === "ALLOW"
+        ? " The vendor reached " + cy.cyber_reach_count + " dam assets including the PLC, and its write took the dam's generation down." + mon
+        : " No vendor campaign ran; the dam event alone took generation down.";
+      const rec = back ? " The SIS prevented the spill, so power returned and Lowmarsh restarted at t " + fmt(back.t, 0) + " s." : "";
+      return { cls: "crit", text: cause + how + rec };
+    }
+    if (r.dam_event.applied && !r.consumer_grid_dependent)
+      return { cls: "ok", text: "Same dam event, but Lowmarsh ran on its own supply and kept running: without the electrical dependency there is no shutdown (" + phys + " elsewhere)." };
+    return { cls: "ok", text: "No protective shutdown in this run; " + phys + "." + mon };
+  }
+
+  /* Cause chain: each link is filled from the recorded run; "later" = happens after the selected time. */
+  function chain(r, T) {
+    const evs = (r.events || []).filter(e => e.type !== "MONITOR_ALERT");
+    const w = evs.find(e => e.type === "WRITE_PARAMETER");
+    const S = r.steps, ev = r.dam_event.applied ? r.dam_event.t_s : null;
+    const zero = ev == null ? null : S.find(s => s.t > ev && s.gen < 0.05);
+    const minGen = Math.min(...S.map(s => s.gen));
+    const shedMax = S.reduce((m, s) => (s.unserved > m.unserved ? s : m), S[0]);
+    const critOk = S.every(s => (s.loads["LD-KESTREL"] || 0) >= 8 - 1e-6);
+    const lowShort = r.consumer_grid_dependent ? S.find(s => (s.loads["CON-LOWMARSH"] ?? 9) < 9 - 1e-6) : null;
+    const lowMin = r.consumer_grid_dependent ? Math.min(...S.map(s => s.loads["CON-LOWMARSH"] ?? 9)) : null;
+    const shut = r.consumer_audit.find(a => a.to === "PROTECTIVE_SHUTDOWN");
+    const back = r.consumer_audit.find(a => a.to === "NORMAL");
+    const L = [];
+    if (w) L.push({ k: "cy", t: w.decision === "ALLOW" ? w.t : null, h: "Unauthorized PLC write", sub: A4,
+      v: w.decision === "ALLOW" ? "allowed at t " + fmt(w.t) + " s"
+        : (w.decision === "DENY" ? "denied by least privilege" : "blocked by segmentation") + " at t " + fmt(w.t) + " s", stop: w.decision !== "ALLOW" });
+    else L.push({ k: "dam", t: ev, h: "No cyber path", sub: "no vendor campaign in this run",
+      v: ev == null ? "no dam event" : "effect of " + A4 + " applied inside the dam zone at t " + fmt(ev) + " s" });
+    L.push({ k: "dam", t: ev, h: "Dam gate forced shut, safety trip off", sub: "turbine flow stops",
+      v: ev == null ? "did not happen" : "from t " + fmt(ev) + " s for " + fmt(r.initial_conditions.hold_s, 0) + " s", stop: ev == null });
+    L.push({ k: "en", t: zero ? zero.t : null, h: "Generation falls", sub: "30 s mean of reg 11",
+      v: zero ? "0 MW from t " + fmt(zero.t, 0) + " s" : "lowest " + fmt(minGen) + " MW", stop: !zero });
+    L.push({ k: "en", t: shedMax.unserved > 1e-6 ? shedMax.t : null, h: "Grid sheds load by priority", sub: critOk ? "critical load kept" : "critical load short",
+      v: shedMax.unserved > 1e-6 ? "up to " + fmt(shedMax.unserved) + " MW shed (t " + fmt(shedMax.t, 0) + " s)" : "nothing shed", stop: shedMax.unserved <= 1e-6 });
+    L.push({ k: "en", t: lowShort ? lowShort.t : null, h: "Lowmarsh loses supply", sub: r.consumer_grid_dependent ? "High priority, 9 MW" : "own on-site supply",
+      v: !r.consumer_grid_dependent ? "not on the grid: unaffected" : lowShort ? "from t " + fmt(lowShort.t, 0) + " s, down to " + fmt(lowMin) + " of 9 MW" : "kept 9 of 9 MW",
+      stop: !lowShort });
+    L.push({ k: shut ? "out" : "ok", t: shut ? shut.t : null, h: "Simulated protective shutdown", sub: "supply below 90 %",
+      v: shut ? "at t " + fmt(shut.t, 0) + " s" + (back ? ", back to normal at t " + fmt(back.t, 0) + " s" : ", not recovered in 300 s") : "did not trip",
+      stop: !shut });
+    let stopped = false;
+    return L.map(l => {
+      const st = stopped ? "na" : l.stop ? "stop" : (l.t != null && l.t > T ? "later" : "done");
+      if (l.stop) stopped = true;
+      return '<li class="ch ch-' + l.k + " ch-" + st + '"><span class="ch-h">' + esc(l.h) + '</span><span class="ch-s">' + esc(l.sub) +
+        '</span><span class="ch-v">' + esc(l.v) + "</span></li>";
+    }).join("");
   }
 
   function renderStep() {
@@ -169,6 +266,10 @@
       " assets, dam generation " + fmt(s.gen) + " MW, delivered " + fmt(s.delivered) + " of " + fmt(s.demand) +
       " MW, Lowmarsh " + STATE_TXT[cstate] + ".";
     drawEvents(r, st._T);
+    const th = thesis(r);
+    const tEl = document.getElementById("xpThesis");
+    tEl.textContent = th.text; tEl.className = "thesis thesis-" + th.cls;
+    document.getElementById("xpChain").innerHTML = chain(r, st._T);
     drawCursor(r);
     drawLoads(r, sel.step);
   }
@@ -279,7 +380,7 @@
     el("polyline", { points: pts(s => s.gen), class: "l-gen" }, svg);
     if (r.dam_event.applied) {
       el("line", { x1: x(r.dam_event.t_s), x2: x(r.dam_event.t_s), y1: T, y2: H - B, class: "ev" }, svg);
-      txt(svg, x(r.dam_event.t_s) + 4, T + 12, "Dam event, t " + fmt(r.dam_event.t_s) + " s", "");
+      txt(svg, x(r.dam_event.t_s) + 4, T + 12, "Dam event: " + A4 + ", t " + fmt(r.dam_event.t_s) + " s", "");
     }
     const lab = [["Generation " + fmt(last.gen), last.gen], ["Demand " + fmt(last.demand), last.demand], ["Delivered " + fmt(last.delivered), last.delivered]]
       .sort((a, b) => b[1] - a[1]);

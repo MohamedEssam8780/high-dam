@@ -156,6 +156,35 @@ def main():
         pg.wait_for_timeout(300)
         check("P1 timeline shows no cyber events", "No cyber events" in pg.inner_text("#mzEvents"))
 
+        # 5b) MVP13.1 clarity: verdict, cause chain, reach vs reachable, SIS presence, humanized codes
+        import re
+        for sid in SCEN:
+            pg.click('#view-xzone .mz-scen button[data-sid="%s"]' % sid)
+            pg.wait_for_timeout(250)
+            th = pg.inner_text("#xpThesis")
+            r0 = m12["runs"][sid][0]
+            if r0["physical"]["consumer_shutdown"]:
+                check("verdict %s states cyber reach to Lowmarsh = %d" % (sid, r0["cyber_transitions_to_consumer_allowed"]),
+                      ("cyber reach to it = %d" % r0["cyber_transitions_to_consumer_allowed"]) in th and "lost grid power" in th, th[:90])
+            else:
+                check("verdict %s does not claim a shutdown" % sid, "shut down" not in th, th[:90])
+            check("cause chain %s has 6 links" % sid, pg.locator("#xpChain li").count() == 6)
+            site = pg.text_content("#xpSite") or ""
+            is_high = m12["scenarios"][sid]["dam"] == "HIGH"
+            check("SIS state follows the dam in %s" % sid, ("Active" in site) if is_high else ("Not present" in site))
+            body = pg.inner_text("#view-xzone") + site
+            bare = [m.start() for m in re.finditer(r"\bA4\b(?! \(|, T0836)", body)]
+            check("no bare attack code on the page in %s" % sid, not bare, body[bare[0]-30:bare[0]+30] if bare else "")
+        pg.click('#view-xzone .mz-scen button[data-sid="S1"]')
+        pg.wait_for_timeout(250)
+        check("S1: HMI-01 shown as allowed, not attempted", "allowed, not attempted" in (pg.text_content("#xpSite") or ""))
+        check("S1: verdict derived from run (mentions vendor reach)", "vendor reached" in pg.inner_text("#xpThesis"))
+        pg.click('#view-xzone .mz-scen button[data-sid="S2"]')
+        pg.wait_for_timeout(250)
+        check("S2: verdict says blocked at segmentation", "segmentation boundary" in pg.inner_text("#xpThesis"))
+        check("S2: no asset shown as allowed-not-attempted behind a blocked conduit", "allowed, not attempted" not in (pg.text_content("#xpSite") or ""))
+        check("reach definition shown under the drawing", "not every asset the policy would" in pg.inner_text("#view-xzone"))
+
         # 6) keyboard focus is visible on the tabs
         pg.click("body")
         pg.keyboard.press("Tab")

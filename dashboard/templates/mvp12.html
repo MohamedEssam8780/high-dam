@@ -18,6 +18,9 @@
         </div>
       </div>
 
+      <p id="xpThesis" class="thesis" aria-live="polite"></p>
+      <ol id="xpChain" class="chain" aria-label="What happened in this run, cause by cause"></ol>
+
       <div class="xp-grid">
         <figure class="box" style="margin:0">
           <div class="key" aria-hidden="true">
@@ -34,6 +37,8 @@
             <input id="xpStep" type="range" min="0" max="29" step="1" value="0">
             <span id="xpT" class="t" aria-live="off">t 10 s of 300 s</span>
           </div>
+          <p class="reach-def">Cyber reach = assets this campaign actually reached, not every asset the policy would
+            allow. A dashed outline marks an asset the policy allows but the campaign never requested.</p>
           <dl class="xp-now" id="xpNow"></dl>
           <p id="xpNowText" class="sr-only" aria-live="polite"></p>
         </figure>

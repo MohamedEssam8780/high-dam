@@ -1,0 +1,174 @@
+  PASS view visible: overview 1440 light
+  PASS 0 console errors: overview 1440 light
+  PASS no horizontal overflow: overview 1440 light
+  PASS view visible: xzone 1440 light
+  PASS 0 console errors: xzone 1440 light
+  PASS no horizontal overflow: xzone 1440 light
+  PASS view visible: redblue 1440 light
+  PASS 0 console errors: redblue 1440 light
+  PASS no horizontal overflow: redblue 1440 light
+  PASS view visible: ops 1440 light
+  PASS 0 console errors: ops 1440 light
+  PASS no horizontal overflow: ops 1440 light
+  PASS view visible: arch 1440 light
+  PASS 0 console errors: arch 1440 light
+  PASS no horizontal overflow: arch 1440 light
+  PASS view visible: grid 1440 light
+  PASS 0 console errors: grid 1440 light
+  PASS no horizontal overflow: grid 1440 light
+  PASS view visible: overview 390 light
+  PASS 0 console errors: overview 390 light
+  PASS no horizontal overflow: overview 390 light
+  PASS view visible: xzone 390 light
+  PASS 0 console errors: xzone 390 light
+  PASS no horizontal overflow: xzone 390 light
+  PASS view visible: redblue 390 light
+  PASS 0 console errors: redblue 390 light
+  PASS no horizontal overflow: redblue 390 light
+  PASS view visible: ops 390 light
+  PASS 0 console errors: ops 390 light
+  PASS no horizontal overflow: ops 390 light
+  PASS view visible: arch 390 light
+  PASS 0 console errors: arch 390 light
+  PASS no horizontal overflow: arch 390 light
+  PASS view visible: grid 390 light
+  PASS 0 console errors: grid 390 light
+  PASS no horizontal overflow: grid 390 light
+  PASS view visible: overview 1440 dark
+  PASS 0 console errors: overview 1440 dark
+  PASS no horizontal overflow: overview 1440 dark
+  PASS dark theme applied: overview 1440 dark
+  PASS view visible: xzone 1440 dark
+  PASS 0 console errors: xzone 1440 dark
+  PASS no horizontal overflow: xzone 1440 dark
+  PASS dark theme applied: xzone 1440 dark
+  PASS view visible: redblue 1440 dark
+  PASS 0 console errors: redblue 1440 dark
+  PASS no horizontal overflow: redblue 1440 dark
+  PASS dark theme applied: redblue 1440 dark
+  PASS view visible: ops 1440 dark
+  PASS 0 console errors: ops 1440 dark
+  PASS no horizontal overflow: ops 1440 dark
+  PASS dark theme applied: ops 1440 dark
+  PASS view visible: arch 1440 dark
+  PASS 0 console errors: arch 1440 dark
+  PASS no horizontal overflow: arch 1440 dark
+  PASS dark theme applied: arch 1440 dark
+  PASS view visible: grid 1440 dark
+  PASS 0 console errors: grid 1440 dark
+  PASS no horizontal overflow: grid 1440 dark
+  PASS dark theme applied: grid 1440 dark
+  PASS view visible: overview 390 dark
+  PASS 0 console errors: overview 390 dark
+  PASS no horizontal overflow: overview 390 dark
+  PASS dark theme applied: overview 390 dark
+  PASS view visible: xzone 390 dark
+  PASS 0 console errors: xzone 390 dark
+  PASS no horizontal overflow: xzone 390 dark
+  PASS dark theme applied: xzone 390 dark
+  PASS view visible: redblue 390 dark
+  PASS 0 console errors: redblue 390 dark
+  PASS no horizontal overflow: redblue 390 dark
+  PASS dark theme applied: redblue 390 dark
+  PASS view visible: ops 390 dark
+  PASS 0 console errors: ops 390 dark
+  PASS no horizontal overflow: ops 390 dark
+  PASS dark theme applied: ops 390 dark
+  PASS view visible: arch 390 dark
+  PASS 0 console errors: arch 390 dark
+  PASS no horizontal overflow: arch 390 dark
+  PASS dark theme applied: arch 390 dark
+  PASS view visible: grid 390 dark
+  PASS 0 console errors: grid 390 dark
+  PASS no horizontal overflow: grid 390 dark
+  PASS dark theme applied: grid 390 dark
+  PASS default landing is Overview
+  PASS tab click shows overview
+  PASS tab click shows xzone
+  PASS tab click shows redblue
+  PASS tab click shows ops
+  PASS tab click shows arch
+  PASS tab click shows grid
+  PASS #gridc alias opens experiment on P1
+  PASS #xzone/S2 deep link selects S2
+  PASS page kind overview = recorded
+  PASS page kind xzone = recorded
+  PASS page kind ops = live
+  PASS page kind redblue = live
+  PASS findings ledger has 6 rows
+  PASS ledger P1 shutdowns match /api/mvp12
+  PASS ledger GRAND A4 spills match /api/mvp8
+  PASS roles matrix has 8 controls
+  PASS overview site drawing rendered
+  PASS scenario S1: selected and Lowmarsh state matches the record at step 11
+  PASS scenario S1: delivered MW shown = record (8.0)
+  PASS scenario S4: selected and Lowmarsh state matches the record at step 29
+  PASS scenario S4: delivered MW shown = record (34.0)
+  PASS scenario S2: selected and Lowmarsh state matches the record at step 29
+  PASS scenario S2: delivered MW shown = record (34.0)
+  PASS scenario S5: selected and Lowmarsh state matches the record at step 11
+  PASS scenario S5: delivered MW shown = record (8.0)
+  PASS scenario S3: selected and Lowmarsh state matches the record at step 29
+  PASS scenario S3: delivered MW shown = record (34.0)
+  PASS scenario P1: selected and Lowmarsh state matches the record at step 11
+  PASS scenario P1: delivered MW shown = record (8.0)
+  PASS scenario P2: selected and Lowmarsh state matches the record at step 11
+  PASS scenario P2: delivered MW shown = record (8.0)
+  PASS scenario N1: selected and Lowmarsh state matches the record at step 11
+  PASS scenario N1: delivered MW shown = record (8.0)
+  PASS scrubber Home key goes to first step
+  PASS scrubber End key goes to last step
+  PASS Play advances the run
+  PASS Play button toggles back to Play
+  PASS clicking the chart moves the step
+  PASS clicking a reach row opens that setup
+  PASS reach table view toggles
+  PASS reach table has 8 setups
+  PASS S2 drawing shows the segmentation block
+  PASS S4 drawing marks the PLC write as denied
+  PASS S4 drawing never marks the PLC as reached
+  PASS P1 timeline shows no cyber events
+  PASS verdict S1 states cyber reach to Lowmarsh = 0
+  PASS cause chain S1 has 6 links
+  PASS SIS state follows the dam in S1
+  PASS no bare attack code on the page in S1
+  PASS verdict S4 does not claim a shutdown
+  PASS cause chain S4 has 6 links
+  PASS SIS state follows the dam in S4
+  PASS no bare attack code on the page in S4
+  PASS verdict S2 does not claim a shutdown
+  PASS cause chain S2 has 6 links
+  PASS SIS state follows the dam in S2
+  PASS no bare attack code on the page in S2
+  PASS verdict S5 states cyber reach to Lowmarsh = 0
+  PASS cause chain S5 has 6 links
+  PASS SIS state follows the dam in S5
+  PASS no bare attack code on the page in S5
+  PASS verdict S3 does not claim a shutdown
+  PASS cause chain S3 has 6 links
+  PASS SIS state follows the dam in S3
+  PASS no bare attack code on the page in S3
+  PASS verdict P1 states cyber reach to Lowmarsh = 0
+  PASS cause chain P1 has 6 links
+  PASS SIS state follows the dam in P1
+  PASS no bare attack code on the page in P1
+  PASS verdict P2 states cyber reach to Lowmarsh = 0
+  PASS cause chain P2 has 6 links
+  PASS SIS state follows the dam in P2
+  PASS no bare attack code on the page in P2
+  PASS verdict N1 does not claim a shutdown
+  PASS cause chain N1 has 6 links
+  PASS SIS state follows the dam in N1
+  PASS no bare attack code on the page in N1
+  PASS S1: HMI-01 shown as allowed, not attempted
+  PASS S1: verdict derived from run (mentions vendor reach)
+  PASS S2: verdict says blocked at segmentation
+  PASS S2: no asset shown as allowed-not-attempted behind a blocked conduit
+  PASS reach definition shown under the drawing
+  PASS keyboard focus ring visible on a tab
+  PASS theme switch to dark
+  PASS theme switch back to light
+  PASS 0 console errors during interactions
+  PASS no running animations on Overview with reduced motion
+
+172 passed, 0 failed
