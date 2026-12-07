@@ -18,7 +18,7 @@ same values published in reg 11) through `generation_intervals()`.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 PRIORITY_ORDER = ("CRITICAL", "HIGH", "STANDARD")
 EPS = 1e-9
@@ -49,11 +49,17 @@ class GridRegion:
     reserve_import_mw: float
     reserve_line_cap_mw: float
     loads: tuple
+    # Optional per-substation transformer limits {substation_id: MW}. None (the configured
+    # REGION_WEST) = substations are not a constraint; the recorded MVP12 runs use None.
+    substation_caps: Optional[Dict[str, float]] = None
 
     def __post_init__(self):
         for v in (self.dam_line_cap_mw, self.reserve_import_mw, self.reserve_line_cap_mw):
             if not (v >= 0.0):
                 raise ValueError("capacities/imports must be >= 0 MW")
+        for k, v in (self.substation_caps or {}).items():
+            if not (v >= 0.0):
+                raise ValueError("substation cap %s must be >= 0 MW" % k)
 
     @property
     def total_demand_mw(self) -> float:
@@ -129,6 +135,8 @@ def solve_step(region: GridRegion, t: float, gen_mw: float) -> GridStep:
     available = avail_dam + avail_res
     remaining = available
     per = {}
+    if region.substation_caps is not None:
+        return _solve_with_substations(region, t, gen_mw, available)
     for cls in PRIORITY_ORDER:
         members = [l for l in region.loads if l.priority == cls]
         want = sum(l.demand_mw for l in members)
@@ -150,6 +158,47 @@ def solve_step(region: GridRegion, t: float, gen_mw: float) -> GridStep:
     return step
 
 
+def _solve_with_substations(region: GridRegion, t: float, gen_mw: float, available: float) -> GridStep:
+    """Same priority policy, plus per-substation limits (steps 3-4 of the documented algorithm).
+
+    For each class in priority order: (a) every substation offers its class members at most
+    its remaining capacity; (b) the class receives min(sum of those offers, remaining regional
+    supply), scaled pro-rata across substations; (c) inside a substation the share is pro-rata
+    by demand. A load short because its own substation is full does not block a lower class
+    elsewhere (that energy cannot reach it)."""
+    caps = region.substation_caps
+    sub_left = {l.substation: caps.get(l.substation, float("inf")) for l in region.loads}
+    remaining = available
+    per = {}
+    for cls in PRIORITY_ORDER:
+        members = [l for l in region.loads if l.priority == cls]
+        groups = {}
+        for l in members:
+            groups.setdefault(l.substation, []).append(l)
+        offer = {ss: min(sum(l.demand_mw for l in ls), sub_left[ss]) for ss, ls in groups.items()}
+        total_offer = sum(offer.values())
+        give = min(total_offer, remaining)
+        scale = (give / total_offer) if total_offer > 0 else 0.0
+        for ss, ls in groups.items():
+            g = offer[ss] * scale
+            want = sum(l.demand_mw for l in ls)
+            for l in ls:
+                share = (l.demand_mw / want * g) if want > 0 else 0.0
+                per[l.id] = {"name": l.name, "priority": cls, "demand_mw": l.demand_mw,
+                             "delivered_mw": share, "unserved_mw": l.demand_mw - share,
+                             "shed_mw": l.demand_mw - share, "substation": ss}
+            sub_left[ss] -= g
+        remaining -= give
+    delivered = sum(p["delivered_mw"] for p in per.values())
+    demand = region.total_demand_mw
+    step = GridStep(t=t, generation_mw=gen_mw,
+                    transfer_cap_mw=region.dam_line_cap_mw + region.reserve_line_cap_mw,
+                    available_mw=available, demand_mw=demand, delivered_mw=delivered,
+                    unserved_mw=demand - delivered, shed_mw=demand - delivered, per_load=per)
+    check_invariants(region, step)
+    return step
+
+
 def check_invariants(region: GridRegion, s: GridStep) -> None:
     assert s.delivered_mw <= s.available_mw + EPS, "delivered > available"
     assert s.delivered_mw <= s.demand_mw + EPS, "delivered > demand"
@@ -158,8 +207,23 @@ def check_invariants(region: GridRegion, s: GridStep) -> None:
     assert abs(s.demand_mw - s.delivered_mw - s.unserved_mw) < 1e-6, "balance"
     for p in s.per_load.values():
         assert -EPS <= p["delivered_mw"] <= p["demand_mw"] + EPS, "load over-served"
-    # priority: a lower class is never served while a higher class is short
-    short = {c: any(p["unserved_mw"] > 1e-6 for p in s.per_load.values() if p["priority"] == c)
+    caps = region.substation_caps
+    if caps is not None:
+        used = {}
+        for lid, p in s.per_load.items():
+            ss = next(l.substation for l in region.loads if l.id == lid)
+            used[ss] = used.get(ss, 0.0) + p["delivered_mw"]
+        for ss, u in used.items():
+            assert u <= caps.get(ss, float("inf")) + 1e-6, "substation %s over its limit" % ss
+    # priority: a lower class is never served while a higher class is short — unless the short
+    # higher-class load sits behind a substation that is already at its limit
+    def _blocked_by_substation(p_id):
+        if caps is None:
+            return False
+        ss = next(l.substation for l in region.loads if l.id == p_id)
+        return ss in caps and used.get(ss, 0.0) >= caps[ss] - 1e-6
+    short = {c: any(p["unserved_mw"] > 1e-6 and not _blocked_by_substation(lid)
+                    for lid, p in s.per_load.items() if p["priority"] == c)
              for c in PRIORITY_ORDER}
     served = {c: any(p["delivered_mw"] > 1e-6 for p in s.per_load.values() if p["priority"] == c)
               for c in PRIORITY_ORDER}
