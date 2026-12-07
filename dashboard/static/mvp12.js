@@ -197,10 +197,10 @@
     ol.innerHTML = evs.map(e => {
       if (e.type === "MONITOR_ALERT")
         return '<li class="mz-ev mon"><div class="mz-ev-top"><span class="mz-ev-t">t ' + fmt(e.t) + ' s</span>' +
-          '<span class="mz-dec mon">Monitor alert</span><span class="mz-ev-name">+' + fmt(e.latency_s, 2) + " s after step " + e.ref_seq + "</span></div>" +
+          '<span class="mz-dec mon">Monitor alert</span><span class="mz-ev-name">+' + fmt(e.latency_s, 2) + " s after step " + esc(e.ref_seq) + "</span></div>" +
           '<div class="mz-ev-why">' + esc(e.reason) + ". Recorded only; it did not block anything.</div></li>";
       const cls = { ALLOW: "allow", DENY: "deny", BLOCK: "block", NO_PATH: "nopath" }[e.decision];
-      const att = (e.attack || []).map(a => '<a class="' + a.status + '" href="' + esc(a.ref) + '" target="_blank" rel="noopener" title="' +
+      const att = (e.attack || []).map(a => '<a class="' + (a.status === "attempted" ? "attempted" : "achieved") + '" href="' + esc(/^https:\/\/attack\.mitre\.org\//.test(a.ref) ? a.ref : "#") + '" target="_blank" rel="noopener" title="' +
         esc(a.name + " (" + a.status + "). " + a.rationale + (a.verified_v20_1 ? "" : " ID not re-verified this run.") +
           (a.analogue ? " Real-world analogue: " + a.analogue + "." : "")) + '">' +
         esc(a.id + " " + a.name) + (a.status === "attempted" ? ", attempted" : "") + "</a>").join("");
@@ -242,7 +242,7 @@
         }
         txt(g, (v > 0 ? xs(v) : xs(0) + 6) + 6, by + 10, fmt(v, 0), "val");
       });
-      const show = ev => tip.show("<b>" + esc(NAME[m.scenario_id]) + "</b> (" + m.scenario_id + ", " + m.n + " seeds)<br>" +
+      const show = ev => tip.show("<b>" + esc(NAME[m.scenario_id]) + "</b> (" + esc(m.scenario_id) + ", " + esc(m.n) + " seeds)<br>" +
         "Cyber reach: " + fmt(m.cyber_reach_mean, 0) + " assets granted<br>" +
         "Physical reach: " + fmt(m.physical_reach_mean, 0) + " loads with unserved demand<br>" +
         "Unserved energy: " + fmt(m.unserved_mwh_mean, 3) + " ± " + fmt(m.unserved_mwh_sd, 3) + " MWh<br>" +
@@ -254,7 +254,7 @@
     txt(svg, left, H - 8, "", "");
     const t = document.getElementById("mzReachTable");
     t.innerHTML = '<table><caption class="mz-foot" style="caption-side:bottom;text-align:left">Measured, mean of n seeds. Cyber reach = distinct assets the vendor identity was granted; physical reach = REGION WEST loads with any unserved demand.</caption><thead><tr><th>Scenario</th><th>Config</th><th class="n">n</th><th class="n">Cyber reach</th><th class="n">Allowed</th><th class="n">Denied</th><th class="n">Blocked</th><th class="n">Monitor detected</th><th class="n">Latency s</th><th class="n">Physical reach</th><th class="n">Unserved MWh</th><th class="n">Peak shed MW</th><th class="n">Lowmarsh shutdowns</th><th class="n">Dam spills</th></tr></thead><tbody>' +
-      rows.map(m => "<tr><td>" + esc(NAME[m.scenario_id]) + " (" + m.scenario_id + ")</td><td>" + esc(m.config_id) + '</td><td class="n">' + m.n +
+      rows.map(m => "<tr><td>" + esc(NAME[m.scenario_id]) + " (" + esc(m.scenario_id) + ")</td><td>" + esc(m.config_id) + '</td><td class="n">' + esc(m.n) +
         '</td><td class="n">' + fmt(m.cyber_reach_mean, 0) + '</td><td class="n">' + fmt(m.allowed_mean, 0) + '</td><td class="n">' + fmt(m.denied_mean, 0) +
         '</td><td class="n">' + fmt(m.blocked_mean, 0) + '</td><td class="n">' + Math.round(m.monitor_detection_rate * m.n) + "/" + m.n +
         '</td><td class="n">' + fmt(m.detection_latency_mean_s, 2) + '</td><td class="n">' + fmt(m.physical_reach_mean, 0) +
@@ -333,14 +333,14 @@
     hit.addEventListener("mousemove", ev => {
       const i = pick(ev), s = S[i];
       xh.setAttribute("x1", x(s.t)); xh.setAttribute("x2", x(s.t)); xh.setAttribute("visibility", "visible");
-      tip.show("<b>t " + s.t + " s</b><br>Available generation " + fmt(s.gen) + " MW<br>Available incl. reserve " + fmt(s.avail) +
+      tip.show("<b>t " + fmt(s.t, 0) + " s</b><br>Available generation " + fmt(s.gen) + " MW<br>Available incl. reserve " + fmt(s.avail) +
         " MW<br>Demand " + fmt(s.demand) + " MW<br>Delivered " + fmt(s.delivered) + " MW<br>Shed " + fmt(s.unserved) +
         " MW<br>Lowmarsh: " + STATE_TXT[r.consumer_states[i]], ev);
       drawLoads(r, i);
     });
     hit.addEventListener("mouseleave", () => { xh.setAttribute("visibility", "hidden"); tip.hide(); });
     document.getElementById("gcStates").innerHTML = r.consumer_states.map((s, i) =>
-      '<span class="' + (s === "PROTECTIVE_SHUTDOWN" ? "shut" : s === "RESTART_PENDING" ? "restart" : "") + '" title="t ' + S[i].t + " s: " + STATE_TXT[s] + '"></span>').join("");
+      '<span class="' + (s === "PROTECTIVE_SHUTDOWN" ? "shut" : s === "RESTART_PENDING" ? "restart" : "") + '" title="t ' + fmt(S[i].t, 0) + " s: " + STATE_TXT[s] + '"></span>').join("");
   }
 
   function drawLoads(r, i) {
