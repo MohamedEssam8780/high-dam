@@ -111,6 +111,18 @@
   }
   const pickAttrs = (id, label) => ({ "data-pick": id, tabindex: 0, role: "button", "aria-label": label + ": show details" });
 
+  /* Fuel-plant shapes shared by both diagrams: two storage tanks + a processing column (+ pump in the cyber view).
+     In the cyber view it is an ILLUSTRATION of the facility type only: no data-asset, not clickable, no lines into it. */
+  function fuelPlant(p, lx, busY, pump, cls) {
+    for (const dx of [-30, -6]) el("path", { d: `M${lx + dx},${busY + 128} q0,-8 10,-8 q10,0 10,8 v32 h-20 z`, class: cls }, p);
+    el("rect", { x: lx + 20, y: busY + 112, width: 10, height: 48, rx: 4, class: cls }, p);
+    if (pump) {
+      el("path", { d: `M${lx - 20},${busY + 160} v6 h${44} v-6`, class: "av-pipe" }, p);
+      el("circle", { cx: lx + 2, cy: busY + 174, r: 6, class: cls }, p);
+      el("path", { d: `M${lx - 1},${busY + 177} l6,-3 l-6,-3`, class: "av-pipe" }, p);
+    }
+  }
+
   /* ---------------- A. cyber access architecture ---------------- */
   function drawCyber(r, T) {
     const svg = document.getElementById("avCyber");
@@ -204,6 +216,11 @@
     if (!evs.length) t(root, 30, 286, "No vendor campaign in this run: the conduits exist in the model but carry no request.", "eq-id");
     // Lowmarsh: separate OT environment, its electrical feed, and the not-modeled concept
     const Z = ZPOS["Z-CONSUMER"];
+    const ill = el("g", { class: "av-illus", "aria-hidden": "true", "data-illustration": "fuel-plant",
+      transform: `translate(${Z.x + 168},${Z.y - 118}) scale(1.25)` }, root);
+    fuelPlant(ill, 0, 0, true, "tank");
+    t(root, Z.x + 170, Z.y + 130, "Fuel processing", "av-ill-t", "middle");
+    t(root, Z.x + 170, Z.y + 144, "(illustration)", "eq-id", "middle");
     t(root, Z.x + 12, Z.y + 186, "No configured cyber path to Lowmarsh", "av-nopath");
     t(root, Z.x + 12, Z.y + 204, "0 conduits in the model. Only its process", "eq-id");
     t(root, Z.x + 12, Z.y + 218, "controller is modeled; no engineering", "eq-id");
@@ -278,8 +295,7 @@
         const state = got === undefined ? "off" : got >= l.demand_mw - 1e-6 ? "pow" : got > 1e-6 ? "part" : "out";
         lg.classList.add("dst-" + state);
         if (l.id === "CON-LOWMARSH") {
-          for (const dx of [-30, -6]) el("path", { d: `M${lx + dx},${busY + 128} q0,-8 10,-8 q10,0 10,8 v32 h-20 z`, class: "bld" }, lg);
-          el("rect", { x: lx + 20, y: busY + 112, width: 10, height: 48, rx: 4, class: "bld" }, lg);
+          fuelPlant(lg, lx, busY, false, "bld");
           t(lg, lx, busY + 176, "Lowmarsh petroleum facility", "dst-t", "middle");
         } else {
           el("rect", { x: lx - 24, y: busY + 118, width: 48, height: 40, class: "bld" }, lg);

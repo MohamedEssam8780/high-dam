@@ -230,6 +230,15 @@ def main():
             check("arch %s: generator MW = recorded step value (%s)" % (sid, gen_txt), gen_txt in (pg.text_content("#avEnergy") or ""))
         pg.goto(base + "/#arch/S1"); pg.reload(); pg.wait_for_timeout(1500)
         site = pg.text_content("#avCyber") or ""
+        # MVP14.1: Lowmarsh fuel-plant illustration is inert and LOW-PCS-01 stays its only cyber asset
+        check("arch: Lowmarsh fuel-plant illustration present", pg.locator('#avCyber [data-illustration="fuel-plant"]').count() == 1)
+        check("arch: illustration is not an asset, not clickable, no lines into it",
+              pg.eval_on_selector('#avCyber [data-illustration="fuel-plant"]',
+                                  "g => !g.querySelector('[data-asset],[data-pick],[data-edge]') && getComputedStyle(g).pointerEvents === 'none' && g.getAttribute('aria-hidden') === 'true'"))
+        low_assets = pg.eval_on_selector_all("#avCyber [data-asset]", "els => els.map(e => e.dataset.asset).filter(a => a.startsWith('LOW'))")
+        check("arch: LOW-PCS-01 is the only labelled Lowmarsh cyber asset", low_assets == ["LOW-PCS-01"], str(low_assets))
+        check("arch: Lowmarsh notes unchanged", "Only its process" in site and "Not modeled (proposed only)" in site and "No configured cyber path to Lowmarsh" in site)
+        check("arch: energy-view fuel plant still drawn (3 shapes)", pg.eval_on_selector('#avEnergy [data-node="CON-LOWMARSH"]', "g => g.querySelectorAll('.bld').length") == 3)
         check("arch S1: PLC shown reached", pg.eval_on_selector('#avCyber [data-asset="PLC-01"]', "e => e.classList.contains('eq-on')"))
         check("arch S1: HMI allowed, not attempted", "allowed, not attempted" in site)
         pg.click('#avScen button[data-sid="S4"]'); pg.wait_for_timeout(400)

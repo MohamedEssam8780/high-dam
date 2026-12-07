@@ -287,3 +287,9 @@
 .key .k-den::before { border-top: 2px dashed var(--ink-dim); }
 .key .k-blk::before { border-top: 2px dotted var(--crit); }
 #avTrans td:nth-child(3), #avTrans td:nth-child(4) { white-space: nowrap; }
+
+/* MVP14.1 Lowmarsh facility illustration in the cyber view (not an asset, not interactive) */
+.av-illus { pointer-events: none; }
+.av-illus .tank { stroke-width: 1.4; }
+.av-pipe { fill: none; stroke: var(--ink-dim); stroke-width: 1.4; }
+.site-svg .av-ill-t { font-size: 12px; font-weight: 600; fill: var(--ink-dim); }

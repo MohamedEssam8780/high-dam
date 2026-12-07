@@ -239,6 +239,11 @@
   PASS arch N1: answer 6 says no petroleum cyber path
   PASS arch N1: Lowmarsh feeder animates only when the run delivers power
   PASS arch N1: generator MW = recorded step value (0.0 MW)
+  PASS arch: Lowmarsh fuel-plant illustration present
+  PASS arch: illustration is not an asset, not clickable, no lines into it
+  PASS arch: LOW-PCS-01 is the only labelled Lowmarsh cyber asset
+  PASS arch: Lowmarsh notes unchanged
+  PASS arch: energy-view fuel plant still drawn (3 shapes)
   PASS arch S1: PLC shown reached
   PASS arch S1: HMI allowed, not attempted
   PASS arch S4: PLC shown denied, not reached
@@ -254,4 +259,4 @@
   PASS 0 console errors during interactions
   PASS no running animations on Overview with reduced motion
 
-255 passed, 0 failed
+260 passed, 0 failed

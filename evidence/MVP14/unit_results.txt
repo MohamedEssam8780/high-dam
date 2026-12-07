@@ -11,20 +11,20 @@
   PASS test_engine.py::test_hmi_mirrors_true_without_attack
   PASS test_engine.py::test_normal_control_stays_in_band
   PASS test_fp.py::test_no_false_positive_on_allowlisted_writes
-[14:55:30] ALERT #1  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC16 (Write Multiple Registers)  regs 3..4 (from setpoint_low), qty=2  [T0831/T0836/T0855]
-[14:55:30] ALERT #2  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC6 (Write Single Register)  reg 1 (pump) <- 0  [T0831/T0836/T0855]
-[14:55:30] ALERT #3  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC6 (Write Single Register)  reg 2 (gate) <- 50  [T0831/T0836/T0855]
-[14:55:30] ALERT #4  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC6 (Write Single Register)  reg 6 (safety_inhibit) <- 0  [T0831/T0836/T0855]
-[14:55:30] ALERT #5  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC6 (Write Single Register)  reg 2 (gate) <- 0  [T0831/T0836/T0855]
+[15:04:09] ALERT #1  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC16 (Write Multiple Registers)  regs 3..4 (from setpoint_low), qty=2  [T0831/T0836/T0855]
+[15:04:09] ALERT #2  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC6 (Write Single Register)  reg 1 (pump) <- 0  [T0831/T0836/T0855]
+[15:04:09] ALERT #3  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC6 (Write Single Register)  reg 2 (gate) <- 50  [T0831/T0836/T0855]
+[15:04:09] ALERT #4  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC6 (Write Single Register)  reg 6 (safety_inhibit) <- 0  [T0831/T0836/T0855]
+[15:04:09] ALERT #5  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC6 (Write Single Register)  reg 2 (gate) <- 0  [T0831/T0836/T0855]
   PASS test_fp.py::test_same_writes_from_rogue_are_alerted
-[14:55:30] ALERT #1  UNAUTHORIZED WRITE  src=10.0.0.9:50000 -> 10.0.0.1:5020  FC6 (Write Single Register)  reg 6 (safety_inhibit) <- 1  [T0831/T0836/T0855]
+[15:04:09] ALERT #1  UNAUTHORIZED WRITE  src=10.0.0.9:50000 -> 10.0.0.1:5020  FC6 (Write Single Register)  reg 6 (safety_inhibit) <- 1  [T0831/T0836/T0855]
   PASS test_modbus_ids.py::test_adu_split_across_segments
   PASS test_modbus_ids.py::test_allowlisted_write_not_alerted
   PASS test_modbus_ids.py::test_malformed_mbap_header
-[14:55:30] ALERT #1  UNAUTHORIZED WRITE  src=10.0.0.9:50000 -> 10.0.0.1:5020  FC6 (Write Single Register)  reg 6 (safety_inhibit) <- 1  [T0831/T0836/T0855]
-[14:55:30] ALERT #2  UNAUTHORIZED WRITE  src=10.0.0.9:50000 -> 10.0.0.1:5020  FC6 (Write Single Register)  reg 2 (gate) <- 0  [T0831/T0836/T0855]
+[15:04:09] ALERT #1  UNAUTHORIZED WRITE  src=10.0.0.9:50000 -> 10.0.0.1:5020  FC6 (Write Single Register)  reg 6 (safety_inhibit) <- 1  [T0831/T0836/T0855]
+[15:04:09] ALERT #2  UNAUTHORIZED WRITE  src=10.0.0.9:50000 -> 10.0.0.1:5020  FC6 (Write Single Register)  reg 2 (gate) <- 0  [T0831/T0836/T0855]
   PASS test_modbus_ids.py::test_multiple_adus_in_one_segment
-[14:55:30] ALERT #1  UNAUTHORIZED WRITE  src=10.0.0.9:50000 -> 10.0.0.1:5020  FC6 (Write Single Register)  reg 6 (safety_inhibit) <- 1  [T0831/T0836/T0855]
+[15:04:09] ALERT #1  UNAUTHORIZED WRITE  src=10.0.0.9:50000 -> 10.0.0.1:5020  FC6 (Write Single Register)  reg 6 (safety_inhibit) <- 1  [T0831/T0836/T0855]
   PASS test_modbus_ids.py::test_one_adu_per_segment_alerts
   PASS test_modbus_ids.py::test_unsupported_function_code
   PASS test_mvp12_api.py::test_api_endpoint_serves_summary
