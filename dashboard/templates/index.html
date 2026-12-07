@@ -63,10 +63,10 @@
       <button class="tab tab-active" data-view="overview">Overview</button></div>
     <div class="tabgrp"><span class="tabgrp-k">Recorded experiments</span>
       <button class="tab" data-view="xzone">Propagation experiment</button>
+      <button class="tab" data-view="arch">Architecture</button>
       <button class="tab" data-view="redblue">Defense evidence</button></div>
     <div class="tabgrp"><span class="tabgrp-k">Live testbed</span>
       <button class="tab" data-view="ops">Live operations</button>
-      <button class="tab" data-view="arch">Dam architecture</button>
       <button class="tab" data-view="grid">Live grid impact</button></div>
   </nav>
 
@@ -278,7 +278,9 @@
   </div><!-- /view-ops -->
 
   <!-- ===================== ARCHITECTURE VIEW ===================== -->
-  <section id="view-arch" class="view hidden">
+  <section id="view-arch" class="view hidden mz-root">
+    {% include "archview.html" %}
+    <h2 class="sec-title av-live-h">Inside the dam: live Purdue view <span class="prov-tag live">Live</span></h2>
     <div class="panel arch-panel">
       <div class="panel-label">Cyber-physical architecture — by Purdue level
         <span class="legend">
@@ -383,5 +385,6 @@
   <script src="{{ url_for('static', filename='site.js') }}"></script>
   <script src="{{ url_for('static', filename='overview.js') }}"></script>
   <script src="{{ url_for('static', filename='mvp12.js') }}"></script>
+  <script src="{{ url_for('static', filename='archview.js') }}"></script>
 </body>
 </html>

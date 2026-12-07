@@ -585,3 +585,10 @@ Live banner/strip hidden on recorded pages (`body[data-page]`). UI test: `tests/
 135 checks; not in run_all/CI). W2: `grid.py` optional `substation_caps` (default None, original path
 untouched); `crosszone/prereg_check.py` confirms `evidence/MVP13/PREREGISTRATION.json` (8/8 PASS). Evidence:
 `evidence/MVP13/` (audit, design system, before/after, W2 docs, PROGRESS.md). Unit 65/65.
+
+## MVP14 — Architecture & attack visibility (branch `feature/mvp14-architecture`)
+`#arch` (deep link `#arch/<SID>`) = new run-driven cyber diagram + energy diagram + 9-step walkthrough + six answers on
+top, the legacy live Purdue view kept below. Cyber diagram draws zones/assets/conduits ONLY from read-only
+`/api/topology` (generated from `crosszone/model.py`); edges only from recorded events. Lowmarsh: "No configured cyber
+path" + "Not modeled (proposed only)" box, never a line. Files: `templates/archview.html`, `static/archview.js`.
+Tests: `tests/test_mvp14_topology.py`; UI 255/255. Evidence: `evidence/MVP14/`.
