@@ -32,44 +32,39 @@
       </section>
 
       <div class="av-grid">
-        <figure class="box av-fig" style="margin:0" aria-labelledby="avCyTitle">
-          <h2 id="avCyTitle" class="sec-title" style="font-size:15px">A. Cyber access architecture</h2>
-          <div class="key" aria-hidden="true">
-            <span class="k-cy">Request allowed</span><span class="k-den">Request denied</span>
-            <span class="k-blk">Blocked at a boundary</span><span class="k-probe">Attempt with no conduit</span>
-            <span class="k-zone">Trust zone</span>
-          </div>
-          <div class="site-scroll"><svg id="avCyber" class="site-svg" role="img"
-               aria-label="Cyber access architecture: vendor zone, remote-access DMZ, dam control zone, dam safety zone and the separate Lowmarsh OT zone, with the two conduits the model contains and every recorded request of the selected run"></svg></div>
-          <p id="avWeak" class="av-weak"></p>
-          <h3 id="avTrTitle" class="sec-title" style="font-size:14px;margin-top:14px">Every recorded transition in this run</h3>
-          <div id="avTrans" class="mz-table"></div>
-        </figure>
-        <section class="box av-walk" aria-labelledby="avWalkTitle">
-          <h2 id="avWalkTitle" class="sec-title" style="font-size:15px">Attack walkthrough</h2>
-          <p class="sec-lede" style="font-size:12px">Nine steps from the recorded run. Violet steps are cyber; aqua steps are
-            electrical consequences. Select a step to jump to its time.</p>
-          <ol id="avWalk" class="av-steps"></ol>
-        </section>
+        <div class="av-left">
+          <figure class="box av-fig" style="margin:0" aria-labelledby="avSiteTitle">
+            <h2 id="avSiteTitle" class="sec-title" style="font-size:15px">The site: cyber access and energy dependency</h2>
+            <div class="key" aria-hidden="true">
+              <span class="k-cy">Cyber path granted</span><span class="k-en">Energy flowing</span>
+              <span class="k-off">No flow or not reached</span><span class="k-probe">Attempt with no conduit</span>
+              <span class="k-biz">Business tie, no access</span>
+            </div>
+            <div class="site-scroll"><svg id="avSite" class="site-svg" role="img"
+                 aria-label="Site drawing for the selected recorded run: vendor zone, remote-access DMZ, dam control and safety zones, the dam and generator, the REGION WEST grid with substations and districts, and the Lowmarsh fuel processing facility, which is reached only by electricity"></svg></div>
+            <div class="av-low" aria-label="Lowmarsh cyber relationship">
+              <p class="av-low-main"><b>No configured cyber path to Lowmarsh</b>. 0 conduits in the model. Only its process
+                controller (LOW-PCS-01) is modeled; no engineering or programming host exists in the model.</p>
+              <p class="av-low-nm" data-pick="concept:lowmarsh-vendor" tabindex="0" role="button" aria-label="Not modeled concept: show details">
+                <b>Not modeled (proposed only)</b>: a vendor remote-access relationship to Lowmarsh would need its own boundary.</p>
+            </div>
+            <p id="avWeak" class="av-weak"></p>
+            <h3 id="avTrTitle" class="sec-title" style="font-size:14px;margin-top:14px">Every recorded transition in this run</h3>
+            <div id="avTrans" class="mz-table"></div>
+          </figure>
+        </div>
+        <div class="av-right">
+          <section class="box av-walk" aria-labelledby="avWalkTitle">
+            <h2 id="avWalkTitle" class="sec-title" style="font-size:15px">Attack walkthrough</h2>
+            <p class="sec-lede" style="font-size:12px">Nine steps from the recorded run. Violet steps are cyber; aqua steps are
+              electrical consequences. Select a step to jump to its time.</p>
+            <ol id="avWalk" class="av-steps"></ol>
+          </section>
+          <section class="box av-detail" aria-labelledby="avDetTitle" aria-live="polite">
+            <h2 id="avDetTitle" class="sec-title" style="font-size:15px">Selected element</h2>
+            <div id="avDetail"><p class="sec-lede" style="font-size:13px">Select any asset, zone, substation, load or the
+              generator in the drawing to see its role, zone, connections and recorded events.</p></div>
+          </section>
+        </div>
       </div>
-
-      <div class="av-grid">
-        <figure class="box av-fig" style="margin:0" aria-labelledby="avEnTitle">
-          <h2 id="avEnTitle" class="sec-title" style="font-size:15px">B. Energy and physical dependency</h2>
-          <div class="key" aria-hidden="true">
-            <span class="k-en">Energy flowing (physical, not a network link)</span><span class="k-off">No flow</span>
-          </div>
-          <div class="site-scroll"><svg id="avEnergy" class="site-svg" role="img"
-               aria-label="Energy dependency: dam generator, transmission line TL-W1, the import tie TL-W2, substations SS-W1 and SS-W2, and the loads including the Lowmarsh petroleum facility, with the delivered power at the selected step"></svg></div>
-          <p class="mz-foot">Simplified aggregate supply-and-demand model: lines show power available to the region, feeders
-            show power delivered to each load. No per-line power flow is computed.</p>
-        </figure>
-        <section class="box av-detail" aria-labelledby="avDetTitle" aria-live="polite">
-          <h2 id="avDetTitle" class="sec-title" style="font-size:15px">Selected element</h2>
-          <div id="avDetail"><p class="sec-lede" style="font-size:13px">Select any asset, zone, line, substation or load in
-            either diagram to see its role, zone, connections and recorded events.</p></div>
-        </section>
-      </div>
-
-
     </div>

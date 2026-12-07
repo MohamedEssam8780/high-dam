@@ -34,8 +34,8 @@
   const f1 = v => (v == null ? "—" : (Math.round(v * 10) / 10).toFixed(1));
 
   /* ---------- symbols ---------- */
-  function zone(svg, x, y, w, h, title, sub, cls) {
-    const g = el("g", { class: "sz " + (cls || "") }, svg);
+  function zone(svg, x, y, w, h, title, sub, cls, id) {
+    const g = el("g", Object.assign({ class: "sz " + (cls || "") }, id ? { "data-zone": id } : {}), svg);
     el("rect", { x, y, width: w, height: h, rx: 4, class: "sz-box" }, g);
     t(g, x + 10, y + 18, title, "sz-t");
     if (sub) t(g, x + 10, y + 33, sub, "sz-s");
@@ -46,7 +46,7 @@
   const STATE_TXT = { reached: "access granted", avail: "allowed, not attempted", denied: "request denied", blocked: "blocked" };
   const STATE_CLS = { reached: " eq-on", avail: " eq-avail", denied: " eq-den", blocked: " eq-den" };
   function workstation(p, x, y, label, id, state) {
-    const g = el("g", { class: "eq" + (STATE_CLS[state] || "") }, p);
+    const g = el("g", { class: "eq" + (STATE_CLS[state] || ""), "data-asset": id }, p);
     el("rect", { x, y, width: 44, height: 30, rx: 2, class: "eq-b" }, g);
     el("rect", { x: x + 4, y: y + 4, width: 36, height: 20, class: "eq-screen" }, g);
     el("path", { d: `M${x + 14},${y + 36} h16 M${x + 22},${y + 30} v6`, class: "eq-l" }, g);
@@ -55,7 +55,7 @@
     return { x, y, cx: x + 22, cy: y + 15, r: x + 44 };
   }
   function plc(p, x, y, state) {
-    const g = el("g", { class: "eq" + (STATE_CLS[state] || "") }, p);
+    const g = el("g", { class: "eq" + (STATE_CLS[state] || ""), "data-asset": "PLC-01" }, p);
     el("rect", { x, y, width: 44, height: 34, rx: 2, class: "eq-b" }, g);
     for (let i = 0; i < 4; i++) el("rect", { x: x + 5 + i * 9, y: y + 6, width: 6, height: 22, class: "eq-l2" }, g);
     t(g, x + 54, y + 14, "Dam PLC", "eq-t");
@@ -63,7 +63,7 @@
     return { x, y, cx: x + 22, cy: y + 17 };
   }
   function generator(p, cx, cy, live) {
-    const g = el("g", { class: "sym" + (live ? " sym-live" : "") }, p);
+    const g = el("g", { class: "sym" + (live ? " sym-live" : ""), "data-node": "G1" }, p);
     el("circle", { cx, cy, r: 16, class: "sym-b" }, g);
     el("path", { d: `M${cx - 9},${cy} q4.5,-8 9,0 t9,0`, class: "sym-l" }, g);
     return g;
@@ -91,7 +91,7 @@
   }
   function district(p, cx, y, id, delivered, mode) {
     const L = LOADS[id];
-    const g = el("g", { class: "dst" }, p);
+    const g = el("g", { class: "dst", "data-node": id }, p);
     let state = "neutral";
     if (mode === "experiment") {
       if (delivered === undefined) state = "neutral";
@@ -126,15 +126,16 @@
     const x0 = 834, y0 = 40;
     const shut = st.consumer && st.consumer.state === "PROTECTIVE_SHUTDOWN";
     const pend = st.consumer && st.consumer.state === "RESTART_PENDING";
-    const g = el("g", { class: "fac" + (shut ? " fac-shut" : pend ? " fac-pend" : "") }, svg);
+    const g = el("g", { class: "fac" + (shut ? " fac-shut" : pend ? " fac-pend" : ""), "data-node": "CON-LOWMARSH" }, svg);
     if (!ill) {
       // controller bubble (ISA: circle with a line = shared display/control in a control room)
-      el("circle", { cx: x0 + 46, cy: y0 + 86, r: 20, class: "isa" }, g);
-      el("line", { x1: x0 + 26, x2: x0 + 66, y1: y0 + 86, y2: y0 + 86, class: "isa-l" }, g);
-      t(g, x0 + 46, y0 + 82, "PCS", "isa-t", "middle");
-      t(g, x0 + 46, y0 + 98, "101", "isa-t", "middle");
-      t(g, x0 + 72, y0 + 78, "Process controller", "eq-t");
-      t(g, x0 + 72, y0 + 92, "LOW-PCS-01, 0 network conduits", "eq-id");
+      const pcs = el("g", { "data-asset": "LOW-PCS-01" }, g);
+      el("circle", { cx: x0 + 46, cy: y0 + 86, r: 20, class: "isa" }, pcs);
+      el("line", { x1: x0 + 26, x2: x0 + 66, y1: y0 + 86, y2: y0 + 86, class: "isa-l" }, pcs);
+      t(pcs, x0 + 46, y0 + 82, "PCS", "isa-t", "middle");
+      t(pcs, x0 + 46, y0 + 98, "101", "isa-t", "middle");
+      t(pcs, x0 + 72, y0 + 78, "Process controller", "eq-t");
+      t(pcs, x0 + 72, y0 + 92, "LOW-PCS-01, 0 network conduits", "eq-id");
     }
     // storage tanks
     const tank = (x, label) => {
@@ -218,14 +219,14 @@
     const reached = st.reached || new Set();
 
     // ---- zones ----
-    zone(svg, 16, 40, 176, 190, "Corvane (vendor)", "Third party, external", "sz-ext");
-    zone(svg, 206, 40, 176, 190, "Remote-access DMZ", "Meridian, Purdue 3.5");
-    zone(svg, 396, 40, 420, 190, "Dam control zone", "Purdue 0 to 2, Modbus/TCP");
+    zone(svg, 16, 40, 176, 190, "Corvane (vendor)", "Third party, external", "sz-ext", "Z-VENDOR");
+    zone(svg, 206, 40, 176, 190, "Remote-access DMZ", "Meridian, Purdue 3.5", "", "Z-DMZ");
+    zone(svg, 396, 40, 420, 190, "Dam control zone", "Purdue 0 to 2, Modbus/TCP", "", "Z-DAM-CTRL");
     const sis = st.sis || null;   // {present, trips} in experiment mode; null = topology only
     zone(svg, 396, 244, 150, 150, "Safety zone", sis && !sis.present ? "HIGH DAM only" : "Independent SIS-01",
-      sis && !sis.present ? "sz-absent" : "");
-    zone(svg, 830, 40, 354, 390, "Lowmarsh Fuel Processing Facility", "Separate owner, network isolated", "sz-iso");
-    zone(svg, 16, 444, 1168, 244, "REGION WEST grid", "Energy only: no network, no conduit", "sz-grid");
+      sis && !sis.present ? "sz-absent" : "", "Z-DAM-SAFETY");
+    zone(svg, 830, 40, 354, 390, "Lowmarsh Fuel Processing Facility", "Separate owner, network isolated", "sz-iso", "Z-CONSUMER");
+    zone(svg, 16, 444, 1168, 244, "REGION WEST grid", "Energy only: no network, no conduit", "sz-grid", "Z-GRID");
 
     // ---- cyber assets ----
     const as = st.assetState || {};
@@ -238,7 +239,7 @@
     const pl = plc(svg, 430, 166, sOf("PLC-01"));
     // SIS-01 (no conduit). In a recorded run its state follows the selected dam:
     // GRAND DAM has no SIS; HIGH DAM's SIS is active and its recorded trip count is shown.
-    const sg = el("g", { class: "eq sis" + (sis ? (sis.present ? " sis-on" : " sis-absent") : "") }, svg);
+    const sg = el("g", { class: "eq sis" + (sis ? (sis.present ? " sis-on" : " sis-absent") : ""), "data-asset": "SIS-01" }, svg);
     el("rect", { x: 410, y: 290, width: 44, height: 34, rx: 2, class: "eq-b" }, sg);
     t(sg, 432, 312, "SIS", "eq-t", "middle");
     if (sis && !sis.present) {
@@ -257,21 +258,21 @@
     // ---- cyber path (violet) ----
     const cy = 95;
     const cyCls = st.mode === "overview" ? "cy" : (hops.vnd ? "cy" : "cy cy-idle");
-    el("path", { d: `M${ws.r},${cy} H${gw.x}`, class: cyCls + (hops.vnd === "DENY" ? " cy-cut" : "") }, svg);
+    el("path", { d: `M${ws.r},${cy} H${gw.x}`, class: cyCls + (hops.vnd === "DENY" ? " cy-cut" : ""), "data-conduit": "C-VND-DMZ" }, svg);
     hopMark(svg, 199, cy, hops.vnd);
     const ctrlOn = st.mode === "overview" || (hops.ctrl && hops.ctrl !== "PENDING");
-    el("path", { d: `M${gw.r},${cy} H${ews.x - 6}`, class: (ctrlOn ? "cy" : "cy cy-idle") + (hops.ctrl === "BLOCK" ? " cy-cut" : "") }, svg);
+    el("path", { d: `M${gw.r},${cy} H${ews.x - 6}`, class: (ctrlOn ? "cy" : "cy cy-idle") + (hops.ctrl === "BLOCK" ? " cy-cut" : ""), "data-conduit": "C-DMZ-CTRL" }, svg);
     hopMark(svg, 389, cy, hops.ctrl);
     // the branch to the PLC follows the PLC write decision itself (least privilege can allow a
     // historian read into the zone while denying the PLC write)
     const plcOn = st.mode === "overview" || hops.plc === "ALLOW";
-    el("path", { d: `M412,${cy} V${pl.cy} H${pl.x - 6}`, class: plcOn ? "cy" : "cy cy-idle" }, svg);
+    el("path", { d: `M412,${cy} V${pl.cy} H${pl.x - 6}`, class: plcOn ? "cy" : "cy cy-idle", "data-conduit": "C-DMZ-CTRL", "data-branch": "PLC-01" }, svg);
     if (hops.plc === "DENY") {
       hopMark(svg, 418, pl.cy, "DENY");
       t(svg, 494, pl.cy + 44, "PLC write denied", "hop-d");
     }
     // shared-vendor probe toward Lowmarsh: no conduit exists, the line stops at the envelope
-    el("path", { d: `M258,80 V6 H824`, class: "cy cy-probe" + (exp && !hops.probe ? " cy-idle" : "") }, svg);
+    el("path", { d: `M258,80 V6 H824`, class: "cy cy-probe" + (exp && !hops.probe ? " cy-idle" : ""), "data-kind": "probe" }, svg);
     el("path", { d: `M826,-4 v20`, class: "nopath" }, svg);
     t(svg, 270, -6, exp && hops.probe ? "Probe toward Lowmarsh: no path (no conduit exists)" : "Any attempt toward Lowmarsh ends here: no conduit exists", "cy-t");
     // business tie (vendor of record): a business dependency, never access
@@ -297,26 +298,27 @@
     // The model is an aggregate balance (no per-line flows), so the backbone is drawn energised
     // whenever any supply is available; only the generator stub and each feeder follow the numbers.
     const busOn = st.mode === "overview" || (st.grid && st.grid.avail > 0.05);
-    energy(svg, `M${left},${busY} H${right}`, busOn);
+    energy(el("g", { "data-node": "TL-W1" }, svg), `M${left},${busY} H${right}`, busOn);
     for (const x of [420, 520, 620, 860]) tower(svg, x, busY - 22);
     t(svg, 450, busY - 40, "TL-W1 to the substations, capacity 70 MW (configured)", "en-t");
     // tie line import
-    energy(svg, `M24,${busY} H${left}`, true);
+    energy(el("g", { "data-node": "TL-W2" }, svg), `M24,${busY} H${left}`, true);
     t(svg, 26, busY - 10, "TL-W2 import 8 MW", "en-t");
     t(svg, 26, busY + 18, "(configured reserve)", "eq-id");
     // substations
     const sub = (x, name) => {
-      breaker(svg, x, busY, true);
-      el("rect", { x: x - 30, y: busY + 22, width: 60, height: 22, rx: 2, class: "ss" }, svg);
-      t(svg, x, busY + 37, name, "eq-t", "middle");
-      el("path", { d: `M${x},${busY + 5} V${busY + 22}`, class: "en-thin" }, svg);
+      const sg2 = el("g", { "data-node": name }, svg);
+      breaker(sg2, x, busY, true);
+      el("rect", { x: x - 30, y: busY + 22, width: 60, height: 22, rx: 2, class: "ss" }, sg2);
+      t(sg2, x, busY + 37, name, "eq-t", "middle");
+      el("path", { d: `M${x},${busY + 5} V${busY + 22}`, class: "en-thin" }, sg2);
     };
     sub(270, "SS-W1"); sub(954, "SS-W2");
     const loads = st.grid ? st.grid.loads : {};
     const feeder = (fromX, toX, id) => {
       const v = loads[id];
       const on = st.mode === "overview" || (v !== undefined && v > 1e-6);
-      energy(svg, `M${fromX},${busY + 44} V${busY + 62} H${toX} V${busY + 74}`, on);
+      energy(el("g", { "data-node": id + "-feeder" }, svg), `M${fromX},${busY + 44} V${busY + 62} H${toX} V${busY + 74}`, on);
       return district(svg, toX, busY + 76, id, v, st.mode);
     };
     feeder(270, LOADS["LD-KESTREL"].x, "LD-KESTREL");
@@ -327,11 +329,11 @@
     const lowOn = st.mode === "overview" || (lowV !== undefined && lowV > 1e-6);
     const fac = facility(svg, st);
     if (!st.consumer || st.consumer.gridDependent) {
-      energy(svg, `M954,${busY - 5} V${fac.feedY + 2}`, lowOn);
+      energy(el("g", { "data-node": "CON-LOWMARSH-feeder" }, svg), `M954,${busY - 5} V${fac.feedY + 2}`, lowOn);
       t(svg, 964, 472, exp ? "Feeder " + f1(lowV) + " of 9 MW" : "Feeder, High priority 9 MW", "en-t");
       t(svg, 964, 486, "electricity only", "eq-id");
     } else {
-      el("path", { d: `M954,${busY - 5} V${fac.feedY + 2}`, class: "en-off" }, svg);
+      el("path", { d: `M954,${busY - 5} V${fac.feedY + 2}`, class: "en-off", "data-node": "CON-LOWMARSH-feeder" }, svg);
       t(svg, 962, 470, "Disconnected: own supply", "en-t");
     }
     // provenance

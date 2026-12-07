@@ -167,103 +167,115 @@
   PASS P2: SIS trip count explained on screen
   PASS P1 (GRAND): no SIS trip note
   PASS reach definition shown under the drawing
-  PASS arch S1: conduits drawn == model conduits
+  PASS arch S1: cyber paths drawn only on model conduits
   PASS arch S1: every drawn asset exists in the model
-  PASS arch S1: one edge per recorded event, none invented
-  PASS arch S1: any edge toward Lowmarsh is only the recorded no-path attempt
-  PASS arch S1: no drawn edge uses a conduit outside the model
+  PASS arch S1: LOW-PCS-01 is the only Lowmarsh cyber asset
+  PASS arch S1: the only line toward Lowmarsh is the no-conduit attempt
+  PASS arch S1: PLC state follows the recorded write (eq-on)
   PASS arch S1: 'No configured cyber path to Lowmarsh' shown
   PASS arch S1: Lowmarsh vendor path only as 'Not modeled (proposed only)'
   PASS arch S1: walkthrough has 9 steps
   PASS arch S1: six answers
   PASS arch S1: answer 6 says no petroleum cyber path
-  PASS arch S1: Lowmarsh feeder animates only when the run delivers power
-  PASS arch S1: generator MW = recorded step value (0.0 MW)
-  PASS arch S4: conduits drawn == model conduits
+  PASS arch S1: Lowmarsh feeder energised only when the run delivers power
+  PASS arch S1: generator MW = recorded step value
+  PASS arch S1: Lowmarsh plate follows the recorded state
+  PASS arch S1: LD-KESTREL state follows recorded delivery
+  PASS arch S1: LD-FENNICK state follows recorded delivery
+  PASS arch S1: LD-ASHGROVE state follows recorded delivery
+  PASS arch S4: cyber paths drawn only on model conduits
   PASS arch S4: every drawn asset exists in the model
-  PASS arch S4: one edge per recorded event, none invented
-  PASS arch S4: any edge toward Lowmarsh is only the recorded no-path attempt
-  PASS arch S4: no drawn edge uses a conduit outside the model
+  PASS arch S4: LOW-PCS-01 is the only Lowmarsh cyber asset
+  PASS arch S4: the only line toward Lowmarsh is the no-conduit attempt
+  PASS arch S4: PLC state follows the recorded write (eq-den)
   PASS arch S4: 'No configured cyber path to Lowmarsh' shown
   PASS arch S4: Lowmarsh vendor path only as 'Not modeled (proposed only)'
   PASS arch S4: walkthrough has 9 steps
   PASS arch S4: six answers
   PASS arch S4: answer 6 says no petroleum cyber path
-  PASS arch S4: Lowmarsh feeder animates only when the run delivers power
-  PASS arch S4: generator MW = recorded step value (40.1 MW)
-  PASS arch S2: conduits drawn == model conduits
+  PASS arch S4: Lowmarsh feeder energised only when the run delivers power
+  PASS arch S4: generator MW = recorded step value
+  PASS arch S4: Lowmarsh plate follows the recorded state
+  PASS arch S4: LD-KESTREL state follows recorded delivery
+  PASS arch S4: LD-FENNICK state follows recorded delivery
+  PASS arch S4: LD-ASHGROVE state follows recorded delivery
+  PASS arch S2: cyber paths drawn only on model conduits
   PASS arch S2: every drawn asset exists in the model
-  PASS arch S2: one edge per recorded event, none invented
-  PASS arch S2: any edge toward Lowmarsh is only the recorded no-path attempt
-  PASS arch S2: no drawn edge uses a conduit outside the model
+  PASS arch S2: LOW-PCS-01 is the only Lowmarsh cyber asset
+  PASS arch S2: the only line toward Lowmarsh is the no-conduit attempt
+  PASS arch S2: PLC state follows the recorded write (eq-den)
   PASS arch S2: 'No configured cyber path to Lowmarsh' shown
   PASS arch S2: Lowmarsh vendor path only as 'Not modeled (proposed only)'
   PASS arch S2: walkthrough has 9 steps
   PASS arch S2: six answers
   PASS arch S2: answer 6 says no petroleum cyber path
-  PASS arch S2: Lowmarsh feeder animates only when the run delivers power
-  PASS arch S2: generator MW = recorded step value (40.1 MW)
-  PASS arch P1: conduits drawn == model conduits
+  PASS arch S2: Lowmarsh feeder energised only when the run delivers power
+  PASS arch S2: generator MW = recorded step value
+  PASS arch S2: Lowmarsh plate follows the recorded state
+  PASS arch S2: LD-KESTREL state follows recorded delivery
+  PASS arch S2: LD-FENNICK state follows recorded delivery
+  PASS arch S2: LD-ASHGROVE state follows recorded delivery
+  PASS arch P1: cyber paths drawn only on model conduits
   PASS arch P1: every drawn asset exists in the model
-  PASS arch P1: one edge per recorded event, none invented
-  PASS arch P1: any edge toward Lowmarsh is only the recorded no-path attempt
-  PASS arch P1: no drawn edge uses a conduit outside the model
+  PASS arch P1: LOW-PCS-01 is the only Lowmarsh cyber asset
+  PASS arch P1: the only line toward Lowmarsh is the no-conduit attempt
+  PASS arch P1: PLC state follows the recorded write (None)
   PASS arch P1: 'No configured cyber path to Lowmarsh' shown
   PASS arch P1: Lowmarsh vendor path only as 'Not modeled (proposed only)'
   PASS arch P1: walkthrough has 9 steps
   PASS arch P1: six answers
   PASS arch P1: answer 6 says no petroleum cyber path
-  PASS arch P1: Lowmarsh feeder animates only when the run delivers power
-  PASS arch P1: generator MW = recorded step value (0.0 MW)
-  PASS arch P2: conduits drawn == model conduits
+  PASS arch P1: Lowmarsh feeder energised only when the run delivers power
+  PASS arch P1: generator MW = recorded step value
+  PASS arch P1: Lowmarsh plate follows the recorded state
+  PASS arch P1: LD-KESTREL state follows recorded delivery
+  PASS arch P1: LD-FENNICK state follows recorded delivery
+  PASS arch P1: LD-ASHGROVE state follows recorded delivery
+  PASS arch P2: cyber paths drawn only on model conduits
   PASS arch P2: every drawn asset exists in the model
-  PASS arch P2: one edge per recorded event, none invented
-  PASS arch P2: any edge toward Lowmarsh is only the recorded no-path attempt
-  PASS arch P2: no drawn edge uses a conduit outside the model
+  PASS arch P2: LOW-PCS-01 is the only Lowmarsh cyber asset
+  PASS arch P2: the only line toward Lowmarsh is the no-conduit attempt
+  PASS arch P2: PLC state follows the recorded write (None)
   PASS arch P2: 'No configured cyber path to Lowmarsh' shown
   PASS arch P2: Lowmarsh vendor path only as 'Not modeled (proposed only)'
   PASS arch P2: walkthrough has 9 steps
   PASS arch P2: six answers
   PASS arch P2: answer 6 says no petroleum cyber path
-  PASS arch P2: Lowmarsh feeder animates only when the run delivers power
-  PASS arch P2: generator MW = recorded step value (0.0 MW)
-  PASS arch N1: conduits drawn == model conduits
+  PASS arch P2: Lowmarsh feeder energised only when the run delivers power
+  PASS arch P2: generator MW = recorded step value
+  PASS arch P2: Lowmarsh plate follows the recorded state
+  PASS arch P2: LD-KESTREL state follows recorded delivery
+  PASS arch P2: LD-FENNICK state follows recorded delivery
+  PASS arch P2: LD-ASHGROVE state follows recorded delivery
+  PASS arch N1: cyber paths drawn only on model conduits
   PASS arch N1: every drawn asset exists in the model
-  PASS arch N1: one edge per recorded event, none invented
-  PASS arch N1: any edge toward Lowmarsh is only the recorded no-path attempt
-  PASS arch N1: no drawn edge uses a conduit outside the model
+  PASS arch N1: LOW-PCS-01 is the only Lowmarsh cyber asset
+  PASS arch N1: the only line toward Lowmarsh is the no-conduit attempt
+  PASS arch N1: PLC state follows the recorded write (None)
   PASS arch N1: 'No configured cyber path to Lowmarsh' shown
   PASS arch N1: Lowmarsh vendor path only as 'Not modeled (proposed only)'
   PASS arch N1: walkthrough has 9 steps
   PASS arch N1: six answers
   PASS arch N1: answer 6 says no petroleum cyber path
-  PASS arch N1: Lowmarsh feeder animates only when the run delivers power
-  PASS arch N1: generator MW = recorded step value (0.0 MW)
-  PASS arch: Lowmarsh fuel-plant illustration present
-  PASS arch: illustration is not an asset, not clickable, no lines into it
-  PASS arch: LOW-PCS-01 is the only labelled Lowmarsh cyber asset
-  PASS arch: Lowmarsh notes unchanged
-  PASS arch: cyber-view plant is the full shared component (TK-101, TK-102, C-101, P-101)
-  PASS arch: plant state plate follows the recorded run
-  PASS arch: no second process controller drawn in the cyber view
-  PASS arch: energy view nodes are exactly the model's (no node added)
-  PASS arch: substation SS-W1 drawn as a yard with a transformer, label kept
-  PASS arch: substation SS-W2 drawn as a yard with a transformer, label kept
-  PASS arch: generator step-up symbol is inert
-  PASS arch: energy-view fuel plant still drawn (3 shapes)
-  PASS arch S1: PLC shown reached
+  PASS arch N1: Lowmarsh feeder energised only when the run delivers power
+  PASS arch N1: generator MW = recorded step value
+  PASS arch N1: Lowmarsh plate follows the recorded state
+  PASS arch N1: LD-KESTREL state follows recorded delivery
+  PASS arch N1: LD-FENNICK state follows recorded delivery
+  PASS arch N1: LD-ASHGROVE state follows recorded delivery
   PASS arch S1: HMI allowed, not attempted
-  PASS arch S4: PLC shown denied, not reached
-  PASS arch P1: no request edges drawn
+  PASS arch: Lowmarsh facility drawn as a fuel plant (TK-101, TK-102, C-101, P-101)
+  PASS arch P1: no asset reached (no campaign)
   PASS arch: Step forward advances
   PASS arch: selecting an asset shows its zone and conduits
+  PASS arch: selecting a substation shows its details
   PASS arch: selecting walkthrough step 9 jumps to its time
   PASS arch: live Purdue view kept on the page
-  PASS arch: diagram elements are keyboard-operable (Enter opens details)
+  PASS arch: drawing elements are keyboard-operable (Enter opens details)
   PASS keyboard focus ring visible on a tab
   PASS theme switch to dark
   PASS theme switch back to light
   PASS 0 console errors during interactions
   PASS no running animations on Overview with reduced motion
 
-267 passed, 0 failed
+279 passed, 0 failed
