@@ -216,11 +216,12 @@ class PolicyEngine:
             return Decision("DENY", "unknown action %r" % req.action)
         # 1) structural reachability over CYBER dependencies only (no blocked filter)
         if self.topo.cyber_path(src_z, dst_z) is None:
+            owner = self.topo.zones[dst_z].owner if dst_z in self.topo.zones else None
             biz = [b.id for b in self.topo.business
-                   if self.topo.zones.get(dst_z) and b.party_b == self.topo.zones[dst_z].owner]
-            return Decision("NO_PATH", "no modeled cyber dependency %s->%s%s" % (
-                src_z, dst_z, ("; %s is a business dependency only and carries no access"
-                               % ",".join(biz)) if biz else ""))
+                   if b.party_b == owner and b.kind == "vendor_of_record"]
+            return Decision("NO_PATH", "no modeled cyber dependency %s to %s%s" % (
+                src_z, dst_z, ("; shared vendor %s is a business dependency only and carries no access"
+                               % ", ".join(biz)) if biz else ""))
         # 2) segmentation: is the path cut by a blocked conduit?
         path = self.topo.cyber_path(src_z, dst_z, self.cfg.blocked_conduits)
         if path is None:

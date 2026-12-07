@@ -139,8 +139,8 @@ def run_scenario(sid: str, seed: int, spec: dict, campaign_fn=None) -> dict:
     phys = physical_metrics(steps, con, states, region)
     events = cyber["events"] if cyber else []
     # proof (5): no cyber event/transition touching the consumer zone that was allowed
-    consumer_cyber = [e for e in events if e["dst_zone"] == "Z-CONSUMER"
-                      and e["decision"] == "ALLOW"]
+    consumer_cyber = [e for e in events if e.get("dst_zone") == "Z-CONSUMER"
+                      and e.get("decision") == "ALLOW"]
     rec = {
         "scenario_id": sid, "label": spec["label"], "config_id": spec["config"] or "NONE",
         "seed": seed, "dam": spec["dam"], "initial_conditions": ic,
@@ -159,6 +159,7 @@ def run_scenario(sid: str, seed: int, spec: dict, campaign_fn=None) -> dict:
         "cyber_transitions_to_consumer_allowed": len(consumer_cyber),
         "physical": phys,
         "events": events,
+        "consumer_states": states,
         "grid_steps": [s.as_dict() for s in steps],
         "labels": {"generation": "Measured (engine reg-11 signal via adapter)",
                    "grid_parameters": "Configured", "adapter_window": "Assumed",
@@ -199,6 +200,47 @@ def aggregate(records):
     return rows
 
 
+def write_dashboard_summary(recs, rows):
+    """Compact, read-only view of the recorded runs for the dashboard (/api/mvp12).
+    Every value is copied from a run record; nothing is recomputed or invented."""
+    from crosszone import model as m
+    runs = {}
+    for r in recs:
+        runs.setdefault(r["scenario_id"], []).append({
+            "seed": r["seed"], "initial_conditions": r["initial_conditions"],
+            "dam_event": r["dam_event"], "dam_result": r["dam_result"],
+            "cyber": r["cyber"], "physical": r["physical"], "events": r["events"],
+            "consumer_audit": r["consumer"]["audit"], "consumer_states": r["consumer_states"],
+            "consumer_grid_dependent": r["consumer"]["grid_dependent"],
+            "network_isolated": r["consumer"]["network_isolated"],
+            "cyber_transitions_to_consumer_allowed": r["cyber_transitions_to_consumer_allowed"],
+            "steps": [{"t": s["t"], "gen": round(s["generation_mw"], 3),
+                       "avail": round(s["available_mw"], 3), "demand": s["demand_mw"],
+                       "delivered": round(s["delivered_mw"], 3),
+                       "unserved": round(s["unserved_mw"], 3),
+                       "loads": {k: round(v["delivered_mw"], 3) for k, v in s["per_load"].items()}}
+                      for s in r["grid_steps"]],
+        })
+    region = g.REGION_WEST
+    out = {
+        "simulated": True,
+        "note": "Recorded MVP12 P1 runs (evidence/MVP12/runs). Fictional zones, grid and facilities.",
+        "metrics": rows, "runs": runs,
+        "region": {"id": region.id, "dam_line": [region.dam_line_id, region.dam_line_cap_mw],
+                   "reserve": [region.reserve_line_id, region.reserve_import_mw],
+                   "loads": [l.__dict__ for l in region.loads]},
+        "configs": {k: {"name": c.name, "blocked_conduits": list(c.blocked_conduits),
+                        "monitoring": c.monitoring,
+                        "allowed_targets": list(c.relationship.allowed_targets),
+                        "allowed_actions": list(c.relationship.allowed_actions),
+                        "session_approval": c.relationship.session_approval}
+                    for k, c in m.CONFIGS.items()},
+        "scenarios": {k: v for k, v in all_scenarios().items()},
+    }
+    with open(os.path.join(EVID, "dashboard_summary.json"), "w") as f:
+        json.dump(out, f, separators=(",", ":"))
+
+
 def all_scenarios():
     sc = dict(PHYSICAL_SCENARIOS)
     try:
@@ -228,7 +270,7 @@ def main(argv=None):
             r = run_scenario(sid, seed, spec, fn)
             recs.append(r)
             with open(os.path.join(EVID, "runs", "%s_s%d.json" % (sid, seed)), "w") as f:
-                json.dump(r, f, indent=1)
+                json.dump(r, f, separators=(",", ":"))
             print("%-3s seed %d  dam=%s spill=%s  cyber_reach=%d  phys_reach=%d  consumer=%s" % (
                 sid, seed, spec["dam"], r["dam_result"]["spilled"],
                 r["cyber"]["cyber_reach_count"], r["physical"]["physical_reach_loads"],
@@ -242,6 +284,7 @@ def main(argv=None):
         w = csv.DictWriter(f, keys, extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
+    write_dashboard_summary(recs, rows)
     for r in rows:
         print(r["scenario_id"], {k: r[k] for k in ("cyber_reach_mean", "physical_reach_mean",
               "unserved_mwh_mean", "consumer_shutdown_rate", "spill_rate")})

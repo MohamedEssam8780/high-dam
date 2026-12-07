@@ -2041,8 +2041,9 @@ function setupTabs() {
   const show = v => {
     for (const b of document.querySelectorAll(".tab"))
       b.classList.toggle("tab-active", b.dataset.view === v);
-    for (const name of ["ops", "arch", "grid", "redblue"])
+    for (const name of ["ops", "arch", "grid", "redblue", "xzone", "gridc"])
       document.getElementById("view-" + name).classList.toggle("hidden", v !== name);
+    if (window.mvp12Show) window.mvp12Show(v);
     if (v === "grid") {
       refreshGrid();
       requestAnimationFrame(centerMobileGridMap);
@@ -2055,7 +2056,7 @@ function setupTabs() {
     });
   window.addEventListener("hashchange", () => {
     const h = location.hash.slice(1);
-    show(["arch", "grid", "redblue"].includes(h) ? h : "ops");
+    show(["arch", "grid", "redblue", "xzone", "gridc"].includes(h) ? h : "ops");
   });
   window.addEventListener("resize", () => {
     if (!document.getElementById("view-grid").classList.contains("hidden")) {
@@ -2064,7 +2065,7 @@ function setupTabs() {
     }
   });
   const h = location.hash.slice(1);
-  show(["arch", "grid", "redblue"].includes(h) ? h : "ops");   // deep-links: /#arch /#grid /#redblue
+  show(["arch", "grid", "redblue", "xzone", "gridc"].includes(h) ? h : "ops");   // deep-links: /#arch /#grid /#redblue
 }
 
 function setupPresent() {

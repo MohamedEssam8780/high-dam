@@ -6,6 +6,7 @@
   <title>HIGH DAM — ICS Operations Dashboard</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fonts.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='mvp12.css') }}">
 </head>
 <body data-status="connecting">
 
@@ -56,6 +57,8 @@
     <button class="tab" data-view="arch">Architecture</button>
     <button class="tab" data-view="grid">Grid impact</button>
     <button class="tab" data-view="redblue">Security analysis</button>
+    <button class="tab" data-view="xzone">Cross-zone</button>
+    <button class="tab" data-view="gridc">Grid consequence</button>
   </nav>
 
   <!-- ===================== OVERVIEW ===================== -->
@@ -360,6 +363,9 @@
     </div>
   </section>
 
+  {% include "mvp12.html" %}
+
   <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+  <script src="{{ url_for('static', filename='mvp12.js') }}"></script>
 </body>
 </html>
