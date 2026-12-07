@@ -193,7 +193,62 @@ def main():
         check("P1 (GRAND): no SIS trip note", not pg.is_visible("#xpSisNote"))
         check("reach definition shown under the drawing", "not every asset the policy would" in pg.inner_text("#view-xzone"))
 
-        # 6) keyboard focus is visible on the tabs
+        # 5c) MVP14 Architecture & attack visibility: everything drawn is in the model or the recorded run
+        topo = json.loads(urllib.request.urlopen(base + "/api/topology").read())
+        api_conduits = {c["id"] for c in topo["conduits"]}
+        api_assets = {a["id"] for a in topo["assets"]}
+        for sid in ("S1", "S4", "S2", "P1", "P2", "N1"):
+            pg.goto(base + "/#arch/" + sid)
+            pg.reload()
+            pg.wait_for_timeout(1500)
+            r0 = m12["runs"][sid][0]
+            evs = [e for e in r0["events"] if e["type"] != "MONITOR_ALERT"]
+            drawn_c = set(pg.eval_on_selector_all("#avCyber [data-conduit].av-conduit", "els => els.map(e => e.dataset.conduit)"))
+            check("arch %s: conduits drawn == model conduits" % sid, drawn_c == api_conduits, str(drawn_c))
+            drawn_a = set(pg.eval_on_selector_all("#avCyber [data-asset]", "els => els.map(e => e.dataset.asset)"))
+            check("arch %s: every drawn asset exists in the model" % sid, drawn_a <= api_assets, str(drawn_a - api_assets))
+            edges = pg.eval_on_selector_all("#avCyber [data-edge]", "els => els.map(e => [e.dataset.edge, e.dataset.kind || '', e.dataset.conduit || ''])")
+            check("arch %s: one edge per recorded event, none invented" % sid,
+                  sorted(e[0] for e in edges) == sorted(e["src_asset"] + ">" + e["dst_asset"] for e in evs), str(edges)[:120])
+            to_low = [e for e in edges if e[0].endswith(">LOW-PCS-01")]
+            check("arch %s: any edge toward Lowmarsh is only the recorded no-path attempt" % sid,
+                  all(e[1] == "probe" and e[2] == "" for e in to_low))
+            check("arch %s: no drawn edge uses a conduit outside the model" % sid,
+                  all(e[2] in api_conduits or e[2] == "" for e in edges))
+            body = pg.inner_text("#avPage") + (pg.text_content("#avCyber") or "")
+            check("arch %s: 'No configured cyber path to Lowmarsh' shown" % sid, "No configured cyber path to Lowmarsh" in body)
+            check("arch %s: Lowmarsh vendor path only as 'Not modeled (proposed only)'" % sid, "Not modeled (proposed only)" in body)
+            check("arch %s: walkthrough has 9 steps" % sid, pg.locator("#avWalk li").count() == 9)
+            check("arch %s: six answers" % sid, pg.locator("#avAnswers dt").count() == 6)
+            check("arch %s: answer 6 says no petroleum cyber path" % sid, "No. The model has 0 conduits into the Lowmarsh zone" in pg.inner_text("#avAnswers"))
+            step = int(pg.input_value("#avStep"))
+            low = r0["steps"][step]["loads"].get("CON-LOWMARSH")
+            flows = pg.eval_on_selector_all('#avEnergy [data-node="CON-LOWMARSH-feeder"] .en-flow', "els => els.length")
+            check("arch %s: Lowmarsh feeder animates only when the run delivers power" % sid,
+                  (flows > 0) == (low is not None and low > 1e-6), "flows %s delivered %s" % (flows, low))
+            gen_txt = "%.1f MW" % r0["steps"][step]["gen"]
+            check("arch %s: generator MW = recorded step value (%s)" % (sid, gen_txt), gen_txt in (pg.text_content("#avEnergy") or ""))
+        pg.goto(base + "/#arch/S1"); pg.reload(); pg.wait_for_timeout(1500)
+        site = pg.text_content("#avCyber") or ""
+        check("arch S1: PLC shown reached", pg.eval_on_selector('#avCyber [data-asset="PLC-01"]', "e => e.classList.contains('eq-on')"))
+        check("arch S1: HMI allowed, not attempted", "allowed, not attempted" in site)
+        pg.click('#avScen button[data-sid="S4"]'); pg.wait_for_timeout(400)
+        check("arch S4: PLC shown denied, not reached", pg.eval_on_selector('#avCyber [data-asset="PLC-01"]', "e => e.classList.contains('eq-den') && !e.classList.contains('eq-on')"))
+        pg.click('#avScen button[data-sid="P1"]'); pg.wait_for_timeout(400)
+        check("arch P1: no request edges drawn", pg.locator("#avCyber [data-edge]").count() == 0)
+        t0 = pg.inner_text("#avT"); pg.click("#avFwd"); pg.wait_for_timeout(200)
+        check("arch: Step forward advances", pg.inner_text("#avT") != t0)
+        pg.click('#avCyber [data-asset="GW-RA-01"]'); pg.wait_for_timeout(200)
+        check("arch: selecting an asset shows its zone and conduits", "Remote-access DMZ" in pg.inner_text("#avDetail") or "DMZ" in pg.inner_text("#avDetail"))
+        pg.locator("#avWalk li").nth(8).click(); pg.wait_for_timeout(200)
+        check("arch: selecting walkthrough step 9 jumps to its time", pg.inner_text("#avT").startswith("t 110 s"), pg.inner_text("#avT"))
+        check("arch: live Purdue view kept on the page", pg.is_visible("#archSvg"))
+
+        pg.focus('#avCyber [data-asset="HIS-01"]'); pg.keyboard.press("Enter"); pg.wait_for_timeout(200)
+        check("arch: diagram elements are keyboard-operable (Enter opens details)", "HIS-01" in pg.inner_text("#avDetail"))
+
+        # 6) keyboard focus is visible on the tabs (start from a fresh Overview so Tab begins at the top)
+        pg.goto(base + "/#overview"); pg.reload(); pg.wait_for_timeout(1200)
         pg.click("body")
         pg.keyboard.press("Tab")
         for _ in range(12):

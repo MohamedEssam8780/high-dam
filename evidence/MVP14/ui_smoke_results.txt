@@ -1,0 +1,257 @@
+  PASS view visible: overview 1440 light
+  PASS 0 console errors: overview 1440 light
+  PASS no horizontal overflow: overview 1440 light
+  PASS view visible: xzone 1440 light
+  PASS 0 console errors: xzone 1440 light
+  PASS no horizontal overflow: xzone 1440 light
+  PASS view visible: redblue 1440 light
+  PASS 0 console errors: redblue 1440 light
+  PASS no horizontal overflow: redblue 1440 light
+  PASS view visible: ops 1440 light
+  PASS 0 console errors: ops 1440 light
+  PASS no horizontal overflow: ops 1440 light
+  PASS view visible: arch 1440 light
+  PASS 0 console errors: arch 1440 light
+  PASS no horizontal overflow: arch 1440 light
+  PASS view visible: grid 1440 light
+  PASS 0 console errors: grid 1440 light
+  PASS no horizontal overflow: grid 1440 light
+  PASS view visible: overview 390 light
+  PASS 0 console errors: overview 390 light
+  PASS no horizontal overflow: overview 390 light
+  PASS view visible: xzone 390 light
+  PASS 0 console errors: xzone 390 light
+  PASS no horizontal overflow: xzone 390 light
+  PASS view visible: redblue 390 light
+  PASS 0 console errors: redblue 390 light
+  PASS no horizontal overflow: redblue 390 light
+  PASS view visible: ops 390 light
+  PASS 0 console errors: ops 390 light
+  PASS no horizontal overflow: ops 390 light
+  PASS view visible: arch 390 light
+  PASS 0 console errors: arch 390 light
+  PASS no horizontal overflow: arch 390 light
+  PASS view visible: grid 390 light
+  PASS 0 console errors: grid 390 light
+  PASS no horizontal overflow: grid 390 light
+  PASS view visible: overview 1440 dark
+  PASS 0 console errors: overview 1440 dark
+  PASS no horizontal overflow: overview 1440 dark
+  PASS dark theme applied: overview 1440 dark
+  PASS view visible: xzone 1440 dark
+  PASS 0 console errors: xzone 1440 dark
+  PASS no horizontal overflow: xzone 1440 dark
+  PASS dark theme applied: xzone 1440 dark
+  PASS view visible: redblue 1440 dark
+  PASS 0 console errors: redblue 1440 dark
+  PASS no horizontal overflow: redblue 1440 dark
+  PASS dark theme applied: redblue 1440 dark
+  PASS view visible: ops 1440 dark
+  PASS 0 console errors: ops 1440 dark
+  PASS no horizontal overflow: ops 1440 dark
+  PASS dark theme applied: ops 1440 dark
+  PASS view visible: arch 1440 dark
+  PASS 0 console errors: arch 1440 dark
+  PASS no horizontal overflow: arch 1440 dark
+  PASS dark theme applied: arch 1440 dark
+  PASS view visible: grid 1440 dark
+  PASS 0 console errors: grid 1440 dark
+  PASS no horizontal overflow: grid 1440 dark
+  PASS dark theme applied: grid 1440 dark
+  PASS view visible: overview 390 dark
+  PASS 0 console errors: overview 390 dark
+  PASS no horizontal overflow: overview 390 dark
+  PASS dark theme applied: overview 390 dark
+  PASS view visible: xzone 390 dark
+  PASS 0 console errors: xzone 390 dark
+  PASS no horizontal overflow: xzone 390 dark
+  PASS dark theme applied: xzone 390 dark
+  PASS view visible: redblue 390 dark
+  PASS 0 console errors: redblue 390 dark
+  PASS no horizontal overflow: redblue 390 dark
+  PASS dark theme applied: redblue 390 dark
+  PASS view visible: ops 390 dark
+  PASS 0 console errors: ops 390 dark
+  PASS no horizontal overflow: ops 390 dark
+  PASS dark theme applied: ops 390 dark
+  PASS view visible: arch 390 dark
+  PASS 0 console errors: arch 390 dark
+  PASS no horizontal overflow: arch 390 dark
+  PASS dark theme applied: arch 390 dark
+  PASS view visible: grid 390 dark
+  PASS 0 console errors: grid 390 dark
+  PASS no horizontal overflow: grid 390 dark
+  PASS dark theme applied: grid 390 dark
+  PASS default landing is Overview
+  PASS tab click shows overview
+  PASS tab click shows xzone
+  PASS tab click shows redblue
+  PASS tab click shows ops
+  PASS tab click shows arch
+  PASS tab click shows grid
+  PASS #gridc alias opens experiment on P1
+  PASS #xzone/S2 deep link selects S2
+  PASS page kind overview = recorded
+  PASS page kind xzone = recorded
+  PASS page kind ops = live
+  PASS page kind redblue = live
+  PASS findings ledger has 6 rows
+  PASS ledger P1 shutdowns match /api/mvp12
+  PASS ledger GRAND A4 spills match /api/mvp8
+  PASS roles matrix has 8 controls
+  PASS overview site drawing rendered
+  PASS scenario S1: selected and Lowmarsh state matches the record at step 11
+  PASS scenario S1: delivered MW shown = record (8.0)
+  PASS scenario S4: selected and Lowmarsh state matches the record at step 29
+  PASS scenario S4: delivered MW shown = record (34.0)
+  PASS scenario S2: selected and Lowmarsh state matches the record at step 29
+  PASS scenario S2: delivered MW shown = record (34.0)
+  PASS scenario S5: selected and Lowmarsh state matches the record at step 11
+  PASS scenario S5: delivered MW shown = record (8.0)
+  PASS scenario S3: selected and Lowmarsh state matches the record at step 29
+  PASS scenario S3: delivered MW shown = record (34.0)
+  PASS scenario P1: selected and Lowmarsh state matches the record at step 11
+  PASS scenario P1: delivered MW shown = record (8.0)
+  PASS scenario P2: selected and Lowmarsh state matches the record at step 11
+  PASS scenario P2: delivered MW shown = record (8.0)
+  PASS scenario N1: selected and Lowmarsh state matches the record at step 11
+  PASS scenario N1: delivered MW shown = record (8.0)
+  PASS scrubber Home key goes to first step
+  PASS scrubber End key goes to last step
+  PASS Play advances the run
+  PASS Play button toggles back to Play
+  PASS clicking the chart moves the step
+  PASS clicking a reach row opens that setup
+  PASS reach table view toggles
+  PASS reach table has 8 setups
+  PASS S2 drawing shows the segmentation block
+  PASS S4 drawing marks the PLC write as denied
+  PASS S4 drawing never marks the PLC as reached
+  PASS P1 timeline shows no cyber events
+  PASS verdict S1 states cyber reach to Lowmarsh = 0
+  PASS cause chain S1 has 6 links
+  PASS SIS state follows the dam in S1
+  PASS no bare attack code on the page in S1
+  PASS verdict S4 does not claim a shutdown
+  PASS cause chain S4 has 6 links
+  PASS SIS state follows the dam in S4
+  PASS no bare attack code on the page in S4
+  PASS verdict S2 does not claim a shutdown
+  PASS cause chain S2 has 6 links
+  PASS SIS state follows the dam in S2
+  PASS no bare attack code on the page in S2
+  PASS verdict S5 states cyber reach to Lowmarsh = 0
+  PASS cause chain S5 has 6 links
+  PASS SIS state follows the dam in S5
+  PASS no bare attack code on the page in S5
+  PASS verdict S3 does not claim a shutdown
+  PASS cause chain S3 has 6 links
+  PASS SIS state follows the dam in S3
+  PASS no bare attack code on the page in S3
+  PASS verdict P1 states cyber reach to Lowmarsh = 0
+  PASS cause chain P1 has 6 links
+  PASS SIS state follows the dam in P1
+  PASS no bare attack code on the page in P1
+  PASS verdict P2 states cyber reach to Lowmarsh = 0
+  PASS cause chain P2 has 6 links
+  PASS SIS state follows the dam in P2
+  PASS no bare attack code on the page in P2
+  PASS verdict N1 does not claim a shutdown
+  PASS cause chain N1 has 6 links
+  PASS SIS state follows the dam in N1
+  PASS no bare attack code on the page in N1
+  PASS S1: HMI-01 shown as allowed, not attempted
+  PASS S1: verdict derived from run (mentions vendor reach)
+  PASS S2: verdict says blocked at segmentation
+  PASS S2: no asset shown as allowed-not-attempted behind a blocked conduit
+  PASS P2: SIS trip count explained on screen
+  PASS P1 (GRAND): no SIS trip note
+  PASS reach definition shown under the drawing
+  PASS arch S1: conduits drawn == model conduits
+  PASS arch S1: every drawn asset exists in the model
+  PASS arch S1: one edge per recorded event, none invented
+  PASS arch S1: any edge toward Lowmarsh is only the recorded no-path attempt
+  PASS arch S1: no drawn edge uses a conduit outside the model
+  PASS arch S1: 'No configured cyber path to Lowmarsh' shown
+  PASS arch S1: Lowmarsh vendor path only as 'Not modeled (proposed only)'
+  PASS arch S1: walkthrough has 9 steps
+  PASS arch S1: six answers
+  PASS arch S1: answer 6 says no petroleum cyber path
+  PASS arch S1: Lowmarsh feeder animates only when the run delivers power
+  PASS arch S1: generator MW = recorded step value (0.0 MW)
+  PASS arch S4: conduits drawn == model conduits
+  PASS arch S4: every drawn asset exists in the model
+  PASS arch S4: one edge per recorded event, none invented
+  PASS arch S4: any edge toward Lowmarsh is only the recorded no-path attempt
+  PASS arch S4: no drawn edge uses a conduit outside the model
+  PASS arch S4: 'No configured cyber path to Lowmarsh' shown
+  PASS arch S4: Lowmarsh vendor path only as 'Not modeled (proposed only)'
+  PASS arch S4: walkthrough has 9 steps
+  PASS arch S4: six answers
+  PASS arch S4: answer 6 says no petroleum cyber path
+  PASS arch S4: Lowmarsh feeder animates only when the run delivers power
+  PASS arch S4: generator MW = recorded step value (40.1 MW)
+  PASS arch S2: conduits drawn == model conduits
+  PASS arch S2: every drawn asset exists in the model
+  PASS arch S2: one edge per recorded event, none invented
+  PASS arch S2: any edge toward Lowmarsh is only the recorded no-path attempt
+  PASS arch S2: no drawn edge uses a conduit outside the model
+  PASS arch S2: 'No configured cyber path to Lowmarsh' shown
+  PASS arch S2: Lowmarsh vendor path only as 'Not modeled (proposed only)'
+  PASS arch S2: walkthrough has 9 steps
+  PASS arch S2: six answers
+  PASS arch S2: answer 6 says no petroleum cyber path
+  PASS arch S2: Lowmarsh feeder animates only when the run delivers power
+  PASS arch S2: generator MW = recorded step value (40.1 MW)
+  PASS arch P1: conduits drawn == model conduits
+  PASS arch P1: every drawn asset exists in the model
+  PASS arch P1: one edge per recorded event, none invented
+  PASS arch P1: any edge toward Lowmarsh is only the recorded no-path attempt
+  PASS arch P1: no drawn edge uses a conduit outside the model
+  PASS arch P1: 'No configured cyber path to Lowmarsh' shown
+  PASS arch P1: Lowmarsh vendor path only as 'Not modeled (proposed only)'
+  PASS arch P1: walkthrough has 9 steps
+  PASS arch P1: six answers
+  PASS arch P1: answer 6 says no petroleum cyber path
+  PASS arch P1: Lowmarsh feeder animates only when the run delivers power
+  PASS arch P1: generator MW = recorded step value (0.0 MW)
+  PASS arch P2: conduits drawn == model conduits
+  PASS arch P2: every drawn asset exists in the model
+  PASS arch P2: one edge per recorded event, none invented
+  PASS arch P2: any edge toward Lowmarsh is only the recorded no-path attempt
+  PASS arch P2: no drawn edge uses a conduit outside the model
+  PASS arch P2: 'No configured cyber path to Lowmarsh' shown
+  PASS arch P2: Lowmarsh vendor path only as 'Not modeled (proposed only)'
+  PASS arch P2: walkthrough has 9 steps
+  PASS arch P2: six answers
+  PASS arch P2: answer 6 says no petroleum cyber path
+  PASS arch P2: Lowmarsh feeder animates only when the run delivers power
+  PASS arch P2: generator MW = recorded step value (0.0 MW)
+  PASS arch N1: conduits drawn == model conduits
+  PASS arch N1: every drawn asset exists in the model
+  PASS arch N1: one edge per recorded event, none invented
+  PASS arch N1: any edge toward Lowmarsh is only the recorded no-path attempt
+  PASS arch N1: no drawn edge uses a conduit outside the model
+  PASS arch N1: 'No configured cyber path to Lowmarsh' shown
+  PASS arch N1: Lowmarsh vendor path only as 'Not modeled (proposed only)'
+  PASS arch N1: walkthrough has 9 steps
+  PASS arch N1: six answers
+  PASS arch N1: answer 6 says no petroleum cyber path
+  PASS arch N1: Lowmarsh feeder animates only when the run delivers power
+  PASS arch N1: generator MW = recorded step value (0.0 MW)
+  PASS arch S1: PLC shown reached
+  PASS arch S1: HMI allowed, not attempted
+  PASS arch S4: PLC shown denied, not reached
+  PASS arch P1: no request edges drawn
+  PASS arch: Step forward advances
+  PASS arch: selecting an asset shows its zone and conduits
+  PASS arch: selecting walkthrough step 9 jumps to its time
+  PASS arch: live Purdue view kept on the page
+  PASS arch: diagram elements are keyboard-operable (Enter opens details)
+  PASS keyboard focus ring visible on a tab
+  PASS theme switch to dark
+  PASS theme switch back to light
+  PASS 0 console errors during interactions
+  PASS no running animations on Overview with reduced motion
+
+255 passed, 0 failed

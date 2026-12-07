@@ -1,0 +1,75 @@
+    <!-- ===================== MVP14 — ARCHITECTURE & ATTACK VISIBILITY (recorded runs) ===================== -->
+    <div class="pg" id="avPage">
+      <header class="pg-head">
+        <div>
+          <h1 class="pg-title">Architecture and attack visibility: where the vendor can get in, and where the power goes</h1>
+          <p class="pg-lede">Two separate systems, drawn separately. The <b class="c-cy">cyber access architecture</b> shows
+            every boundary the vendor identity can cross and what the policy decided. The <b class="c-en">energy
+            dependency</b> shows how the dam's generation reaches Lowmarsh. They meet only at the dam.</p>
+        </div>
+        <span class="prov-tag rec">Recorded runs; topology from the model</span>
+      </header>
+
+      <div class="box">
+        <div id="avScen" class="mz-scen" role="radiogroup" aria-label="Scenario"></div>
+        <div class="xp-pick">
+          <p id="avDesc" class="sec-lede" style="margin:6px 0 0"></p>
+          <label class="mz-seed">Seed <select id="avSeed" aria-label="Recorded seed"></select></label>
+        </div>
+        <div class="scrub">
+          <button id="avPlay" class="btn2" type="button" aria-pressed="false">Play</button>
+          <button id="avBack" class="btn2" type="button" aria-label="Step back one 10 s step">Step back</button>
+          <button id="avFwd" class="btn2" type="button" aria-label="Step forward one 10 s step">Step forward</button>
+          <label for="avStep" class="dim" style="font-size:13px">Time in run</label>
+          <input id="avStep" type="range" min="0" max="29" step="1" value="0">
+          <span id="avT" class="t">t 10 s of 300 s</span>
+        </div>
+      </div>
+
+      <section class="box" aria-labelledby="avAnsTitle">
+        <h2 id="avAnsTitle" class="sec-title" style="font-size:15px">Six questions, answered for this run</h2>
+        <dl id="avAnswers" class="av-ans"></dl>
+      </section>
+
+      <div class="av-grid">
+        <figure class="box av-fig" style="margin:0" aria-labelledby="avCyTitle">
+          <h2 id="avCyTitle" class="sec-title" style="font-size:15px">A. Cyber access architecture</h2>
+          <div class="key" aria-hidden="true">
+            <span class="k-cy">Request allowed</span><span class="k-den">Request denied</span>
+            <span class="k-blk">Blocked at a boundary</span><span class="k-probe">Attempt with no conduit</span>
+            <span class="k-zone">Trust zone</span>
+          </div>
+          <div class="site-scroll"><svg id="avCyber" class="site-svg" role="img"
+               aria-label="Cyber access architecture: vendor zone, remote-access DMZ, dam control zone, dam safety zone and the separate Lowmarsh OT zone, with the two conduits the model contains and every recorded request of the selected run"></svg></div>
+          <p id="avWeak" class="av-weak"></p>
+          <h3 id="avTrTitle" class="sec-title" style="font-size:14px;margin-top:14px">Every recorded transition in this run</h3>
+          <div id="avTrans" class="mz-table"></div>
+        </figure>
+        <section class="box av-walk" aria-labelledby="avWalkTitle">
+          <h2 id="avWalkTitle" class="sec-title" style="font-size:15px">Attack walkthrough</h2>
+          <p class="sec-lede" style="font-size:12px">Nine steps from the recorded run. Violet steps are cyber; aqua steps are
+            electrical consequences. Select a step to jump to its time.</p>
+          <ol id="avWalk" class="av-steps"></ol>
+        </section>
+      </div>
+
+      <div class="av-grid">
+        <figure class="box av-fig" style="margin:0" aria-labelledby="avEnTitle">
+          <h2 id="avEnTitle" class="sec-title" style="font-size:15px">B. Energy and physical dependency</h2>
+          <div class="key" aria-hidden="true">
+            <span class="k-en">Energy flowing (physical, not a network link)</span><span class="k-off">No flow</span>
+          </div>
+          <div class="site-scroll"><svg id="avEnergy" class="site-svg" role="img"
+               aria-label="Energy dependency: dam generator, transmission line TL-W1, the import tie TL-W2, substations SS-W1 and SS-W2, and the loads including the Lowmarsh petroleum facility, with the delivered power at the selected step"></svg></div>
+          <p class="mz-foot">Simplified aggregate supply-and-demand model: lines show power available to the region, feeders
+            show power delivered to each load. No per-line power flow is computed.</p>
+        </figure>
+        <section class="box av-detail" aria-labelledby="avDetTitle" aria-live="polite">
+          <h2 id="avDetTitle" class="sec-title" style="font-size:15px">Selected element</h2>
+          <div id="avDetail"><p class="sec-lede" style="font-size:13px">Select any asset, zone, line, substation or load in
+            either diagram to see its role, zone, connections and recorded events.</p></div>
+        </section>
+      </div>
+
+
+    </div>

@@ -1,0 +1,78 @@
+  PASS test_alarm.py::test_a5_engine_integration_monitor_catches_it
+  PASS test_alarm.py::test_engine_raises_danger_alarm
+  PASS test_alarm.py::test_monitor_detects_suppressed_alarm
+  PASS test_alarm.py::test_monitor_ignores_truthful_alarm
+  PASS test_attack_regression.py::test_a1_capped_by_plc_trip
+  PASS test_attack_regression.py::test_a2_view_lie_seen_by_physics_detector
+  PASS test_attack_regression.py::test_a4_spills_without_sis_held_with_sis
+  PASS test_coverage_attribution.py::test_a4_not_credited_by_a1_alert
+  PASS test_coverage_attribution.py::test_grand_has_no_detection
+  PASS test_coverage_attribution.py::test_ids_does_not_credit_recon
+  PASS test_engine.py::test_hmi_mirrors_true_without_attack
+  PASS test_engine.py::test_normal_control_stays_in_band
+  PASS test_fp.py::test_no_false_positive_on_allowlisted_writes
+[14:55:30] ALERT #1  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC16 (Write Multiple Registers)  regs 3..4 (from setpoint_low), qty=2  [T0831/T0836/T0855]
+[14:55:30] ALERT #2  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC6 (Write Single Register)  reg 1 (pump) <- 0  [T0831/T0836/T0855]
+[14:55:30] ALERT #3  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC6 (Write Single Register)  reg 2 (gate) <- 50  [T0831/T0836/T0855]
+[14:55:30] ALERT #4  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC6 (Write Single Register)  reg 6 (safety_inhibit) <- 0  [T0831/T0836/T0855]
+[14:55:30] ALERT #5  UNAUTHORIZED WRITE  src=127.0.0.1:51001 -> 127.0.0.9:5020  FC6 (Write Single Register)  reg 2 (gate) <- 0  [T0831/T0836/T0855]
+  PASS test_fp.py::test_same_writes_from_rogue_are_alerted
+[14:55:30] ALERT #1  UNAUTHORIZED WRITE  src=10.0.0.9:50000 -> 10.0.0.1:5020  FC6 (Write Single Register)  reg 6 (safety_inhibit) <- 1  [T0831/T0836/T0855]
+  PASS test_modbus_ids.py::test_adu_split_across_segments
+  PASS test_modbus_ids.py::test_allowlisted_write_not_alerted
+  PASS test_modbus_ids.py::test_malformed_mbap_header
+[14:55:30] ALERT #1  UNAUTHORIZED WRITE  src=10.0.0.9:50000 -> 10.0.0.1:5020  FC6 (Write Single Register)  reg 6 (safety_inhibit) <- 1  [T0831/T0836/T0855]
+[14:55:30] ALERT #2  UNAUTHORIZED WRITE  src=10.0.0.9:50000 -> 10.0.0.1:5020  FC6 (Write Single Register)  reg 2 (gate) <- 0  [T0831/T0836/T0855]
+  PASS test_modbus_ids.py::test_multiple_adus_in_one_segment
+[14:55:30] ALERT #1  UNAUTHORIZED WRITE  src=10.0.0.9:50000 -> 10.0.0.1:5020  FC6 (Write Single Register)  reg 6 (safety_inhibit) <- 1  [T0831/T0836/T0855]
+  PASS test_modbus_ids.py::test_one_adu_per_segment_alerts
+  PASS test_modbus_ids.py::test_unsupported_function_code
+  PASS test_mvp12_api.py::test_api_endpoint_serves_summary
+  PASS test_mvp12_api.py::test_summary_marked_simulated_and_metrics_present
+  PASS test_mvp12_api.py::test_summary_matches_raw_run_records
+  PASS test_mvp12_crosszone.py::test_every_transition_has_required_fields
+  PASS test_mvp12_crosszone.py::test_monitoring_records_but_does_not_prevent
+  PASS test_mvp12_crosszone.py::test_per_event_attack_attribution
+  PASS test_mvp12_crosszone.py::test_permitted_access_accepted
+  PASS test_mvp12_crosszone.py::test_physical_dependency_is_not_a_cyber_edge
+  PASS test_mvp12_crosszone.py::test_segmentation_blocks_and_is_recorded
+  PASS test_mvp12_crosszone.py::test_shared_vendor_identity_creates_no_connectivity
+  PASS test_mvp12_crosszone.py::test_unapproved_denied_and_least_privilege_restricts_scope
+  PASS test_mvp12_grid.py::test_adapter_uses_real_engine_signal
+  PASS test_mvp12_grid.py::test_constraints_hold_across_range
+  PASS test_mvp12_grid.py::test_consumer_negative_control_not_grid_dependent
+  PASS test_mvp12_grid.py::test_consumer_trips_and_recovers_on_supply
+  PASS test_mvp12_grid.py::test_full_supply_serves_everyone
+  PASS test_mvp12_grid.py::test_invalid_values_rejected
+  PASS test_mvp12_grid.py::test_shedding_follows_priority
+  PASS test_mvp12_grid.py::test_transfer_capacity_caps_delivery
+  PASS test_mvp12_grid_edges.py::test_capped_region_is_hashable_and_immutable
+  PASS test_mvp12_grid_edges.py::test_generation_below_demand_sheds_lowest_priority_first
+  PASS test_mvp12_grid_edges.py::test_generation_exceeds_demand
+  PASS test_mvp12_grid_edges.py::test_invalid_substation_cap_rejected
+  PASS test_mvp12_grid_edges.py::test_invariant_catches_priority_inversion_inside_a_full_substation
+  PASS test_mvp12_grid_edges.py::test_non_binding_substation_caps_match_the_uncapped_model
+  PASS test_mvp12_grid_edges.py::test_region_copy_keeps_substation_limits
+  PASS test_mvp12_grid_edges.py::test_substation_cannot_meet_all_its_loads
+  PASS test_mvp12_grid_edges.py::test_substation_limit_does_not_block_lower_class_elsewhere
+  PASS test_mvp12_grid_edges.py::test_total_generation_loss
+  PASS test_mvp12_grid_edges.py::test_transfer_capacity_below_generation
+  PASS test_mvp12_physical.py::test_consumer_normal_before_event
+  PASS test_mvp12_physical.py::test_negative_control_no_protective_transition
+  PASS test_mvp12_physical.py::test_physical_only_proof_points
+  PASS test_mvp14_topology.py::test_no_conduit_or_cyber_dependency_reaches_lowmarsh_or_the_sis
+  PASS test_mvp14_topology.py::test_topology_matches_the_model
+  PASS test_physics_detector.py::test_command_vs_execution_T0831_sustained
+  PASS test_physics_detector.py::test_command_vs_process_T0831_sustained
+  PASS test_physics_detector.py::test_extra_outflow_from_relief_does_not_alert
+  PASS test_physics_detector.py::test_normal_balanced_no_alert
+  PASS test_physics_detector.py::test_transient_feedback_lag_does_not_alert
+  PASS test_physics_detector.py::test_view_lie_detected_T0832
+  PASS test_register_map.py::test_published_image_is_sane
+  PASS test_register_map.py::test_register_constants
+  PASS test_sis.py::test_engine_sis_holds_safe_state_when_bpcs_failed
+  PASS test_sis.py::test_sislogic_failsafe_on_lost_measurement
+  PASS test_sis.py::test_sislogic_never_reports_safe_on_dead_sensor
+  PASS test_sis.py::test_sislogic_trip_and_reset
+
+67 passed, 0 failed

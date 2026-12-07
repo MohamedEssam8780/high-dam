@@ -225,3 +225,65 @@
 .reach-def { margin: 8px 0 0; font-size: 12.5px; color: var(--ink-dim); max-width: 90ch; }
 @media (max-width: 1100px) { .chain { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ch:nth-child(3)::after { display: none; } }
 @media (max-width: 620px) { .chain { grid-template-columns: 1fr; } .ch + .ch { border-left: 1px solid var(--line-soft); border-top-width: 4px; } .ch::after { display: none; } }
+
+/* ===================== MVP14 Architecture & attack visibility ===================== */
+.c-cy { color: var(--cyber); } .c-en { color: var(--energy-ink); }
+.av-live-h { margin: 18px 20px 0; max-width: 1480px; }
+#view-arch { padding-bottom: 20px; }
+#view-arch > .arch-panel { margin: 8px 20px 0; }
+.av-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 14px; align-items: start; }
+.av-grid > * { min-width: 0; }
+@media (max-width: 1180px) { .av-grid { grid-template-columns: minmax(0, 1fr); } }
+.av-ans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 18px; margin: 0; }
+@media (max-width: 1000px) { .av-ans { grid-template-columns: minmax(0, 1fr); } }
+.av-ans dt { font-weight: 600; font-size: 13.5px; }
+.av-ans dd { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-dim); }
+.av-weak { margin: 10px 0 0; font-size: 13px; color: var(--ink-dim); border-left: 3px solid var(--cyber); padding: 4px 0 4px 10px; max-width: 110ch; }
+/* cyber diagram */
+.site-svg .av-tag { font-size: 10.5px; font-weight: 700; fill: var(--ink-dim); }
+.av-gate { fill: var(--panel); stroke: var(--ink-dim); stroke-width: 1.6; }
+.av-gate-on { stroke: var(--cyber); stroke-width: 2.6; }
+.av-gate-blk { stroke: var(--crit); stroke-width: 2.2; }
+.site-svg .av-cid { font-size: 12px; font-weight: 700; }
+.av-edge { fill: none; stroke-width: 3; }
+.av-allow { stroke: var(--cyber); }
+.av-deny { stroke: var(--ink-dim); stroke-dasharray: 5 4; stroke-width: 2; }
+.av-block { stroke: var(--crit); stroke-dasharray: 2 4; stroke-width: 2; }
+.av-no_path { stroke: var(--cyber); stroke-dasharray: 8 5; stroke-width: 2; }
+.av-later { opacity: .3; }
+.site-svg .av-nopath { font-size: 14px; font-weight: 700; fill: var(--ink); }
+.av-notmod rect { fill: none; stroke: var(--ink-mute); stroke-dasharray: 2 3; }
+.site-svg .av-nm-t { font-size: 12.5px; font-weight: 700; fill: var(--ink-dim); }
+[data-pick] { cursor: pointer; }
+[data-pick]:focus-visible { outline: 2px solid var(--info); outline-offset: 2px; }
+.site-svg [data-pick]:focus { outline: none; }
+.site-svg [data-pick]:focus-visible > rect:first-child, .site-svg [data-pick]:focus-visible > circle:first-child { stroke: var(--info); stroke-width: 3; }
+/* energy diagram */
+.en-flow { stroke: var(--panel2); stroke-width: 2.4; fill: none; stroke-dasharray: 6 10; }
+@media (prefers-reduced-motion: no-preference) {
+  .en-flow { animation: avflow 1.2s linear infinite; }   /* moves only on segments the run actually energises */
+}
+@keyframes avflow { to { stroke-dashoffset: -32; } }
+.site-svg .av-unserved { fill: var(--crit); font-weight: 600; }
+.site-svg .av-shut { font-size: 12.5px; font-weight: 700; fill: var(--crit); }
+.dst-off .bld { fill: var(--panel); stroke-dasharray: 3 3; }
+/* walkthrough */
+.av-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.av-st { display: grid; grid-template-columns: 26px 1fr; gap: 8px; padding: 7px 9px; border: 1px solid var(--line-soft); border-left: 4px solid var(--line); background: var(--panel); cursor: pointer; }
+.av-st:focus-visible { outline: 2px solid var(--info); outline-offset: 1px; }
+.av-cy { border-left-color: var(--cyber); } .av-en { border-left-color: var(--energy); } .av-out { border-left-color: var(--crit); }
+.av-n { font-weight: 700; font-size: 16px; color: var(--ink-mute); font-variant-numeric: tabular-nums; }
+.av-st b { display: block; font-size: 13.5px; font-weight: 600; }
+.av-meta, .av-why, .av-val { display: block; font-size: 12.5px; }
+.av-meta { color: var(--ink-mute); } .av-why { color: var(--ink-dim); } .av-val { font-weight: 600; font-variant-numeric: tabular-nums; }
+.av-st.ch-later { opacity: .55; }
+.av-st.ch-later .av-val::before { content: "Later in the run: "; font-weight: 400; color: var(--ink-mute); }
+.av-st.ch-na { opacity: .45; }
+.av-st.ch-stop { border-left-style: double; border-left-width: 6px; }
+.av-out.ch-done .av-val { color: var(--crit); }
+/* detail panel */
+.av-detail h3 { margin: 0 0 6px; font-size: 15px; } .av-detail h4 { margin: 10px 0 4px; font-size: 13px; }
+.av-evs { margin: 0; padding-left: 18px; font-size: 13px; } .av-none { font-size: 13px; color: var(--ink-dim); margin: 0; }
+.key .k-den::before { border-top: 2px dashed var(--ink-dim); }
+.key .k-blk::before { border-top: 2px dotted var(--crit); }
+#avTrans td:nth-child(3), #avTrans td:nth-child(4) { white-space: nowrap; }
