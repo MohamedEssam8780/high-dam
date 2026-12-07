@@ -734,6 +734,36 @@ def mvp8():
         return app.response_class(json.dumps([]), mimetype="application/json")
 
 
+@app.route("/api/topology")
+def topology():
+    """MVP14: the cyber + physical model, generated from crosszone/model.py and crosszone/grid.py at
+    request time (read-only). The Architecture view draws zones, assets and conduits ONLY from this, so
+    no connection can appear on screen that the model does not contain."""
+    import json
+    from dataclasses import asdict
+    sys.path.insert(0, ROOT)
+    from crosszone import model as m, grid as g
+    t = m.topology()
+    reg = g.REGION_WEST
+    out = {
+        "zones": [asdict(z) for z in t.zones.values()],
+        "assets": [asdict(a) for a in t.assets.values()],
+        "conduits": [{"id": k, "zones": list(v)} for k, v in t.conduits.items()],
+        "cyber_dependencies": [asdict(e) for e in t.cyber],
+        "physical_dependencies": [asdict(e) for e in t.physical],
+        "business_dependencies": [asdict(e) for e in t.business],
+        "relationships": [asdict(r) for r in t.relationships.values()],
+        "configs": {k: {"name": c.name, "blocked_conduits": list(c.blocked_conduits), "monitoring": c.monitoring,
+                        "relationship": asdict(c.relationship)} for k, c in m.CONFIGS.items()},
+        "grid": {"region": reg.id, "dam_line": {"id": reg.dam_line_id, "cap_mw": reg.dam_line_cap_mw},
+                 "reserve_line": {"id": reg.reserve_line_id, "import_mw": reg.reserve_import_mw,
+                                  "cap_mw": reg.reserve_line_cap_mw},
+                 "substation_caps": reg.caps, "loads": [asdict(l) for l in reg.loads]},
+        "simulated": True,
+    }
+    return app.response_class(json.dumps(out), mimetype="application/json")
+
+
 @app.route("/api/mvp12")
 def mvp12():
     """MVP12 P1: recorded cross-zone + grid-consequence runs, served read-only as-is
