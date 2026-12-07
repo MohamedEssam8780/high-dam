@@ -119,18 +119,23 @@
   }
 
   /* ---------- the Lowmarsh fuel-processing facility (P&ID mimic) ---------- */
-  function facility(svg, st) {
+  // opts.illustration (MVP14.2, used by the Architecture cyber view): draw the same plant but WITHOUT the
+  // process-controller bubble and its signal line, because there the controller is drawn as the cyber asset.
+  function facility(svg, st, opts) {
+    const ill = !!(opts && opts.illustration);
     const x0 = 834, y0 = 40;
     const shut = st.consumer && st.consumer.state === "PROTECTIVE_SHUTDOWN";
     const pend = st.consumer && st.consumer.state === "RESTART_PENDING";
     const g = el("g", { class: "fac" + (shut ? " fac-shut" : pend ? " fac-pend" : "") }, svg);
-    // controller bubble (ISA: circle with a line = shared display/control in a control room)
-    el("circle", { cx: x0 + 46, cy: y0 + 86, r: 20, class: "isa" }, g);
-    el("line", { x1: x0 + 26, x2: x0 + 66, y1: y0 + 86, y2: y0 + 86, class: "isa-l" }, g);
-    t(g, x0 + 46, y0 + 82, "PCS", "isa-t", "middle");
-    t(g, x0 + 46, y0 + 98, "101", "isa-t", "middle");
-    t(g, x0 + 72, y0 + 78, "Process controller", "eq-t");
-    t(g, x0 + 72, y0 + 92, "LOW-PCS-01, 0 network conduits", "eq-id");
+    if (!ill) {
+      // controller bubble (ISA: circle with a line = shared display/control in a control room)
+      el("circle", { cx: x0 + 46, cy: y0 + 86, r: 20, class: "isa" }, g);
+      el("line", { x1: x0 + 26, x2: x0 + 66, y1: y0 + 86, y2: y0 + 86, class: "isa-l" }, g);
+      t(g, x0 + 46, y0 + 82, "PCS", "isa-t", "middle");
+      t(g, x0 + 46, y0 + 98, "101", "isa-t", "middle");
+      t(g, x0 + 72, y0 + 78, "Process controller", "eq-t");
+      t(g, x0 + 72, y0 + 92, "LOW-PCS-01, 0 network conduits", "eq-id");
+    }
     // storage tanks
     const tank = (x, label) => {
       el("path", { d: `M${x},${y0 + 140} q0,-14 28,-14 q28,0 28,14 v108 h-56 z`, class: "tank" }, g);
@@ -159,7 +164,7 @@
     el("path", { d: `M${px - 9},${py + 9} L${px + 12},${py} L${px - 9},${py - 9}`, class: "pump-l" }, g);
     t(g, px, py + 30, "P-101 pump", "tag", "middle");
     // control signal (dashed, ISA electric signal) from PCS to pump
-    el("path", { d: `M${x0 + 46},${y0 + 106} V${y0 + 112} H${x0 + 186} V${py - 16}`, class: "sig" }, g);
+    if (!ill) el("path", { d: `M${x0 + 46},${y0 + 106} V${y0 + 112} H${x0 + 186} V${py - 16}`, class: "sig" }, g);
     // state plate
     const label = !st.consumer ? "Fuel processing (configured topology)"
       : shut ? "Simulated protective shutdown" : pend ? "Restart pending" : "Running";
@@ -334,4 +339,5 @@
   }
 
   window.drawSite = drawSite;
+  window.drawFacility = facility;   // MVP14.2: the same fuel-plant component, reused by the Architecture tab
 })();

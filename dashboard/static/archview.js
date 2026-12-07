@@ -21,11 +21,11 @@
   const ZPOS = {
     "Z-VENDOR": { x: 16, y: 40, w: 190, h: 220 }, "Z-DMZ": { x: 236, y: 40, w: 190, h: 220 },
     "Z-DAM-CTRL": { x: 456, y: 40, w: 440, h: 220 }, "Z-DAM-SAFETY": { x: 456, y: 290, w: 220, h: 110 },
-    "Z-CONSUMER": { x: 930, y: 40, w: 254, h: 360 },
+    "Z-CONSUMER": { x: 910, y: 40, w: 284, h: 530 },
   };
   const APOS = {
     "VND-WS-01": [50, 100], "GW-RA-01": [270, 100], "EWS-01": [520, 84], "HIS-01": [650, 84], "HMI-01": [780, 84],
-    "PLC-01": [520, 176], "SIS-01": [490, 326], "LOW-PCS-01": [966, 100],
+    "PLC-01": [520, 176], "SIS-01": [490, 326], "LOW-PCS-01": [940, 100],
   };
   // short display names (presentation only; the model ID is always shown next to them)
   const SHORT = { "VND-WS-01": "Vendor workstation", "GW-RA-01": "Jump host", "EWS-01": "Engineering WS", "HIS-01": "Historian",
@@ -127,7 +127,7 @@
   function drawCyber(r, T) {
     const svg = document.getElementById("avCyber");
     svg.innerHTML = "";
-    svg.setAttribute("viewBox", "0 0 1200 430");
+    svg.setAttribute("viewBox", "0 0 1200 612");
     const root = el("g", { transform: "translate(0,10)" }, svg);
     const evs = cyberEvents(r);
     const past = evs.filter(e => e.t <= T);
@@ -216,20 +216,22 @@
     if (!evs.length) t(root, 30, 286, "No vendor campaign in this run: the conduits exist in the model but carry no request.", "eq-id");
     // Lowmarsh: separate OT environment, its electrical feed, and the not-modeled concept
     const Z = ZPOS["Z-CONSUMER"];
+    // MVP14.2: the SAME fuel-plant component as the Propagation experiment (site.js facility()), in
+    // illustration mode (no controller bubble, no signal line), scaled into the Lowmarsh zone. Inert:
+    // aria-hidden, no pointer events, no data-asset/data-pick, and no line is drawn into it.
     const ill = el("g", { class: "av-illus", "aria-hidden": "true", "data-illustration": "fuel-plant",
-      transform: `translate(${Z.x + 168},${Z.y - 118}) scale(1.25)` }, root);
-    fuelPlant(ill, 0, 0, true, "tank");
-    t(root, Z.x + 170, Z.y + 130, "Fuel processing", "av-ill-t", "middle");
-    t(root, Z.x + 170, Z.y + 144, "(illustration)", "eq-id", "middle");
-    t(root, Z.x + 12, Z.y + 186, "No configured cyber path to Lowmarsh", "av-nopath");
-    t(root, Z.x + 12, Z.y + 204, "0 conduits in the model. Only its process", "eq-id");
-    t(root, Z.x + 12, Z.y + 218, "controller is modeled; no engineering", "eq-id");
-    t(root, Z.x + 12, Z.y + 232, "or programming host exists in the model.", "eq-id");
+      transform: `translate(${Z.x + 14 - 846 * 0.78},${Z.y + 172 - 144 * 0.78}) scale(0.78)` }, root);
+    if (window.drawFacility) window.drawFacility(ill, { consumer: { state: r.consumer_states[sel.step], gridDependent: r.consumer_grid_dependent } }, { illustration: true });
+    t(root, Z.x + 12, Z.y + 158, "Fuel plant: illustration only, not cyber assets", "eq-id");
+    t(root, Z.x + 12, Z.y + 410, "No configured cyber path to Lowmarsh", "av-nopath");
+    t(root, Z.x + 12, Z.y + 428, "0 conduits in the model. Only its process", "eq-id");
+    t(root, Z.x + 12, Z.y + 442, "controller is modeled; no engineering", "eq-id");
+    t(root, Z.x + 12, Z.y + 456, "or programming host exists in the model.", "eq-id");
     const nm = el("g", Object.assign({ class: "av-notmod" }, pickAttrs("concept:lowmarsh-vendor", "Not modeled concept")), root);
-    el("rect", { x: Z.x + 10, y: Z.y + 246, width: Z.w - 20, height: 64, rx: 3 }, nm);
-    t(nm, Z.x + 20, Z.y + 266, "Not modeled (proposed only)", "av-nm-t");
-    t(nm, Z.x + 20, Z.y + 282, "A vendor remote-access relationship to", "eq-id");
-    t(nm, Z.x + 20, Z.y + 296, "Lowmarsh would need its own boundary.", "eq-id");
+    el("rect", { x: Z.x + 10, y: Z.y + 470, width: Z.w - 20, height: 64, rx: 3 }, nm);
+    t(nm, Z.x + 20, Z.y + 490, "Not modeled (proposed only)", "av-nm-t");
+    t(nm, Z.x + 20, Z.y + 506, "A vendor remote-access relationship to", "eq-id");
+    t(nm, Z.x + 20, Z.y + 520, "Lowmarsh would need its own boundary.", "eq-id");
     el("path", { d: `M${Z.x + 120},${Z.y + Z.h} v22`, class: "en-thin" }, root);
     t(root, Z.x + 112, Z.y + Z.h + 18, "power feed from SS-W2 (physical, not a network)", "en-t", "end");
   }

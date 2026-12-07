@@ -238,6 +238,15 @@ def main():
         low_assets = pg.eval_on_selector_all("#avCyber [data-asset]", "els => els.map(e => e.dataset.asset).filter(a => a.startsWith('LOW'))")
         check("arch: LOW-PCS-01 is the only labelled Lowmarsh cyber asset", low_assets == ["LOW-PCS-01"], str(low_assets))
         check("arch: Lowmarsh notes unchanged", "Only its process" in site and "Not modeled (proposed only)" in site and "No configured cyber path to Lowmarsh" in site)
+        ill_txt = pg.eval_on_selector('#avCyber [data-illustration="fuel-plant"]', "g => g.textContent")
+        check("arch: cyber-view plant is the full shared component (TK-101, TK-102, C-101, P-101)",
+              all(k in ill_txt for k in ("TK-101", "TK-102", "C-101", "P-101")), ill_txt[:80])
+        st_txt = {"NORMAL": "Running", "PROTECTIVE_SHUTDOWN": "Simulated protective shutdown", "RESTART_PENDING": "Restart pending"}
+        r_s1 = m12["runs"]["S1"][0]
+        check("arch: plant state plate follows the recorded run",
+              st_txt[r_s1["consumer_states"][int(pg.input_value("#avStep"))]] in ill_txt)
+        check("arch: no second process controller drawn in the cyber view",
+              "LOW-PCS-01, 0 network conduits" not in site and "PCS" not in ill_txt)
         check("arch: energy-view fuel plant still drawn (3 shapes)", pg.eval_on_selector('#avEnergy [data-node="CON-LOWMARSH"]', "g => g.querySelectorAll('.bld').length") == 3)
         check("arch S1: PLC shown reached", pg.eval_on_selector('#avCyber [data-asset="PLC-01"]', "e => e.classList.contains('eq-on')"))
         check("arch S1: HMI allowed, not attempted", "allowed, not attempted" in site)
