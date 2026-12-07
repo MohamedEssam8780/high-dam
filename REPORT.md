@@ -318,6 +318,29 @@ generation, which impacts regional supply.
 
 ---
 
+### 5.5 MVP12 P1: cross-zone trust vs physical consequence
+
+Measured over 8 scenarios × 10 paired seeds (in-process, unmodified engine; full table and
+method in [evidence/MVP12/README.md](evidence/MVP12/README.md)). A fictional vendor's modeled
+remote-access relationship is evaluated under four policy configurations. Separately, a
+**Simplified Aggregate Supply-and-Demand Model** (not power flow) converts the engine's reg-11
+generation (30 s mean per 10 s step) into delivered supply, priority shedding, and the state
+of a network-isolated consumer.
+
+- **Physical propagation without cyber propagation.** With no campaign at all, the dam event
+  shut the isolated consumer down in 10/10 runs (1.497 ± 0.064 MWh unserved, 3 loads short,
+  0 cyber transitions into its zone). The negative control (consumer on independent supply,
+  same seeds) gave 0/10 shutdowns.
+- **Prevention vs detection, at zone level.** Least privilege (cyber reach 2 assets) and
+  segmentation (1) stopped the PLC write, so physical reach was 0. Monitoring detected the
+  campaign 10/10 (0.85 s mean latency), but its physical outcome was identical to permissive
+  access (4 assets, 3 loads, 10/10 shutdowns).
+- **The independent SIS bounds the duration, not the onset.** On HIGH (SIS), the consumer still
+  tripped, because A4 forces the gate shut and stops the turbine. But it recovered in 10/10 runs
+  (0.570 ± 0.013 MWh unserved) because the SIS prevented the spill. On GRAND, the spill kept
+  generation offline for the rest of the window.
+- The shared vendor (business dependency) created no cyber path in any configuration.
+
 ## 6. Discussion: two contrasts, one lesson
 
 The results separate into two complementary stories.
@@ -430,6 +453,20 @@ testbed, to study defenses — never against real systems.
 | Oldsmar (2021) | setpoint/parameter tampering | T0836 | A1 |
 | Pipedream (2022) | full discovery→command→safety toolkit | recon + T0831/36/78 | recon → A1–A5 |
 | FrostyGoop (2024) | raw Modbus/TCP manipulation | T0831/T0836 | all attacks |
+
+**MVP12 cross-zone analogues** (generic framing; each incident is independent, and none
+was caused by a dam). Ukraine 2015: remote access with valid credentials into SCADA, then
+breakers opened at dozens of substations. This anchors both the vendor/remote-access leg
+(T0822, T0859, T0886) and the power-consequence leg. Target/Fazio 2013: a refrigeration
+vendor's stolen credentials, then lateral movement that segmentation would have stopped.
+This anchors the segmentation and least-privilege configurations. Havex/Dragonfly 2013–14:
+trojanized vendor installers. This is the actual meaning of T0862 Supply Chain Compromise,
+which is why MVP12 does **not** map vendor remote access to T0862. Colonial Pipeline 2021: an
+IT-side incident led to a precautionary operational shutdown and a fuel-supply cascade,
+analogous in spirit to a consumer shutting down with no cyber path into its plant. Shamoon
+2012: a wiper on the corporate network forced a large operational disruption. Triton 2017:
+long dwell before reaching the safety system's engineering workstation, which matches MVP12
+P2, where the independent SIS bounds the consequence.
 
 These incidents share the pattern this testbed exists to study: adversaries
 reaching the control network and issuing legitimate-looking commands — and, in

@@ -201,6 +201,27 @@ Layer JSON:
 
 ---
 
+### MVP12 P1: cross-zone trust and grid consequence
+
+A fictional third-party OT service provider (Corvane) holds a modeled remote-access
+relationship into the dam's control zone. A network-isolated fictional industrial consumer
+(Lowmarsh Fuel Processing Facility) draws power from the dam's grid region. Over 8 scenarios
+× 10 seeds (80 in-process runs of the unmodified engine), measured results:
+
+| Scenario | Cyber reach (assets) | Physical reach (loads short) | Lowmarsh protective shutdowns |
+|---|---|---|---|
+| Permissive vendor access | 4 | 3 | 10/10 |
+| Monitoring only (detected 10/10, 0.85 s) | 4 | 3 | 10/10 |
+| Least privilege | 2 | 0 | 0/10 |
+| Segmentation (± monitoring) | 1 | 0 | 0/10 |
+| **Physical only, no cyber path** | **0** | 3 | **10/10** |
+| Negative control (Lowmarsh on own supply) | 0 | 2 | **0/10** |
+
+A physical consequence crossed into a zone that no cyber transition ever reached. The shared
+vendor created no path. Segmentation and least privilege prevented the consequence; monitoring
+only detected it. Evidence, methodology and limitations are in
+[evidence/MVP12/README.md](evidence/MVP12/README.md). Dashboard tabs: `/#xzone`, `/#gridc`.
+
 ## Why this matters — real-world motivation
 
 This is a **generic, fictional, isolated educational testbed**. It does **not**
@@ -217,6 +238,12 @@ to a real case:
 | **Oldsmar** water (2021) | setpoint tampering (lye setpoint ×100) | A1 (setpoint writes) |
 | **Pipedream** (2022) | full discovery→command→disable-safety toolkit | recon → A1–A5 |
 | **FrostyGoop** (2024) | raw **Modbus/TCP** manipulation of field devices | every attack here |
+| **Target / Fazio** (2013) | HVAC vendor's stolen portal credentials, then lateral movement (missing segmentation) | MVP12 vendor relationship; segmentation and least-privilege configs |
+| **Havex / Dragonfly** (2013–14) | trojanized ICS vendor installers (supply chain) | T0862, deliberately **not** simulated (future work) |
+| **Ukraine grid** (2015), again | VPN remote access with valid credentials, then customer outages | MVP12 T0822/T0859/T0886 path and the grid-consequence leg |
+| **Shamoon** (2012) | wiper on the corporate network forced a large operational disruption | context: network breach to operational impact |
+| **Triton / TRISIS** (2017), again | long dwell in IT, then the SIS engineering workstation | MVP12 P2: the independent SIS bounds the consequence |
+| **Colonial Pipeline** (2021) | IT ransomware led to a precautionary OT shutdown and an economic cascade | MVP12 protective shutdown with no cyber path into the plant |
 
 The through-line: adversaries reach the control network, issue legitimate-looking
 commands, lie to the operator, and — in the worst cases — go after the protection

@@ -558,3 +558,17 @@ Launch), + Presentation-mode toggle (zoom, persisted) + quality floor (focus,
 live stream, zero console errors: `docs/screens/{before,after}/` (after/01–06 are
 the report set; 06 = `tests/run_all.py` output). One commit per page; files:
 `dashboard/{templates/index.html,static/dashboard.css,static/dashboard.js,static/vendor/fonts*}`.
+
+## MVP12 P1 — Cross-zone security & grid consequence (branch `feature/mvp12-cross-zone-grid`)
+(Distinct from the "MVP 12 — dashboard visual redesign" entry above; the work order reused the name.)
+`crosszone/` (in-process only, no sockets): `model.py` (zones Z-VENDOR/Z-DMZ/Z-DAM-CTRL/Z-DAM-SAFETY/
+Z-GRID/Z-CONSUMER; Cyber/Physical/Business dependency classes, only cyber edges walk; RemoteAccessRelationship
+RA-CORVANE-DAM; configs A-PERMISSIVE/B-LEAST-PRIV/C-SEGMENTED/D-MONITORED/CD-SEG+MON; PolicyEngine),
+`campaign.py` (5-step vendor campaign, monitor never blocks, per-event ATT&CK v20.1 + analogues),
+`grid.py` (Simplified Aggregate Supply-and-Demand Model, invariants, adapter = 30 s mean of real reg-11
+gen_hist per 10 s step), `consumer.py` (Lowmarsh, 0 conduits, trip < 0.90 supply ratio),
+`experiments.py` (8 scenarios x 10 seeds → `evidence/MVP12/runs/`, `metrics.*`, `dashboard_summary.json`).
+Dashboard tabs `/#xzone` + `/#gridc` (`templates/mvp12.html`, `static/mvp12.{css,js}`, `/api/mvp12`).
+Headline (measured): physical-only → isolated consumer shutdown 10/10 with 0 cyber transitions; negative
+control 0/10; segmentation/least-privilege → physical reach 0; monitoring detects 10/10 @0.85 s but same
+consequence as permissive. 54/54 tests. Evidence + limitations: `evidence/MVP12/README.md`.
