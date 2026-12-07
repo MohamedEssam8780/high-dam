@@ -28,6 +28,14 @@ TECH = {
               "write to PLC reg 6 (safety-trip enable) — the existing A4 mapping (MVP 11 A2)"),
 }
 
+# Real-world analogue per technique (generic framing; the lab models no real facility).
+ANALOGUE = {
+    "T0822": "Ukraine 2015 grid (VPN remote access into SCADA); Target/Fazio 2013 (vendor portal)",
+    "T0859": "Ukraine 2015 (stolen legitimate credentials); Target/Fazio 2013 (stolen vendor credentials)",
+    "T0886": "Ukraine 2015 (remote sessions to SCADA/DMS operator hosts)",
+    "T0836": "Triton/TRISIS 2017 and Industroyer (safety/protection functions targeted); lab A4",
+}
+
 # (offset s relative to the dam event time, step name, request, techniques)
 STEPS = [
     (-20.0, "INITIAL_ACCESS", Request("svc-corvane-ra", "VND-WS-01", "GW-RA-01", "logon"), ["T0822", "T0859"]),
@@ -89,6 +97,7 @@ def run_campaign(config_id: str, ic: dict) -> dict:
             "dependency_type": "CYBER",
             "attack": [{"id": tid, "name": TECH[tid][0], "status": "achieved" if achieved else "attempted",
                         "verified_v20_1": TECH[tid][1], "rationale": TECH[tid][2],
+                        "analogue": ANALOGUE[tid],
                         "ref": ATTACK_REF % tid} for tid in techs],
         })
     alerts = _monitor_alerts(events, cfg.monitor_poll_s) if cfg.monitoring else []

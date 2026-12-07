@@ -201,7 +201,8 @@
           '<div class="mz-ev-why">' + esc(e.reason) + ". Recorded only; it did not block anything.</div></li>";
       const cls = { ALLOW: "allow", DENY: "deny", BLOCK: "block", NO_PATH: "nopath" }[e.decision];
       const att = (e.attack || []).map(a => '<a class="' + a.status + '" href="' + esc(a.ref) + '" target="_blank" rel="noopener" title="' +
-        esc(a.name + " (" + a.status + "). " + a.rationale + (a.verified_v20_1 ? "" : " ID not re-verified this run.")) + '">' +
+        esc(a.name + " (" + a.status + "). " + a.rationale + (a.verified_v20_1 ? "" : " ID not re-verified this run.") +
+          (a.analogue ? " Real-world analogue: " + a.analogue + "." : "")) + '">' +
         esc(a.id + " " + a.name) + (a.status === "attempted" ? ", attempted" : "") + "</a>").join("");
       return '<li class="mz-ev ' + cls + '"><div class="mz-ev-top"><span class="mz-ev-t">t ' + fmt(e.t) + " s</span>" +
         '<span class="mz-ev-name">' + e.seq + ". " + esc(e.type.replace(/_/g, " ").toLowerCase()) + "</span>" +

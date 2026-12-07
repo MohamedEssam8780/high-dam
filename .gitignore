@@ -29,3 +29,7 @@ dashboard/_run/
 !docs/screens/**/
 !docs/screens/**/*_1366x768.png
 !docs/screens/**/*_1920x1080.png
+
+# MVP12 P1 evidence: screenshots + aggregated metrics are committed evidence
+!evidence/MVP12/screens/*.png
+!evidence/MVP12/metrics.csv
