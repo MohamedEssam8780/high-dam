@@ -246,6 +246,10 @@
   PASS arch: cyber-view plant is the full shared component (TK-101, TK-102, C-101, P-101)
   PASS arch: plant state plate follows the recorded run
   PASS arch: no second process controller drawn in the cyber view
+  PASS arch: energy view nodes are exactly the model's (no node added)
+  PASS arch: substation SS-W1 drawn as a yard with a transformer, label kept
+  PASS arch: substation SS-W2 drawn as a yard with a transformer, label kept
+  PASS arch: generator step-up symbol is inert
   PASS arch: energy-view fuel plant still drawn (3 shapes)
   PASS arch S1: PLC shown reached
   PASS arch S1: HMI allowed, not attempted
@@ -262,4 +266,4 @@
   PASS 0 console errors during interactions
   PASS no running animations on Overview with reduced motion
 
-263 passed, 0 failed
+267 passed, 0 failed

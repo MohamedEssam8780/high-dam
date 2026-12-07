@@ -247,6 +247,17 @@ def main():
               st_txt[r_s1["consumer_states"][int(pg.input_value("#avStep"))]] in ill_txt)
         check("arch: no second process controller drawn in the cyber view",
               "LOW-PCS-01, 0 network conduits" not in site and "PCS" not in ill_txt)
+        # MVP14.3: substation/transformer symbols are visual only: no new nodes, values or lines
+        nodes = set(pg.eval_on_selector_all("#avEnergy [data-node]", "els => els.map(e => e.dataset.node)"))
+        loads = {l["id"] for l in topo["grid"]["loads"]}
+        subs = {l["substation"] for l in topo["grid"]["loads"]}
+        expected = {"G1", "TL-W1-stub", topo["grid"]["dam_line"]["id"], topo["grid"]["reserve_line"]["id"]} | subs | loads | {l + "-feeder" for l in loads}
+        check("arch: energy view nodes are exactly the model's (no node added)", nodes == expected, str(nodes ^ expected))
+        for ss in sorted(subs):
+            n = pg.eval_on_selector('#avEnergy [data-node="%s"]' % ss, "g => [g.querySelectorAll('.av-xfmr').length, g.querySelectorAll('.av-yard').length, g.textContent]")
+            check("arch: substation %s drawn as a yard with a transformer, label kept" % ss, n[0] == 2 and n[1] == 1 and ss in n[2], str(n))
+        check("arch: generator step-up symbol is inert",
+              pg.eval_on_selector('#avEnergy [data-illustration="step-up"]', "g => !g.querySelector('[data-node],[data-pick]') && g.getAttribute('aria-hidden') === 'true'"))
         check("arch: energy-view fuel plant still drawn (3 shapes)", pg.eval_on_selector('#avEnergy [data-node="CON-LOWMARSH"]', "g => g.querySelectorAll('.bld').length") == 3)
         check("arch S1: PLC shown reached", pg.eval_on_selector('#avCyber [data-asset="PLC-01"]', "e => e.classList.contains('eq-on')"))
         check("arch S1: HMI allowed, not attempted", "allowed, not attempted" in site)

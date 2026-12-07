@@ -293,3 +293,8 @@
 .av-illus .tank { stroke-width: 1.4; }
 .av-pipe { fill: none; stroke: var(--ink-dim); stroke-width: 1.4; }
 .site-svg .av-ill-t { font-size: 12px; font-weight: 600; fill: var(--ink-dim); }
+
+/* MVP14.3 substation yards and transformer symbols (visual only) */
+.av-yard { fill: var(--panel); stroke: var(--ink-dim); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.av-busbar { stroke: var(--ink-dim); stroke-width: 3; }
+.av-xfmr { fill: none; stroke: var(--ink-dim); stroke-width: 1.8; }

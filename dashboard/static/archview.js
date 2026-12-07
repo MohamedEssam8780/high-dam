@@ -274,6 +274,9 @@
     t(svg, gx, busY - 80, "G1, " + (DATA.scenarios[sel.sid].dam === "HIGH" ? "HIGH" : "GRAND") + " DAM", "eq-t", "middle");
     t(svg, gx + 26, busY - 46, fmt(s.gen) + " MW", "mw");
     line(`M${gx},${busY - 32} V${busY}`, genOn, "TL-W1-stub", "Generator connection");
+    const su = el("g", { class: "av-illus", "aria-hidden": "true", "data-illustration": "step-up" }, svg);
+    el("circle", { cx: gx, cy: busY - 20, r: 7, class: "av-xfmr" }, su);
+    el("circle", { cx: gx, cy: busY - 10, r: 7, class: "av-xfmr" }, su);
     // backbone: available to the region (aggregate)
     const right = 1110;
     line(`M50,${busY} H${right}`, s.avail > 0.05, G.dam_line.id, "Transmission line " + G.dam_line.id);
@@ -313,9 +316,13 @@
       });
       const gbox = el("g", Object.assign({ class: "av-ss", "data-node": ss }, pickAttrs("energy:" + ss, "Substation " + ss)), svg);
       el("rect", { x: x - 5, y: busY - 5, width: 10, height: 10, class: "brk brk-c" }, gbox);
-      el("rect", { x: x - 34, y: busY + 22, width: 68, height: 24, rx: 2, class: "ss" }, gbox);
-      t(gbox, x, busY + 38, ss, "eq-t", "middle");
-      t(svg, x + 40, busY + 38, G.substation_caps && G.substation_caps[ss] != null ? "limit " + G.substation_caps[ss] + " MW" : "no limit configured", "eq-id");
+      // substation yard (visual only): fence, busbar and a transformer symbol. No new value or line.
+      el("rect", { x: x - 40, y: busY + 14, width: 80, height: 42, rx: 2, class: "av-yard" }, gbox);
+      el("path", { d: `M${x - 28},${busY + 22} H${x + 28}`, class: "av-busbar" }, gbox);
+      el("circle", { cx: x - 6, cy: busY + 36, r: 9, class: "av-xfmr" }, gbox);
+      el("circle", { cx: x + 6, cy: busY + 36, r: 9, class: "av-xfmr" }, gbox);
+      t(gbox, x - 46, busY + 40, ss, "eq-t", "end");
+      t(svg, x + 46, busY + 40, G.substation_caps && G.substation_caps[ss] != null ? "limit " + G.substation_caps[ss] + " MW" : "no limit configured", "eq-id");
     }
     t(svg, 1190, 364, "Physical and electrical dependency only: no network link is drawn here.", "prov", "end");
   }
