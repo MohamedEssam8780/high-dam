@@ -10,6 +10,13 @@ relationships affect cyber-physical attack propagation across a multi-asset indu
 environment, and how effectively do segmentation and independent safety controls contain the
 resulting impact?
 
+*Scope of the wording (clarified in MVP13 W2.3).* "Independent safety controls" means the **dam's
+independent SIS (SIS-01)**: implemented in `defense/sis.py`, on its own isolated channel, tested in
+`tests/test_sis.py` and in the 90-trial baseline, and exercised here by scenario P2. **Lowmarsh has
+no SIS.** It has only a generic simulated protective-shutdown state (`crosszone/consumer.py`: trip
+below 90 % supply, latched restart). "Contain" is measured by cyber reach and physical reach, defined
+in `evidence/MVP13/W2_RIGOR_CLOSEOUT.md` §4.
+
 **Headline result (Measured, 10 seeds per scenario, 80 runs).** Cyber propagation and
 physical-consequence propagation are different mechanisms. With **no cyber path at all**
 (P1), a generation loss at the dam put the network-isolated Lowmarsh facility into simulated

@@ -33,3 +33,6 @@ dashboard/_run/
 # MVP12 P1 evidence: screenshots + aggregated metrics are committed evidence
 !evidence/MVP12/screens/*.png
 !evidence/MVP12/metrics.csv
+
+# MVP13: confirmatory run files are byte-identical to evidence/MVP12/runs (see runs_sha256.txt)
+evidence/MVP13/confirmatory/runs/
