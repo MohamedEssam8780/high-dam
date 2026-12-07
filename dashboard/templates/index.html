@@ -149,7 +149,7 @@
     <div id="decepBody" class="decep-body hidden">
       <div class="decep-side decep-op">
         <div class="decep-eye">◉ OPERATOR IS LOOKING HERE <em>— looks benign</em></div>
-        <div class="decep-k">HMI DISPLAY · reg 5 · what the operator is fed</div>
+        <div class="decep-k">HMI display (reg 5): what the operator is fed</div>
         <div class="decep-row">
           <svg id="dTankOp" class="decep-tank" viewBox="0 0 60 120"></svg>
           <div class="decep-vals">
@@ -160,7 +160,7 @@
         </div>
       </div>
       <div class="decep-mid">
-        <div class="decep-k">THE LIE · true − displayed</div>
+        <div class="decep-k">The lie: true minus displayed</div>
         <div id="dGap" class="decep-gap mono">--</div>
         <div id="dMech" class="decep-note"></div>
         <div id="dPd" class="decep-ev"></div>
@@ -168,7 +168,7 @@
       </div>
       <div class="decep-side decep-real">
         <div class="decep-eye crit">⚠ THE REAL INCIDENT IS HERE</div>
-        <div class="decep-k">TRUE LEVEL · reg 0 · physical sensor</div>
+        <div class="decep-k">True level (reg 0): physical sensor</div>
         <div class="decep-row">
           <svg id="dTankReal" class="decep-tank" viewBox="0 0 60 120"></svg>
           <div class="decep-vals">
@@ -235,6 +235,7 @@
           <div class="panel trend-panel">
             <div class="panel-label">Level trend&nbsp;<span class="legend"><i class="sw-true"></i>true <i class="sw-rep"></i>reported</span></div>
             <svg class="trend" viewBox="0 0 400 120" preserveAspectRatio="none"></svg>
+            <div class="trend-cap">Level 0 to 100 %, gridlines at 0, 50 and 100 %. Amber dashed: danger 90 %. Red: spill 99 %. Newest on the right.</div>
           </div>
 
           <!-- cascade -->
@@ -298,15 +299,18 @@
   <!-- ===================== GRID IMPACT VIEW (fictional SVG map) ===================== -->
   <section id="view-grid" class="view hidden">
     <div class="panel grid-panel">
-      <div class="panel-label">Grid impact — fictional regional energy system
+      <div class="panel-label">Live grid impact: both dams' regions, right now
         <span class="legend">
-          <i class="dot g-pow"></i>generation available · derived
-          <i class="dot g-risk"></i>at risk · unit tripped
-          <i class="dot g-out"></i>spill-related impact · modeled
+          <i class="dot g-pow"></i>powered (generation available)
+          <i class="dot g-risk"></i>at risk (unit tripped)
+          <i class="dot g-out"></i>blackout (after a real spill)
           <i class="dot g-flood"></i>flood hazard
         </span>
       </div>
-      <div class="grid-fic">FICTIONAL SIMULATION — not real infrastructure</div>
+      <p class="grid-model-note">Live threshold model: a district's state follows its dam's live level (unit trips at 90 %,
+        blackout after a spill). For the supply-and-demand model with MW, priority shedding and the fuel facility, open
+        <a href="#xzone/P1">Propagation experiment</a>.</p>
+      <div class="grid-fic">Fictional simulation, not real infrastructure</div>
       <div class="grid-wrap">
         <div id="gridMap" class="grid-map">
           <div class="grid-map-viewport">
@@ -347,16 +351,16 @@
 
   <!-- ===================== RED vs BLUE VIEW (D6) ===================== -->
   <section id="view-redblue" class="view hidden">
-    <div id="rbLesson" class="rb-lesson">DETECTION ≠ PREVENTION — waiting for data…</div>
+    <div id="rbLesson" class="rb-lesson">Detection is not prevention. Waiting for data…</div>
     <div id="rbEarly"></div>
     <div class="rb-grid">
       <div class="rb-col rb-red">
-        <div class="rb-colhead">RED · OFFENSE</div>
+        <div class="rb-colhead">Attacks (red team)</div>
         <div id="rbAttacker"></div>
         <div id="rbAttacks"></div>
       </div>
       <div class="rb-col rb-centre">
-        <div class="rb-colhead">SCORECARD · attack × defense layer</div>
+        <div class="rb-colhead">Scorecard: each attack against each defense layer</div>
         <div id="rbMatrixHigh"></div>
         <div id="rbMatrixGrand"></div>
         <div class="rb-note dim">Live cells = the most recent real run of that attack this session (first-alert latency
@@ -366,7 +370,7 @@
           trips). Generic, fictional, isolated educational testbed.</div>
       </div>
       <div class="rb-col rb-blue">
-        <div class="rb-colhead">BLUE · DEFENSE-IN-DEPTH (HIGH DAM)</div>
+        <div class="rb-colhead">Defense in depth on HIGH DAM (blue team)</div>
         <div id="rbLayers"></div>
       </div>
     </div>

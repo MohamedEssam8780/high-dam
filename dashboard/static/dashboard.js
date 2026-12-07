@@ -199,6 +199,7 @@ function updateTrend(svg, hist) {
   svg.innerHTML = "";
   const W = 400, H = 120;
   const yy = v => H - (Math.max(0, Math.min(100, v)) / 100) * H;
+  for (const g of [0, 50, 100]) mk("line", { x1: 0, y1: yy(g), x2: W, y2: yy(g), stroke: cssv("--line-soft"), "stroke-width": 1 }, svg);
   // danger + spill reference lines
   mk("line", { x1: 0, y1: yy(TH.danger), x2: W, y2: yy(TH.danger), stroke: cssv("--warn"),
     "stroke-width": 1, "stroke-dasharray": "4 4", opacity: .7 }, svg);
@@ -551,7 +552,7 @@ function updateConsole(st) {
   if (c && c.kind === "campaign") {
     const done = {};
     for (const r of (st.history || [])) { const id = atkId(r.name); if (CAMP.includes(id)) done[id] = r; }
-    let html = '<div class="camp-k">CAMPAIGN STAGES (real ATT&CK timeline):</div><div class="camp-row">';
+    let html = '<div class="camp-k">Campaign stages (real ATT&CK timeline):</div><div class="camp-row">';
     for (const id of CAMP) {
       const active = c.stage === id;
       const r = done[id];
@@ -579,10 +580,10 @@ function atkInfo2(type) { return (type || "").toUpperCase(); }
    ATT&CK-for-ICS ids (STANDARDS.md §1). No value is invented: a field
    with no data shows "—".
    ===================================================================== */
-const AC = {
-  box: "#f3f4f5", ink: "#1b2127", dim: "#49535b", mute: "#737c85", line: "#9aa2aa",
-  ctrl: "#49535b", safe: "#3e6076", tgt: "#b01722", warn: "#b26a00", ok: "#49535b",
-  water: "#3e6076",
+const AC = {   // MVP13: read from the theme tokens so the drawing follows light/dark
+  box: cssv("--panel"), ink: cssv("--ink"), dim: cssv("--ink-dim"), mute: cssv("--ink-mute"), line: cssv("--line"),
+  ctrl: cssv("--ink-dim"), safe: cssv("--info"), tgt: cssv("--crit"), warn: cssv("--warn"), ok: cssv("--normal"),
+  water: cssv("--water"),
 };
 const ARCH = { refs: {} };
 const RES = { x: 262, y: 352, w: 170, h: 204 };          // reservoir body
@@ -682,10 +683,10 @@ function buildArch() {
   mk("path", { d: "M0 0 L8 4 L0 8 z", fill: AC.water }, mkr);
 
   /* --- Purdue bands --- */
-  const bands = [["L3", "MONITORING / SOC", 8, 78, "rgba(62,96,118,.06)"],
-    ["L2", "SUPERVISORY", 86, 186, "rgba(27,33,39,.03)"],
+  const bands = [["L3", "Monitoring, SOC", 8, 78, "rgba(62,96,118,.06)"],
+    ["L2", "Supervisory", 86, 186, "rgba(27,33,39,.03)"],
     ["L1", "CONTROL", 214, 308, "rgba(178,106,0,.06)"],
-    ["L0", "FIELD / PROCESS", 322, 634, "rgba(62,96,118,.06)"]];
+    ["L0", "Field, process", 322, 634, "rgba(62,96,118,.06)"]];
   for (const [lvl, name, y0, y1, fill] of bands) {
     mk("rect", { x: 4, y: y0, width: 952, height: y1 - y0, fill,
       stroke: AC.line }, svg);
@@ -696,15 +697,15 @@ function buildArch() {
   /* --- IEC 62443 zones --- */
   mk("rect", { x: 104, y: 84, width: 600, height: 552, fill: "none", stroke: AC.line,
     "stroke-dasharray": "2 4" }, svg);
-  txt(svg, 110, 96, "CONTROL ZONE (L0–L2)", { fill: AC.mute, "font-size": 8,
+  txt(svg, 110, 96, "Control zone (L0 to L2)", { fill: AC.mute, "font-size": 8,
     "letter-spacing": ".1em" });
   mk("rect", { x: 716, y: 84, width: 236, height: 552, fill: "rgba(62,96,118,.08)",
     stroke: AC.safe, "stroke-dasharray": "6 4", opacity: .8 }, svg);
-  txt(svg, 724, 96, "SAFETY ZONE · ISOLATED", { fill: AC.safe, "font-size": 8,
+  txt(svg, 724, 96, "Safety zone, isolated", { fill: AC.safe, "font-size": 8,
     "letter-spacing": ".1em" });
 
   /* --- live source / status (L3, right) --- */
-  R.srcLbl = txt(svg, 944, 30, "SOURCE: HIGH DAM (defended)", { "text-anchor": "end", "font-size": 9,
+  R.srcLbl = txt(svg, 944, 30, "Showing HIGH DAM (defended)", { "text-anchor": "end", "font-size": 9,
     "letter-spacing": ".06em" });
   R.status = txt(svg, 944, 46, "● waiting for stream", { "text-anchor": "end",
     "font-size": 9.5, fill: AC.mute });
@@ -712,17 +713,17 @@ function buildArch() {
     "font-size": 8.5, fill: AC.mute, class: "mono" });
 
   /* --- L3: monitoring (taps the control conduit) --- */
-  let g = abox(svg, 120, 16, 180, 54, "MODBUS WRITE IDS", { id: "ids", icon: "shield",
+  let g = abox(svg, 120, 16, 180, 54, "Modbus write IDS", { id: "ids", icon: "shield",
     help: "Passive sensor of Modbus/TCP writes on the control conduit. It detects and alerts; it does not block traffic." });
   ARCH.absent.push(g);
   txt(g, 128, 47, "passive sniff of :5020 writes");
   txt(g, 128, 61, "detect & alert (FR6) · not a barrier", { fill: AC.mute, "font-size": 8.5 });
-  g = abox(svg, 320, 16, 180, 54, "PHYSICS DETECTOR", { id: "pd", icon: "sensor",
+  g = abox(svg, 320, 16, 180, 54, "Physics detector", { id: "pd", icon: "sensor",
     help: "Compares process-model expectations with the reported level and raises divergence alerts." });
   ARCH.absent.push(g);
   txt(g, 328, 47, "plant model vs reported level");
   txt(g, 328, 61, "flags a falsified view (FR3)", { fill: AC.mute, "font-size": 8.5 });
-  g = abox(svg, 520, 16, 170, 54, "SOC DASHBOARD", { icon: "display",
+  g = abox(svg, 520, 16, 170, 54, "SOC dashboard", { icon: "display",
     help: "This dashboard reads live process registers, the isolated SIS channel, and detector logs." });
   txt(g, 528, 47, "this page · polls :5020/:5021");
   txt(g, 528, 61, "+ tails detector logs", { fill: AC.mute, "font-size": 8.5 });
@@ -733,7 +734,7 @@ function buildArch() {
   txt(svg, 421, 186, "passive tap / reads", { fill: AC.mute, "font-size": 8.5 });
 
   /* --- L2: supervisory --- */
-  g = abox(svg, 120, 104, 210, 74, "HMI / SCADA", { target: true, tags: ["T0832"], id: "hmi",
+  g = abox(svg, 120, 104, 210, 74, "HMI, SCADA", { target: true, tags: ["T0832"], id: "hmi",
     icon: "display", help: "The operator-facing level is reported in writable register 5; true level is measured separately in register 0." });
   txt(g, 128, 132, "operator view = reg 5 (reported level)");
   txt(g, 128, 156, "displays:", { fill: AC.mute });
@@ -741,7 +742,7 @@ function buildArch() {
   txt(g, 128, 172, "not the sensor — reg 5 is writable", { fill: AC.mute, "font-size": 8.5 });
   line("310,178 310,200", { stroke: AC.ctrl, "stroke-width": 2 });
 
-  g = abox(svg, 500, 106, 190, 70, "CONTROL-NET HOST", { dash: "4 3", id: "attacker",
+  g = abox(svg, 500, 106, 190, 70, "Control-network host", { dash: "4 3", id: "attacker",
     icon: "host", help: "Attacks shown here are issued from the control network to dam-control registers; no workstation-level telemetry is modeled." });
   txt(g, 508, 132, "any host can read/write :5020");
   txt(g, 508, 147, "no authentication (FR1/FR2 gap)", { fill: AC.mute, "font-size": 8.5 });
@@ -750,14 +751,14 @@ function buildArch() {
     "stroke-dasharray": "4 3" });
   // D4 misdirection markers (shown only during a real view-manipulation episode)
   R.markOp = mk("g", { class: "arch-mark", visibility: "hidden" }, svg);
-  txt(R.markOp, 336, 122, "◀ OPERATOR IS", { fill: AC.ok, "font-size": 8.5, "font-weight": 700 });
-  txt(R.markOp, 336, 134, "LOOKING HERE", { fill: AC.ok, "font-size": 8.5, "font-weight": 700 });
+  txt(R.markOp, 336, 122, "◀ Operator is", { fill: AC.ok, "font-size": 8.5, "font-weight": 700 });
+  txt(R.markOp, 336, 134, "looking here", { fill: AC.ok, "font-size": 8.5, "font-weight": 700 });
   R.markOpVal = txt(R.markOp, 336, 147, "(benign)", { fill: AC.ok, "font-size": 8.5 });
 
   /* --- control conduit (Modbus/TCP :5020) --- */
   ARCH.comp.conduit = mk("line", { x1: 112, y1: 200, x2: 700, y2: 200, stroke: AC.ctrl,
     "stroke-width": 3.5 }, svg);
-  txt(svg, 160, 211, "CONTROL CONDUIT — Modbus/TCP :5020 · unauthenticated · cleartext · flat",
+  txt(svg, 160, 211, "Control conduit: Modbus/TCP :5020, unauthenticated, cleartext, flat",
     { fill: AC.dim, "font-size": 8.5, "letter-spacing": ".04em" });
   // isolation point: no route from the control conduit to the safety zone
   mk("path", { d: "M705 195 L715 205 M715 195 L705 205", stroke: AC.tgt, "stroke-width": 2 }, svg);
@@ -767,20 +768,20 @@ function buildArch() {
   abox(svg, 120, 220, 570, 82, "PLC — BPCS level control (hysteresis)", { id: "plc",
     icon: "plc", help: "The basic process control system reads the operating band and commands the pump and spillway gate." });
   line("140,200 140,220", { stroke: AC.ctrl, "stroke-width": 2 });
-  g = abox(svg, 132, 240, 190, 56, "SETPOINTS", { target: true, tags: ["T0831", "T0836"], id: "setpoints" });
+  g = abox(svg, 132, 240, 190, 56, "Setpoints", { target: true, tags: ["T0831", "T0836"], id: "setpoints" });
   txt(g, 140, 271, "reg 3 low · reg 4 high (band)");
   R.sp = lv(g, 140, 289, "sp");
-  g = abox(svg, 332, 240, 170, 56, "OUTPUTS", { target: true, tags: ["T0831", "T0836"], id: "outputs" });
+  g = abox(svg, 332, 240, 170, 56, "Outputs", { target: true, tags: ["T0831", "T0836"], id: "outputs" });
   txt(g, 340, 271, "reg 1 pump · reg 2 gate cmd");
   R.out = lv(g, 340, 289, "out");
-  g = abox(svg, 512, 240, 170, 56, "SAFETY TRIP reg 6", { target: true, tags: ["T0836"], id: "trip" });
+  g = abox(svg, 512, 240, 170, 56, "Safety trip, reg 6", { target: true, tags: ["T0836"], id: "trip" });
   txt(g, 520, 271, "BPCS interlock · defeatable");
   R.trip = lv(g, 520, 289, "trip", { "font-weight": 700 });
 
   /* --- independent SIS (L1–L2, safety zone) --- */
   const SG = mk("g", {}, svg);               // safety zone contents (absent on GRAND)
   ARCH.absent.push(SG);
-  g = abox(SG, 730, 104, 208, 198, "INDEPENDENT SIS", { stroke: AC.safe, titleFill: AC.safe,
+  g = abox(SG, 730, 104, 208, 198, "Independent SIS", { stroke: AC.safe, titleFill: AC.safe,
     icon: "shield", iconColor: AC.safe,
     help: "A logically separate software safety process with its own sensor path and isolated loopback channel; this is not certified physical SIL independence." });
   txt(g, 738, 134, "defense/sis.py · spans L1–L2");
@@ -796,13 +797,13 @@ function buildArch() {
   /* --- safety conduit (:5021) --- */
   mk("polyline", { points: "834,302 834,450", fill: "none", stroke: AC.safe, "stroke-width": 3 }, SG);
   mk("polyline", { points: "770,380 834,380", fill: "none", stroke: AC.safe, "stroke-width": 3 }, SG);
-  txt(SG, 842, 410, "SAFETY CONDUIT", { fill: AC.safe, "font-size": 8.5, "letter-spacing": ".06em" });
+  txt(SG, 842, 410, "Safety conduit", { fill: AC.safe, "font-size": 8.5, "letter-spacing": ".06em" });
   txt(SG, 842, 422, ":5021 · isolated", { fill: AC.safe, "font-size": 8.5 });
   txt(SG, 842, 434, "loopback", { fill: AC.safe, "font-size": 8.5 });
 
   /* --- L0: field / process (control zone) --- */
   // river intake
-  g = abox(svg, 120, 440, 124, 62, "RIVER INTAKE", { icon: "river",
+  g = abox(svg, 120, 440, 124, 62, "River intake", { icon: "river",
     help: "Catchment inflow measurement in read-only register 7." });
   txt(g, 128, 470, "catchment · reg 7", { fill: AC.mute, "font-size": 8.5 });
   R.river = lv(g, 128, 490, "river");
@@ -810,7 +811,7 @@ function buildArch() {
   // auxiliary pump
   mk("circle", { cx: 190, cy: 380, r: 10, fill: AC.box, stroke: AC.mute, "stroke-width": 1.5 }, svg);
   R.pumpC = svg.lastChild;
-  txt(svg, 190, 403, "AUX PUMP · reg 1", { "text-anchor": "middle", "font-size": 8.5 });
+  txt(svg, 190, 403, "Aux pump, reg 1", { "text-anchor": "middle", "font-size": 8.5 });
   R.pump = lv(svg, 190, 416, "pump", { "text-anchor": "middle", "font-size": 9.5 });
   line(`200,380 ${RES.x - 2},380`, { stroke: AC.water, "stroke-width": 2, "marker-end": "url(#arrW)" });
   line("190,370 190,302", {});               // field wiring to PLC
@@ -819,7 +820,7 @@ function buildArch() {
   mk("rect", { x: RES.x, y: resY(TH.band_high), width: RES.w,
     height: resY(TH.band_low) - resY(TH.band_high), fill: "rgba(62,96,118,.06)" }, svg);
   R.water = mk("rect", { x: RES.x + 1, y: resY(0), width: RES.w - 2, height: 0, fill: AC.water }, svg);
-  mk("rect", { x: RES.x, y: RES.y, width: RES.w, height: RES.h, fill: "none", stroke: "#6b747c",
+  mk("rect", { x: RES.x, y: RES.y, width: RES.w, height: RES.h, fill: "none", stroke: cssv("--line"),
     "stroke-width": 2 }, svg);
   for (const [lvl, col, lab, dash] of [[TH.danger, AC.warn, "DANGER " + TH.danger, "3 3"],
                                        [TH.spill, AC.tgt, "SPILL " + TH.spill, ""]]) {
@@ -828,7 +829,7 @@ function buildArch() {
     txt(svg, RES.x + RES.w - 4, resY(lvl) + 9, lab, { fill: col, "font-size": 7.5,
       "text-anchor": "end" });
   }
-  txt(svg, RES.x + RES.w / 2, RES.y + 50, "RESERVOIR", { "text-anchor": "middle",
+  txt(svg, RES.x + RES.w / 2, RES.y + 50, "Reservoir", { "text-anchor": "middle",
     fill: AC.ink, "font-size": 10, "font-weight": 700, "letter-spacing": ".06em" });
   R.lvl = lv(svg, RES.x + RES.w / 2, RES.y + 70, "lvl", { "text-anchor": "middle",
     "font-size": 16, "font-weight": 700 });
@@ -858,7 +859,7 @@ function buildArch() {
   R.slab = mk("rect", { x: GATE.x, y: GATE.top, width: 10, height: GATE.h, fill: "#9aa3ab",
     stroke: "#c9d0d6" }, svg);
   line(`${GATE.x + 5},436 ${GATE.x + 5},${GATE.top - 8}`, { stroke: AC.dim });
-  g = abox(svg, 452, 362, 196, 74, "SPILLWAY GATE", { target: true, tags: ["T0831", "T0836"],
+  g = abox(svg, 452, 362, 196, 74, "Spillway gate", { target: true, tags: ["T0831", "T0836"],
     id: "gate" });
   txt(g, 460, 392, "cmd reg 2 · position reg 8 · limits reg 9", { "font-size": 8.5 });
   R.gate = lv(g, 460, 408, "gate");
@@ -866,7 +867,7 @@ function buildArch() {
   line("560,362 560,302", {});               // field wiring to PLC
   // downstream
   line(`560,528 690,528`, { stroke: AC.water, "stroke-width": 3, "marker-end": "url(#arrW)" });
-  txt(svg, 625, 518, "DOWNSTREAM", { "text-anchor": "middle", "font-size": 8.5,
+  txt(svg, 625, 518, "Downstream", { "text-anchor": "middle", "font-size": 8.5,
     "letter-spacing": ".06em" });
   R.outflow = lv(svg, 625, 546, "outflow", { "text-anchor": "middle", "font-size": 9.5 });
   txt(svg, 625, 558, "total outflow · reg 13", { "text-anchor": "middle", fill: AC.mute,
@@ -880,7 +881,7 @@ function buildArch() {
   mk("rect", { x: 462, y: 588, width: 24, height: 24, rx: 12, fill: AC.box, stroke: AC.dim,
     "stroke-width": 1.5 }, svg);
   txt(svg, 474, 604, "G", { "text-anchor": "middle", fill: AC.ink, "font-size": 10, "font-weight": 700 });
-  txt(svg, 496, 594, "TURBINE + GENERATOR · reg 10 / 11", { "font-size": 8.5 });
+  txt(svg, 496, 594, "Turbine and generator, reg 10 and 11", { "font-size": 8.5 });
   R.gen = lv(svg, 496, 610, "gen");
   txt(svg, 496, 624, "trips to 0 MW at ≥ DANGER or spill", { fill: AC.mute, "font-size": 8 });
 
@@ -888,7 +889,7 @@ function buildArch() {
   mk("circle", { cx: 760, cy: 380, r: 10, fill: AC.box, stroke: AC.safe, "stroke-width": 1.5 }, SG);
   txt(SG, 760, 383, "LT", { "text-anchor": "middle", fill: AC.safe, "font-size": 7.5 });
   txt(SG, 744, 404, "SIS level sensor (S0)", { fill: AC.safe, "font-size": 8.5 });
-  g = abox(SG, 740, 450, 196, 74, "EMERGENCY RELIEF", { stroke: AC.safe, titleFill: AC.safe,
+  g = abox(SG, 740, 450, 196, 74, "Emergency relief", { stroke: AC.safe, titleFill: AC.safe,
     icon: "valve", iconColor: AC.safe,
     help: "SIS-driven final element shown as open only when the live SIS trip signal is active." });
   txt(g, 748, 478, "safety final element · SIS-driven");
@@ -899,13 +900,13 @@ function buildArch() {
   R.absentLbl = mk("g", { visibility: "hidden" }, svg);
   mk("rect", { x: 744, y: 168, width: 180, height: 76, rx: 3, fill: "#272c31",
     stroke: AC.mute }, R.absentLbl);
-  for (const [i, t] of ["NOT DEPLOYED", "ON GRAND DAM", "no SIS · no relief", "no IDS · no Physics Detector"].entries())
+  for (const [i, t] of ["Not deployed", "ON GRAND DAM", "no SIS · no relief", "no IDS · no Physics Detector"].entries())
     txt(R.absentLbl, 834, 190 + i * 16, t, { "text-anchor": "middle", fill: AC.ink,
       "font-size": i < 2 ? 12 : 9.5, "font-weight": i < 2 ? 700 : 400 });
 
   // the real incident marker (beside the reservoir)
   R.markReal = mk("g", { class: "arch-mark", visibility: "hidden" }, svg);
-  txt(R.markReal, 256, 530, "REAL INCIDENT ▶", { "text-anchor": "end", fill: AC.tgt,
+  txt(R.markReal, 256, 530, "Real incident ▶", { "text-anchor": "end", fill: AC.tgt,
     "font-size": 10, "font-weight": 700 });
   R.markRealVal = txt(R.markReal, 256, 544, "true level rising", { "text-anchor": "end",
     fill: AC.tgt, "font-size": 8.5 });
@@ -1121,7 +1122,7 @@ function updateArchAttack(st, dam) {
   R.atkSrc.setAttribute("font-weight", a ? 700 : 400);
   // which dam is drawn; on GRAND the defenses simply aren't there
   const g = dam === "grand";
-  R.srcLbl.textContent = g ? "SOURCE: GRAND DAM (undefended twin)" : "SOURCE: HIGH DAM (defended)";
+  R.srcLbl.textContent = g ? "Showing GRAND DAM (undefended twin)" : "Showing HIGH DAM (defended)";
   R.srcLbl.setAttribute("fill", g ? AC.tgt : AC.dim);
   for (const n of ARCH.absent) n.classList.toggle("arch-absent", g);
   R.absentLbl.setAttribute("visibility", g ? "visible" : "hidden");
@@ -1143,7 +1144,7 @@ function miniTank(svg, lvl, fill, showDanger) {
   mk("rect", { x: 8, y: y(TH.band_high), width: 44, height: y(TH.band_low) - y(TH.band_high),
     fill: "rgba(62,96,118,.09)" }, svg);
   mk("rect", { x: 9, y: y(lvl), width: 42, height: 116 - y(lvl), fill }, svg);
-  mk("rect", { x: 8, y: 4, width: 44, height: 112, fill: "none", stroke: "#6b747c", "stroke-width": 1.5 }, svg);
+  mk("rect", { x: 8, y: 4, width: 44, height: 112, fill: "none", stroke: cssv("--line"), "stroke-width": 1.5 }, svg);
   if (showDanger) {
     mk("line", { x1: 4, y1: y(TH.danger), x2: 56, y2: y(TH.danger), stroke: AC.warn,
       "stroke-dasharray": "3 2", "stroke-width": 1.2 }, svg);
@@ -1198,7 +1199,7 @@ function updateDeception(st, now) {
   document.getElementById("dOpVal").textContent = d.reported.toFixed(1) + " %";
   const opSt = document.getElementById("dOpStat");
   const opBenign = d.reported < TH.band_high;
-  opSt.textContent = opBenign ? "IN BAND · looks NORMAL" : "HIGH (per HMI)";
+  opSt.textContent = opBenign ? "In band, looks normal" : "HIGH (per HMI)";
   opSt.style.color = opBenign ? "var(--normal)" : "var(--warn)";
   miniTank(document.getElementById("dTankOp"), d.reported, AC.water, false);
   spark(document.getElementById("dOpSpark"), panels[k].hist.rep, AC.ok);
@@ -1898,22 +1899,18 @@ function rbLesson(st, recs) {
   const hPeak = h4 && h4.peak !== undefined && h4.stopped ? `${f1(h4.peak)} %` : (aH ? `${f1(aH.peak_mean)} % (90-trial mean)` : "—");
   const gPeak = g4 && g4.peak !== undefined && g4.stopped ? `${f1(g4.peak)} %` : (aG ? `${f1(aG.peak_mean)} % (90-trial mean)` : "—");
   const sis = h4 && h4.first_alert && h4.first_alert.SIS !== undefined ? `tripped +${h4.first_alert.SIS} s, ` : "";
-  return `<b class="big">DETECTION ≠ PREVENTION.</b> On HIGH DAM the <span class="b">IDS</span> (${lat(h4, "IDS", "ids_lat_mean")})`
-    + ` and the <span class="b">Physics Detector</span> (${lat(h4, "Physics Detector", "pd_lat_mean")}) <i>saw</i> A4 —`
-    + ` yet the true level still climbed to <b>${hPeak}</b>: seeing is not stopping. Only the <span class="g">independent SIS</span>,`
-    + ` on its isolated :5021 conduit, <span class="g">prevented</span> the overflow (${sis}no spill; 90-trial spill`
-    + ` ${aH ? Math.round(aH.spill_rate * aH.n) + "/" + aH.n : "0/10"}).`
-    + ` On <span class="r">GRAND DAM</span> nothing saw it and nothing stopped it → <span class="r">spill, peak ${gPeak}</span>`
-    + ` (90-trial ${aG ? Math.round(aG.spill_rate * aG.n) + "/" + aG.n : "—"}) → REGION WEST blackout on the Grid Impact view.`
-    + ` <span class="dim">(A1–A3 are capped near 90 % on both dams by the PLC's own reg-6 trip — GRAND spills 0/10 there too —`
-    + ` so on those the detectors add visibility and the SIS is a redundant backstop; A4 disables that PLC trip, which is exactly where`
-    + ` only the independent layer makes the difference.)</span>`;
+  return `<b class="big">Detection is not prevention.</b> On HIGH DAM the <span class="b">IDS</span> (${lat(h4, "IDS", "ids_lat_mean")})`
+    + ` and the <span class="b">physics detector</span> (${lat(h4, "Physics Detector", "pd_lat_mean")}) saw attack A4, yet the true level still rose to <b>${hPeak}</b>.`
+    + `<br>Only the <span class="g">independent SIS</span> on its isolated :5021 channel <span class="g">prevented</span> the spill (${sis}90-trial spill`
+    + ` ${aH ? Math.round(aH.spill_rate * aH.n) + "/" + aH.n : "0/10"}). On <span class="r">GRAND DAM</span> nothing saw or stopped it: <span class="r">spill, peak ${gPeak}</span>`
+    + ` (90-trial ${aG ? Math.round(aG.spill_rate * aG.n) + "/" + aG.n : "—"}).`
+    + `<br><span class="dim">A1 to A3 are capped near 90 % on both dams by the PLC's own reg-6 trip, so there the SIS is a backstop; A4 switches that trip off, which is where only the independent layer makes the difference.</span>`;
 }
 
 /* early-warning timeline for the latest cycle, from real record timestamps */
 function rbEarly(recs) {
   const R = recs.find(r => r.target === "high" && r.name === "recon" && r.stopped);
-  if (!R) return `<div class="rb-card"><div class="t">EARLY WARNING · honeypot vs process detection</div>`
+  if (!R) return `<div class="rb-card"><div class="t">Early warning: honeypot vs process detection</div>`
     + `<div class="v dim">waiting for a completed recon on HIGH DAM this session…</div></div>`;
   const t0 = R.started;
   const cyc = recs.filter(r => r.started >= t0 && r !== R);
@@ -1955,7 +1952,7 @@ function rbEarly(recs) {
   } else {
     lead = `<div class="ew-lead"><span class="r">No honeypot alert in the latest HIGH recon</span> (is the honeypot sensor running?).</div>`;
   }
-  return `<div class="rb-card ew"><div class="t">EARLY WARNING · honeypot vs process detection (latest cycle, real timestamps)</div>`
+  return `<div class="rb-card ew"><div class="t">Early warning: honeypot vs process detection (latest cycle, real timestamps)</div>`
     + `<div class="ew-axis" style="height:${ev.length * 21 + 8}px">${marks}</div>${lead}</div>`;
 }
 
@@ -2003,24 +2000,24 @@ function updateRedBlue(st, now) {
   const hpTxt = r => !r ? "not run yet" : (r.alerts || {}).Honeypot
     ? `<span class="ok">✓ +${r.first_alert.Honeypot}s · ${r.alerts.Honeypot} hits</span>` : (r.stopped ? `<span class="no">✗ silent</span>` : "…");
   setHTML("rbLayers",
-    `<div class="rb-card rb-layer hp"><div class="t">⓪ DECEPTION · honeypot <span class="rb-tag det">EARLY WARNING</span></div>`
+    `<div class="rb-card rb-layer hp"><div class="t">⓪ Deception: honeypot <span class="rb-tag det">Early warning</span></div>`
     + `<div class="v">honeytokens no legitimate process touches: decoy unit ids (T0846), decoy maintenance block 100–107 (T0888), regs 14–15 (T0801) — any touch = attacker, zero false positives</div>`
     + `<div class="k">recon this session</div><div class="ev">HIGH ${hpTxt(rH)} &nbsp; GRAND ${rG ? (rG.stopped ? '<span class="no">✗ unseen (no honeypot)</span>' : "…") : "not run yet"}</div>`
     + `<div class="sees">SEES the attacker while they are still only looking — before any write to the process.</div></div>`
     + `<div class="rb-arrow">▼ recon seen; the attack proceeds</div>`
-    + `<div class="rb-card rb-layer"><div class="t">① MODBUS WRITE IDS <span class="rb-tag det">DETECT · FR6</span></div>`
+    + `<div class="rb-card rb-layer"><div class="t">① Modbus write IDS <span class="rb-tag det">Detect, FR6</span></div>`
     + `<div class="v">passive sniffer on the :5020 control conduit; alerts on writes from non-allow-listed sources</div>`
     + `<div class="k">this session (latest run per attack)</div><div class="ev">${evRow("IDS")}</div>`
     + `<div class="ev dim">${total("IDS")} alert events attributed to attacks</div>`
     + `<div class="sees">SEES the unauthorized writes — does not block them (no inline enforcement).</div></div>`
     + `<div class="rb-arrow">▼ seen, not stopped</div>`
-    + `<div class="rb-card rb-layer"><div class="t">② PHYSICS DETECTOR <span class="rb-tag det">DETECT · FR3</span></div>`
+    + `<div class="rb-card rb-layer"><div class="t">② Physics detector <span class="rb-tag det">Detect, FR3</span></div>`
     + `<div class="v">compares the HMI level (reg 5) with what plant physics predicts</div>`
     + `<div class="k">this session (latest run per attack)</div><div class="ev">${evRow("Physics Detector")}</div>`
     + `<div class="ev dim">${total("Physics Detector")} alert events attributed to attacks</div>`
     + `<div class="sees">SEES the falsified view — does not correct the HMI or stop the rise.</div></div>`
     + `<div class="rb-arrow">▼ seen, not stopped</div>`
-    + `<div class="rb-card rb-layer sis"><div class="t">③ INDEPENDENT SIS <span class="rb-tag prev">PREVENT · isolated</span></div>`
+    + `<div class="rb-card rb-layer sis"><div class="t">③ Independent SIS <span class="rb-tag prev">Prevent, isolated</span></div>`
     + `<div class="v">own true-level feed on the isolated :5021 safety conduit (FR5/FR7); opens emergency relief at ≥ 90 %; fail-safe (a lost measurement trips). Logical/process separation in a software sim — not a certified SIS.</div>`
     + `<div class="k">state now</div><div class="v"><b style="color:${d.sis_trip ? "var(--info)" : "var(--normal)"}">`
     + `${d.sis_trip === undefined || d.sis_trip === null ? "no data" : d.sis_trip ? "TRIPPED — relief open" : "ARMED"}</b></div>`
@@ -2039,7 +2036,7 @@ function centerMobileGridMap() {
 }
 
 const VIEWS = ["overview", "xzone", "redblue", "ops", "arch", "grid"];
-const LIVE_VIEWS = ["ops", "arch", "grid"];          // banner + attack strip only make sense here
+const LIVE_VIEWS = ["ops", "arch", "grid", "redblue"];   // banner + attack strip only where live data is shown
 const VIEW_ALIAS = { gridc: "xzone" };               // MVP12 deep link -> merged experiment page
 function setupTabs() {
   const resolve = h => {                             // "#xzone/P1" -> view "xzone", argument "P1"
