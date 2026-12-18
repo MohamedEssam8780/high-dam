@@ -2035,8 +2035,8 @@ function centerMobileGridMap() {
   viewport.scrollLeft = Math.round((viewport.scrollWidth - viewport.clientWidth) / 2);
 }
 
-const VIEWS = ["overview", "xzone", "redblue", "ops", "arch", "grid"];
-const LIVE_VIEWS = ["ops", "arch", "grid", "redblue"];   // banner + attack strip only where live data is shown
+const VIEWS = ["overview", "xzone", "arch", "redblue", "ops", "grid"];
+const LIVE_VIEWS = ["ops", "grid", "redblue"];   // #arch is now mostly recorded (live Purdue view labelled "Live")   // banner + attack strip only where live data is shown
 const VIEW_ALIAS = { gridc: "xzone" };               // MVP12 deep link -> merged experiment page
 function setupTabs() {
   const resolve = h => {                             // "#xzone/P1" -> view "xzone", argument "P1"
@@ -2054,6 +2054,7 @@ function setupTabs() {
     document.body.dataset.page = LIVE_VIEWS.includes(v) ? "live" : "recorded";
     if (window.mvp12Show) window.mvp12Show(v, raw);
     if (window.overviewShow) window.overviewShow(v);
+    if (window.archShow) window.archShow(v, raw);
     if (v === "grid") {
       refreshGrid();
       requestAnimationFrame(centerMobileGridMap);

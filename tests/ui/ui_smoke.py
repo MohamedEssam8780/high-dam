@@ -193,7 +193,72 @@ def main():
         check("P1 (GRAND): no SIS trip note", not pg.is_visible("#xpSisNote"))
         check("reach definition shown under the drawing", "not every asset the policy would" in pg.inner_text("#view-xzone"))
 
-        # 6) keyboard focus is visible on the tabs
+        # 5c) MVP14 Architecture (combined site drawing): everything drawn is in the model or the recorded run
+        topo = json.loads(urllib.request.urlopen(base + "/api/topology").read())
+        api_conduits = {c["id"] for c in topo["conduits"]}
+        api_assets = {a["id"] for a in topo["assets"]}
+        st_txt = {"NORMAL": "Running", "PROTECTIVE_SHUTDOWN": "Simulated protective shutdown", "RESTART_PENDING": "Restart pending"}
+        for sid in ("S1", "S4", "S2", "P1", "P2", "N1"):
+            pg.goto(base + "/#arch/" + sid)
+            pg.reload()
+            pg.wait_for_timeout(1500)
+            r0 = m12["runs"][sid][0]
+            step = int(pg.input_value("#avStep"))
+            T = r0["steps"][step]["t"]
+            evs = [e for e in r0["events"] if e["type"] != "MONITOR_ALERT"]
+            drawn_c = set(pg.eval_on_selector_all("#avSite [data-conduit]", "els => els.map(e => e.dataset.conduit)"))
+            check("arch %s: cyber paths drawn only on model conduits" % sid, drawn_c == api_conduits, str(drawn_c))
+            drawn_a = pg.eval_on_selector_all("#avSite [data-asset]", "els => els.map(e => e.dataset.asset)")
+            check("arch %s: every drawn asset exists in the model" % sid, set(drawn_a) <= api_assets, str(set(drawn_a) - api_assets))
+            check("arch %s: LOW-PCS-01 is the only Lowmarsh cyber asset" % sid, [a for a in drawn_a if a.startswith("LOW")] == ["LOW-PCS-01"])
+            probe = pg.eval_on_selector_all('#avSite [data-kind="probe"]', "els => els.map(e => e.dataset.conduit || '')")
+            check("arch %s: the only line toward Lowmarsh is the no-conduit attempt" % sid, probe == [""], str(probe))
+            w = next((e for e in evs if e["type"] == "WRITE_PARAMETER" and e["t"] <= T), None)
+            plc_cls = pg.eval_on_selector('#avSite [data-asset="PLC-01"]', "e => e.getAttribute('class')")
+            want_plc = "eq-on" if (w and w["decision"] == "ALLOW") else "eq-den" if w else None
+            check("arch %s: PLC state follows the recorded write (%s)" % (sid, want_plc),
+                  (want_plc in plc_cls) if want_plc else ("eq-on" not in plc_cls and "eq-den" not in plc_cls), plc_cls)
+            body = pg.inner_text("#avPage")
+            check("arch %s: 'No configured cyber path to Lowmarsh' shown" % sid, "No configured cyber path to Lowmarsh" in body)
+            check("arch %s: Lowmarsh vendor path only as 'Not modeled (proposed only)'" % sid, "Not modeled (proposed only)" in body)
+            check("arch %s: walkthrough has 9 steps" % sid, pg.locator("#avWalk li").count() == 9)
+            check("arch %s: six answers" % sid, pg.locator("#avAnswers dt").count() == 6)
+            check("arch %s: answer 6 says no petroleum cyber path" % sid, "No. The model has 0 conduits into the Lowmarsh zone" in pg.inner_text("#avAnswers"))
+            low = r0["steps"][step]["loads"].get("CON-LOWMARSH")
+            lit = pg.eval_on_selector_all('#avSite [data-node="CON-LOWMARSH-feeder"] .en', "els => els.length")
+            check("arch %s: Lowmarsh feeder energised only when the run delivers power" % sid,
+                  (lit > 0) == (low is not None and low > 1e-6), "lit %s delivered %s" % (lit, low))
+            gen_txt = "%.1f MW available" % r0["steps"][step]["gen"]
+            check("arch %s: generator MW = recorded step value" % sid, gen_txt in (pg.text_content("#avSite") or ""), gen_txt)
+            plate = pg.eval_on_selector('#avSite [data-node="CON-LOWMARSH"]', "g => g.textContent")
+            check("arch %s: Lowmarsh plate follows the recorded state" % sid, st_txt[r0["consumer_states"][step]] in plate)
+            for lid in ("LD-KESTREL", "LD-FENNICK", "LD-ASHGROVE"):
+                v = r0["steps"][step]["loads"].get(lid)
+                dem = next(l["demand_mw"] for l in topo["grid"]["loads"] if l["id"] == lid)
+                want = "dst-pow" if v >= dem - 1e-6 else "dst-part" if v > 1e-6 else "dst-out"
+                got = pg.eval_on_selector('#avSite [data-node="%s"]' % lid, "e => e.getAttribute('class')")
+                check("arch %s: %s state follows recorded delivery" % (sid, lid), want in got, got)
+        pg.goto(base + "/#arch/S1"); pg.reload(); pg.wait_for_timeout(1500)
+        site = pg.text_content("#avSite") or ""
+        check("arch S1: HMI allowed, not attempted", "allowed, not attempted" in site)
+        check("arch: Lowmarsh facility drawn as a fuel plant (TK-101, TK-102, C-101, P-101)",
+              all(k in site for k in ("TK-101", "TK-102", "C-101", "P-101")))
+        pg.click('#avScen button[data-sid="P1"]'); pg.wait_for_timeout(400)
+        check("arch P1: no asset reached (no campaign)", pg.locator("#avSite .eq-on").count() == 0)
+        t0 = pg.inner_text("#avT"); pg.click("#avFwd"); pg.wait_for_timeout(200)
+        check("arch: Step forward advances", pg.inner_text("#avT") != t0)
+        pg.click('#avSite [data-asset="GW-RA-01"] rect >> nth=0'); pg.wait_for_timeout(200)
+        check("arch: selecting an asset shows its zone and conduits", "DMZ" in pg.inner_text("#avDetail"))
+        pg.click('#avSite [data-node="SS-W2"] rect.ss'); pg.wait_for_timeout(200)
+        check("arch: selecting a substation shows its details", "SS-W2" in pg.inner_text("#avDetail"))
+        pg.locator("#avWalk li").nth(8).click(); pg.wait_for_timeout(200)
+        check("arch: selecting walkthrough step 9 jumps to its time", pg.inner_text("#avT").startswith("t 110 s"), pg.inner_text("#avT"))
+        check("arch: live Purdue view kept on the page", pg.is_visible("#archSvg"))
+        pg.focus('#avSite [data-asset="HIS-01"]'); pg.keyboard.press("Enter"); pg.wait_for_timeout(200)
+        check("arch: drawing elements are keyboard-operable (Enter opens details)", "HIS-01" in pg.inner_text("#avDetail"))
+
+        # 6) keyboard focus is visible on the tabs (start from a fresh Overview so Tab begins at the top)
+        pg.goto(base + "/#overview"); pg.reload(); pg.wait_for_timeout(1200)
         pg.click("body")
         pg.keyboard.press("Tab")
         for _ in range(12):
